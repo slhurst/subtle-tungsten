@@ -104,7 +104,8 @@ ball calculator profiles.
   shape is the contract with the page's JavaScript. A new kind of ending is a new `Scene` record, and the compiler
   then points at `Flight`, `Movement`, `Cues` and `Cameras`. A reviewed appeal has its review added by `Reviewing`,
   and an LBW's ball-tracking is chosen by `BallTracking` to give the verdict the engine recorded, since the engine
-  doesn't model why. A milestone or a win is a `Party` laid over the scene, from the `Moment.Celebration` that
+  doesn't model why. A ball that hurt the batter (`BallResult.retired`) is shown hitting them, where `Hurt` says: a
+  concussion always on the helmet. A milestone or a win is a `Party` laid over the scene, from the `Moment.Celebration` that
   `MomentRule` finds and `MomentBall.withMoment` passes on. Scripts are never saved and draw from no engine generator.
   What a match is beyond its cricket (ground, crowd, kits, stakes) is an `Occasion`, which `MatchService` gets from
   `Occasions` before it takes any lock: `CareerOccasions` reads the career for it, and the career's lock comes before
@@ -267,7 +268,8 @@ ball calculator profiles.
 - **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.
 - **JavaScript tests:** `node --test 'subtle-tungsten-main/src/test/js/*.test.js'` tests `replay.js`,
   `commentary.js`, `insight.js`, `winChance.js`, `playOvers.js`, `shortcuts.js`, `careerShortcuts.js`,
-  `fieldEditor.js`, `teamSheet.js` and `moments3d/cameras.js` with no packages; CI runs it apart from Maven. `docs/js-tests.md` has how.
+  `fieldEditor.js`, `teamSheet.js`, `moments3d/cameras.js` and `moments3d/sums.js` with no packages; CI runs it apart from
+  Maven. `docs/js-tests.md` has how.
 - **Coverage gates:** JaCoCo fails `verify` below 90% lines or 85% branches per module. `career-core`'s is checked by
   `subtle-tungsten-main` with both modules' tests, so building the main module alone needs `-am`. Use `clean verify` for accurate
   numbers, because JaCoCo adds to the data from earlier runs. The root `pom.xml` lists what's excluded.

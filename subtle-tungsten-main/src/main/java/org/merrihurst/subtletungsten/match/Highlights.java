@@ -393,6 +393,7 @@ public class Highlights {
             case RECORD -> "Record";
             case MILESTONE -> "Milestone";
             case REVIEW -> "Review";
+            case INJURY -> "Retired hurt";
             case WICKET -> "Wicket";
             case SIX -> "Six";
             case FOUR -> "Four";

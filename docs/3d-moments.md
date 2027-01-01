@@ -63,6 +63,7 @@ several things has the kind listed first here, at the weight of the heaviest:
 | `RECORD` | the ball that breaks one of a career's records (`docs/record-books.md`) | 95 |
 | `MILESTONE` | the run that brings up a fifty or any hundred, or a bowler's fifth wicket of the innings | 75 for a fifty (60 in a multi-day match), 85 for five wickets, 90 for a hundred |
 | `REVIEW` | a review, either side's, whatever came of it | 75 |
+| `INJURY` | a ball that hurts the batter, who retires | 80 |
 | `WICKET` | any dismissal | 55; 70 for a set batter's; 95 for a hat-trick ball |
 | `SIX` | a six off the bat | 45 |
 | `FOUR` | a four off the bat, so not byes or wides that reach the rope | 20 |
@@ -123,6 +124,17 @@ gives the run out to the keeper or the bowler.
 A ball that is the occasion for more (`Moment.Celebration`: a batting or bowling milestone or record, or a win for
 either side) is scripted as what it is, and then held for a couple of seconds more: the cue says whose it is, the fielding
 side runs in to the bowler or the batters to each other, and the last camera shot is the celebration's.
+
+A ball that hurt the batter, who retires, is shown hitting them (`Hurt`). The engine says only that it hurt them and
+how badly (`RetiredHurt.injury`), so where it hit is made up to fit: a concussion is always a blow on the helmet,
+whatever became of the ball; any other hurt is a blow in the ribs off a ball the batter didn't hit (a `Scene.Struck`,
+which a leg bye that hurt is too, though an extra otherwise has no script), and a rap on the gloves off one they did,
+which is how the ball still goes where the scorecard says. The ball's height and line are fitted to where the batter's
+helmet, ribs or hands are, as they are to the stumps for a ball that bowls them. Any runs are still run; then the
+batter gives in to it, their partner, the keeper, the bowler and the two nearest fielders come over, the blow is shown
+again in slow motion and the last shot is close on the batter (`STRIKER`, which is filmed from their off side, so
+nobody stands there or crosses it on the way). Nothing is celebrated on such a ball, and one that was
+also a chance put down is shown as the chance.
 
 The director is given the ball's saved `Trajectory`, `Shot` and field, not the client's rounded copies. A ball with
 no trajectory (an old save, or a calculator that doesn't land balls) gets one made up from its numbers, as its shot
@@ -270,7 +282,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   and how its legs go are the page's to work out from how it's moving.
 - **`cues`** is a list of `Cue(t, kind, actor, detail)`, in order. `actor` and `detail` are `null` unless the kind
   has them: `BAT` has the stroke as its detail (`FORWARD`, `BACK`, `DRIVE`, `CUT`, `PULL`, `SWEEP`, `LOFT`, `RAMP`,
-  `REVERSE_SWEEP`, `SWITCH_HIT`, `LEAVE`, `MISS`, and `PADDED` for a ball that hits the pad) and is when the ball passes the bat, which for a ball that bowls the
+  `REVERSE_SWEEP`, `SWITCH_HIT`, `LEAVE`, `MISS`, `PADDED` for a ball that hits the pad, and `FLINCH` for one that hits
+  the batter with the bat nowhere near it) and is when the ball passes the bat, which for a ball that bowls the
   batter is in front of the crease, before `STUMPS`; `CATCH` and `DROP` have the catcher as their actor (for a missed
   stumping, `keeper`), `FINGER` has the
   umpire, and `THROW`, the moment a fielder who has gathered the ball lets it go, has the thrower. `STUMPS` has no
@@ -289,14 +302,18 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   `CELEBRATE` comes after the verdict. A season's moment has a `CELEBRATE` whose actor is the captain and whose
   detail is `SEASON`, which is the whole side's, and for a title or a cup a `TROPHY`, whose actor is whoever lifts it
   at that time, having carried it until then, and whose detail is `LEAGUE` (a shield) or `CUP`.
+  A ball that hurts the striker has a `BLOW` at the time of its `BAT`, whose actor is `striker` and whose detail is
+  where the ball, which is there at that time, hits them (`HEAD`, `BODY` or `HAND`), and a `HURT`, when they give in to
+  it wherever they have got to.
 - **`shots`** is a list of `CameraShot(kind, fromMs, toMs, rate, replay)`, shown in order. Each plays the script from
   `fromMs` to `toMs` at `rate` times real speed, so a second shot that goes back over the wicket at 0.3 is the
   slow-motion replay, and `replay` puts the tag up. What the user watches is the sum of the spans over their rates.
   Spans needn't follow on: two or three runs are too long to watch, so the middle of them is skipped. The kinds are
   `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`, `CATCH`, which is close on where a ball in the field
   is caught or put down, from the striker's side of it, `UMPIRE`, which is close on the umpire of the `FINGER` or the `SIGNAL`, or of the
-  `VERDICT` for a shot that ends after it, and `CELEBRATION`, which is close on whoever the `CELEBRATE` cue
-  is about. A page that doesn't know a kind films it `WIDE`. A season's moment uses `WIDE` and
+  `VERDICT` for a shot that ends after it, `CELEBRATION`, which is close on whoever the `CELEBRATE` cue
+  is about, and `STRIKER`, which is close on the striker where they are as the shot ends, for one who is hurt. A page
+  that doesn't know a kind films it `WIDE`. A season's moment uses `WIDE` and
   `CELEBRATION` only, and both are filmed about its side, not the pitch. A `TRACKING` shot is the ball-tracking
   picture, in a script that has a `tracking`: its span starts a little before the ball pitches and ends after the
   last of the projected path.
@@ -338,7 +355,11 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   `SIDE_ON` is square of whichever end the wicket was broken at. Until the
   ball is let go it is drawn in the bowler's hand, and after a `CATCH` in the catcher's, and a catch far from where the catcher stands is dived for. At a `SIGNAL` the umpire
   puts both arms up for a six, waves one across for a four, or shakes their head, and at a `NO_BALL` holds an arm out. A
-  striker who is `PADDED` has the front pad where the ball is and the bat behind it, still coming down. One who plays a
+  striker who is `PADDED` has the front pad where the ball is and the bat behind it, still coming down. One hit by the
+  ball (`BLOW`) is stood so that it finds them: ducking into one that hits the helmet, up on their toes for one in the
+  ribs, and for one on the gloves playing the stroke with the hands where the middle of the bat would have been. At the
+  `HURT` they go down on one knee with a hand to the helmet, double up with a hand to the ribs, or bend over the hand
+  and shake it, with the bat in the top hand, and everybody turns from the ball to them. One who plays a
   `SWITCH_HIT` jumps round as the ball is let go and bats as a left-hander would (or a right-hander, for one who is left-handed), and for a `REVERSE_SWEEP`
   the hands change places on the bat. Both hands always reach the bat: the body leans out after a ball that is too far
   away, and the gloves are drawn round the handle. A `SIDE_ON` shot of a ball that goes on behind the
@@ -382,7 +403,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   after. The score is on the picture because a scoreboard isn't always in sight: not in the full window, not when the
   picture covers it on a narrow screen, and in the highlights only the end of the match is.
 - **Sounds come off the cues.** `moments.js` triggers `momentCue` as the picture gets to each cue, and
-  `atmosphere.js` plays the bat on `BAT` (not for a `LEAVE`, a `MISS` or a `PADDED`), the stumps on `STUMPS`, a shout on `APPEAL`,
+  `atmosphere.js` plays the bat on `BAT` (not for a `LEAVE`, a `MISS`, a `PADDED` or a `FLINCH`), a thud and the crowd's
+  wince on `BLOW`, the stumps on `STUMPS`, a shout on `APPEAL`,
   the crowd on the cue that settles the ball, and applause or a roar on a milestone's or a win's `CELEBRATE`. A
   replay in the script is silent, as each cue is told once. A ball watched as far as its result isn't sounded again
   when the page shows it; one that is skipped, or not watched, has the one sound it always had.
@@ -393,7 +415,14 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   cameras; other angles are still open (question 4).
 - **Figures.** Jointed capsule figures in the club's colours (whites with a coloured cap in the four-day format),
   with a handful of keyed poses blended between: run-up, delivery stride, forward and back strokes, a pull, a leave,
-  a dive, a catch, an appeal, arms up. The bat and the batter's stance follow the striker's hand. A striker
+  a dive, a catch, an appeal, arms up. The bat and the batter's stance follow the striker's hand. A stroke is one
+  swing of the bat, which turns as one thing: the hands lead it down from the backlift and the blade comes after
+  them, quickest as it meets the ball, and it goes on through to where the stroke finishes without stopping at the
+  ball, over the front shoulder for a drive. The top hand's elbow leads, kept up behind a straight bat, and the
+  bottom hand's is tucked in. The body goes by where the hands must be for a straight bat: down over a long stride to
+  a ball that keeps low, and up for one that gets up, leaning in over a shorter stride with the back foot dragged
+  after it, so the hands stay below the shoulders. Neither foot leaves the ground. Anyone running pumps their arms.
+  A striker
   who is out doesn't hold the stroke: they stand up out of it with the bat hanging, and one whose wicket was broken
   behind them (bowled, hit wicket, stumped) looks round at it first. A run out and a reviewed ball have no such reaction. A second or so
   after being told, whoever is out (a run out's either batter) walks off to their own side of the pitch, if the script

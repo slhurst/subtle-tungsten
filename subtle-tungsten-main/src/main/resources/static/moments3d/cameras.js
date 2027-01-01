@@ -67,6 +67,14 @@ export const CAMERAS = {
             fov: view.pair ? pairFov(view.pair, back) : 26
         };
     },
+    // Close on the striker where they are as the shot ends, from in front of them on the side they face, with room for
+    // those who come over to one who is hurt
+    STRIKER: function (view) {
+        const who = view.batter;
+        const at = [who.x, .9, who.z];
+        const towardsMiddle = who.z < 0 ? 1 : -1;
+        return { from: closingIn(view, [who.x + view.off * 7.5, 2, who.z + towardsMiddle * 4.5], at), at: at, fov: 27 };
+    },
     // Close on a catch in the field, or one put down, from the striker's side of it, so that the ball drops into the
     // picture and the catcher fills a third of it, with room on either side for a dive
     CATCH: function (view, ball) {
@@ -362,6 +370,7 @@ export function viewOf(playing, shot, t) {
         rope: playing.ground.boundaryM, off: playing.cast.strikerLeftHanded ? -1 : 1, striker: striker,
         away: [away[0], away[2]], furthest: furthest, caught: caught,
         umpire: decision ? beforeTheUmpire(playing, decision) : null, end: stumps && stumps.z < 0 ? -1 : 1,
-        fielding: playing.wicket, pair: pair, party: who
+        fielding: playing.wicket, pair: pair, party: who,
+        batter: playing.tracks.striker ? along(playing.tracks.striker, shot.toMs) : striker
     };
 }

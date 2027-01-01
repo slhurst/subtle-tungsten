@@ -131,6 +131,13 @@ function createSound() {
         bat: function (at) {
             knock(at, .5);
         },
+        // The ball on a helmet, the ribs or a glove, duller than on a bat, and the crowd wincing at it
+        blow: function (at) {
+            tone(at, 150, 70, .5, .12);
+            hiss(at, 600, 2, .3, .002, .07);
+            crowd(at + .12, .28, 1.1);
+            tone(at + .15, 300, 180, .08, .6);
+        },
         four: function (at) {
             knock(at, .9);
             cheer(at + .1);

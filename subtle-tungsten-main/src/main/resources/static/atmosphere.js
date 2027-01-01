@@ -67,8 +67,10 @@ var heard = null;
 // The sounds of a cue in a ball's 3D moment. Nothing sounds of the result until the cue that settles it
 function soundsAt(ball, cue, settles) {
     var sounds = [];
-    if (cue.kind === "BAT" && ["LEAVE", "MISS", "PADDED"].indexOf(cue.detail) < 0) {
+    if (cue.kind === "BAT" && ["LEAVE", "MISS", "PADDED", "FLINCH"].indexOf(cue.detail) < 0) {
         sounds.push("bat");
+    } else if (cue.kind === "BLOW") {
+        sounds.push("blow");
     } else if (cue.kind === "STUMPS") {
         sounds.push("stumps");
     } else if (cue.kind === "APPEAL") {

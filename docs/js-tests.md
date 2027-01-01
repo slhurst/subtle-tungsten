@@ -30,6 +30,8 @@ CI runs them in their own job (`javascript` in `.github/workflows/maven.yml`); M
 - `ground.js`: the arrow for the wind.
 - `moments3d/cameras.js`: that each camera of the 3D stage has who it's of in its picture, and nobody in the way. It's an
   ES module with no need of three.js, so the test imports it.
+- `moments3d/sums.js`: the turn that takes a bat from how one pose holds it to how another does, the short way
+  round, and half a turn. Imported as the cameras are.
 - `winChance.js`: when the chances are asked for, the readout, legend, table and turning point, the plotted lines, and
   redrawing on a resize.
 - `playOvers.js`: the line under the controls, and when a run of overs plays on, stops or leaves a decision to the

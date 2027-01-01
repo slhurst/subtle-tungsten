@@ -376,21 +376,27 @@ export function strike(figure, pose) {
         const both = clamp(bat.hands - 1);
         const holds = heldAt(bat);
         // A bat further off than the arms are long is brought in to them, so that a hand never lets go of it
-        const short = tooFar(pose, figure.shoulders, bat.grip, dir, holds, both > .5);
+        const short = tooFar(pose, figure.shoulders, bat.grip, dir, holds, both > .5, HOLDS_WITHIN);
         const grip = add3(bat.grip, short, 1);
         const top = add3(grip, dir, -BAT.grip);
         figure.bat.position.set(top[0], top[1], top[2]);
         // The top hand is the one nearer the bowler in the stance, and the other lets go for a bat carried or raised
         const left = add3(grip, dir, holds[0]);
         const right = add3(grip, dir, holds[1]);
+        // With both hands on the bat the elbows are a batter's, whichever way the chest faces: the top hand's is out
+        // to its own side, kept up behind a straight bat and let down behind a cross one, and the bottom hand's
+        // hangs down by the ribs
+        const changed = bat.changed || 0;
         const cos = Math.cos(pose.twist);
         const sin = Math.sin(pose.twist);
-        // With both hands on the bat, the elbows are out to either side of the chest, whichever way that faces
-        const elbow = function (own, x, y, z) {
-            return lerp3(own, [x * cos + z * sin, y, z * cos - x * sin], both);
+        const leading = lerp3(TOP_ELBOW_ACROSS, TOP_ELBOW, Math.abs(dir[1]));
+        const elbow = function (own, side, top) {
+            const batting = lerp3(BOTTOM_ELBOW, leading, top);
+            return lerp3(own, [batting[0] * side * cos + batting[2] * sin, batting[1],
+                batting[2] * cos - batting[0] * side * sin], both);
         };
-        const elbowL = elbow(pose.elbowL, .75, -.45, .2);
-        const elbowR = elbow(pose.elbowR, -.75, -.45, .2);
+        const elbowL = elbow(pose.elbowL, 1, 1 - changed);
+        const elbowR = elbow(pose.elbowR, -1, changed);
         const shoulderL = onBody(pose, figure.shoulders, BODY.shoulder);
         const shoulderR = onBody(pose, -figure.shoulders, BODY.shoulder);
         // As coaches have it, the back of the top hand looks to mid-off, half way between where the bat's face does and the
@@ -398,7 +404,7 @@ export function strike(figure, pose) {
         // has changed hands the off side is the other one
         const offSide = [dir[1] * face[2] - dir[2] * face[1], dir[2] * face[0] - dir[0] * face[2],
             dir[0] * face[1] - dir[1] * face[0]];
-        const back = add3(offSide, face, 1 - 2 * (bat.changed || 0));
+        const back = add3(offSide, face, 1 - 2 * changed);
         figure.handL = hold(figure.armL, shoulderL, left, elbowL, dir, back, 1);
         figure.handR = hold(figure.armR, shoulderR, lerp3(pose.handR, right, both), elbowR, dir,
                 [-back[0], -back[1], -back[2]], both);
@@ -410,6 +416,13 @@ export function strike(figure, pose) {
     bend(figure.legR, onBody(pose, -BODY.halfHips, 0), pose.footR, pose.kneeR);
 }
 
+// Which way a batter's elbows point with both hands on the bat, for a left arm and a chest that faces +z: the top
+// hand's leads the stroke, out to the side the bowler is on and kept up when the bat is upright, or lower when it's
+// swung across, and the bottom hand's is tucked in below and behind it
+const TOP_ELBOW = [.9, -.15, .2];
+const TOP_ELBOW_ACROSS = [.8, -.7, .15];
+const BOTTOM_ELBOW = [.35, -.85, -.35];
+
 // How far down the handle from the grip the left hand and the right one are. The left is at the top of it, unless the
 // batter has changed hands
 function heldAt(bat) {
@@ -417,18 +430,20 @@ function heldAt(bat) {
     return [BAT.hands * changed, BAT.hands * (1 - changed)];
 }
 
-// How far from a shoulder a hand can hold a bat, with the arm not quite straight
-const HOLDS_WITHIN = BODY.upperArm + BODY.forearm + .02;
+// How far from a shoulder a hand can hold a bat, with the arm not quite straight, and how far a batter lets either hand
+// get from its shoulder in playing a stroke, which leaves both elbows bent
+const HOLDS_WITHIN = BODY.upperArm + BODY.forearm - .015;
+const PLAYS_WITHIN = BODY.upperArm + BODY.forearm - .06;
 
-// How far a bat has to be moved for each hand that is on it to reach it, as a vector
-function tooFar(pose, shoulders, grip, dir, holds, both) {
+// How far a bat has to be moved for each hand that is on it to be within a distance of its shoulder, as a vector
+function tooFar(pose, shoulders, grip, dir, holds, both, within) {
     let moved = [0, 0, 0];
     for (let i = 0; i < 4; i++) {
         (both ? [1, -1] : [1]).forEach(function (side, hand) {
             const shoulder = onBody(pose, side * shoulders, BODY.shoulder);
             const at = add3(add3(grip, dir, holds[hand]), moved, 1);
             const from = [shoulder[0] - at[0], shoulder[1] - at[1], shoulder[2] - at[2]];
-            const over = length3(from) - HOLDS_WITHIN;
+            const over = length3(from) - within;
             if (over > 0) {
                 moved = add3(moved, unit3(from, [0, 1, 0]), over);
             }
@@ -439,7 +454,8 @@ function tooFar(pose, shoulders, grip, dir, holds, both) {
 
 // The same for a pose that isn't a figure's yet, with both hands on its bat
 export function outOfReach(pose) {
-    return tooFar(pose, BODY.halfShoulders, pose.bat.grip, unit3(pose.bat.dir, [0, -1, 0]), heldAt(pose.bat), true);
+    return tooFar(pose, BODY.halfShoulders, pose.bat.grip, unit3(pose.bat.dir, [0, -1, 0]), heldAt(pose.bat), true,
+            PLAYS_WITHIN);
 }
 
 // Puts an arm's glove round a bat's handle at a place. An arm that isn't holding it, or only partly as it lets go, has its

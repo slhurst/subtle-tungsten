@@ -45,6 +45,23 @@ final class Movement {
 
     private static final double JOG_METRES_A_SECOND = 3.5;
 
+    /**
+     * How fast those near a batter who has been hurt come over, how far from the batter they stop, and how far apart
+     * round the batter, as an angle, two of them stand.
+     */
+    private static final double HURRYING_METRES_A_SECOND = 5.2;
+    private static final double ROUND_THE_HURT_M = 1.6;
+    private static final double APART_RADIANS = 0.6;
+    /** How much further from the batter somebody stands who has to stand behind another. */
+    private static final double BEHIND_M = 0.9;
+
+    /**
+     * Where the camera that films a batter who has been hurt is from them (the contract's {@code STRIKER}): so far to
+     * the off side, and so far along the pitch towards its middle.
+     */
+    private static final double CAMERA_TO_OFF_M = 7.5;
+    private static final double CAMERA_ALONG_M = 4.5;
+
     /** How fast a batter who is out walks off, and how long after they're told they stand there first. */
     private static final double WALK_METRES_A_SECOND = 1.4;
     private static final int LINGERS_MS = 1_100;
@@ -82,8 +99,10 @@ final class Movement {
     /**
      * @param party  what the moment goes on to celebrate, if anything
      * @param toldMs when a batter is told they're out, or -1 if nobody is or the decision is reviewed
+     * @param hurt   the blow that hurt the batter, if the ball did
      */
-    static Moves of(Cast cast, BowlingAction action, Scene scene, Flight flight, Shot shot, Optional<Party> party, int toldMs) {
+    static Moves of(Cast cast, BowlingAction action, Scene scene, Flight flight, Shot shot, Optional<Party> party,
+                    int toldMs, Optional<Hurt> hurt) {
         Movement movement = new Movement(cast);
         Flight.Timeline timeline = flight.timeline();
         movement.to(Cast.BOWLER, timeline.releaseMs(), action.crease());
@@ -99,7 +118,7 @@ final class Movement {
                     action.followedThrough());
         }
         switch (scene) {
-            case Scene.Bowled _, Scene.Lbw _, Scene.Pad _ -> {
+            case Scene.Bowled _, Scene.Lbw _, Scene.Pad _, Scene.Struck _ -> {
                 // Nobody has anywhere to go
             }
             case Scene.Caught caught -> movement.catcher(caught.catcher(), caught.hands(), timeline, bowlerCatches);
@@ -149,6 +168,7 @@ final class Movement {
         Optional<Cue> walkOff = toldMs < 0 ? Optional.empty()
                 : movement.walkOff(scene, toldMs + LINGERS_MS, party.map(Party::endMs).orElse(timeline.endMs()));
         party.ifPresent(movement::party);
+        hurt.ifPresent(movement::tend);
         List<Track> tracks = movement.moves.entrySet().stream().map(move -> new Track(move.getKey(), move.getValue())).toList();
         return new Moves(tracks, walkOff);
     }
@@ -194,7 +214,7 @@ final class Movement {
                 double step = switch (stroke) {
                     case FORWARD, DRIVE, SWEEP, LOFT, RAMP, REVERSE_SWEEP, SWITCH_HIT -> -0.5;
                     case BACK, CUT, PULL -> 0.3;
-                    case LEAVE, MISS, PADDED -> 0;
+                    case LEAVE, MISS, PADDED, FLINCH -> 0;
                 };
                 if (step != 0) {
                     to(Cast.STRIKER, timeline.batMs(), Vec.onGround(stance.x(), stance.z() + step));
@@ -288,6 +308,75 @@ final class Movement {
             // At a run, as they may be the length of the pitch away and have to be in the picture before it ends
             gather(Cast.NON_STRIKER, fromMs, party.endMs(), last(Cast.STRIKER), 1.5, RUN_METRES_A_SECOND);
         }
+    }
+
+    /**
+     * Whoever is near comes over to a batter who has been hurt, wherever the batter has got to: their partner, the
+     * keeper, the bowler and the two nearest fielders, as far as the time left lets each of them get. Each makes for
+     * the side of the batter they come from, and one who comes the same way as another stands beside them. Nobody
+     * stands between the batter and the camera that is on them by then, and no fielder comes from where it is, who
+     * would run across the picture.
+     */
+    private void tend(Hurt hurt) {
+        Vec batter = last(Cast.STRIKER);
+        double filmedFrom = Math.atan2(hurt.off() * CAMERA_TO_OFF_M, batter.z() < 0 ? CAMERA_ALONG_M : -CAMERA_ALONG_M);
+        List<String> near = new ArrayList<>(List.of(Cast.NON_STRIKER, Cast.KEEPER, Cast.BOWLER));
+        near.addAll(cast.fieldersNearest(batter).stream()
+                .filter(fielder -> between(bearing(batter, last(fielder)), filmedFrom) >= APART_RADIANS)
+                .limit(2).toList());
+        List<Double> taken = new ArrayList<>(List.of(filmedFrom));
+        for (String actor : near) {
+            double from = bearing(batter, last(actor));
+            double bearing = placeRound(from, filmedFrom, taken);
+            // With no place left on their side, they stand behind whoever came that way before them
+            double away = Double.isNaN(bearing) ? ROUND_THE_HURT_M + BEHIND_M : ROUND_THE_HURT_M;
+            if (Double.isNaN(bearing)) {
+                bearing = from;
+            } else {
+                taken.add(bearing);
+            }
+            Vec beside = Vec.onGround(batter.x() + Math.sin(bearing) * away, batter.z() + Math.cos(bearing) * away);
+            gather(actor, hurt.downMs() + REACTION_MS, hurt.endMs(), beside, 0, HURRYING_METRES_A_SECOND);
+        }
+    }
+
+    /**
+     * @param from       the side of the batter somebody comes from
+     * @param filmedFrom the side the camera is on
+     * @return the nearest free place round the batter to the side they come from, one way round and then the other,
+     * which is on the same side of the camera as they are, so that getting there never takes them across the picture;
+     * or {@code NaN} if there is none
+     */
+    private static double placeRound(double from, double filmedFrom, List<Double> taken) {
+        boolean clockwise = Math.IEEEremainder(from - filmedFrom, 2 * Math.PI) > 0;
+        for (int round = 0; round <= 5; round++) {
+            for (int way = 1; way >= -1; way -= 2) {
+                double bearing = from + way * round * APART_RADIANS;
+                if (!crowded(bearing, taken)
+                        && Math.IEEEremainder(bearing - filmedFrom, 2 * Math.PI) > 0 == clockwise) {
+                    return bearing;
+                }
+            }
+        }
+        return Double.NaN;
+    }
+
+    private static boolean crowded(double bearing, List<Double> taken) {
+        return taken.stream().anyMatch(other -> between(bearing, other) < APART_RADIANS * 0.99);
+    }
+
+    /**
+     * @return which way a place is from another, as an angle from straight down the pitch
+     */
+    private static double bearing(Vec from, Vec to) {
+        return Math.atan2(to.x() - from.x(), to.z() - from.z());
+    }
+
+    /**
+     * @return the angle between two bearings, the short way round
+     */
+    private static double between(double bearing, double other) {
+        return Math.abs(Math.IEEEremainder(bearing - other, 2 * Math.PI));
     }
 
     /**

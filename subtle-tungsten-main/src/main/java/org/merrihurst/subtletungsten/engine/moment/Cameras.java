@@ -10,7 +10,8 @@ import java.util.Optional;
 
 /**
  * How a moment is filmed: live from behind the bowler's arm, then wherever the ball goes, for a wicket or a stroke worth
- * seeing again in slow motion from another angle, and last of all whatever there is to celebrate.
+ * seeing again in slow motion from another angle, and last of all whatever there is to celebrate, or the batter the
+ * ball has hurt.
  */
 final class Cameras {
 
@@ -36,6 +37,11 @@ final class Cameras {
 
     /** How far into a celebration the live camera stays before the replay, or the cut to the celebration itself. */
     private static final int INTO_PARTY_MS = 500;
+
+    /** How long after a batter gives in to a blow the live camera stays, and how much of the blow is seen again. */
+    private static final int INTO_HURT_MS = 600;
+    private static final int BLOW_SEEN_BEFORE_MS = 350;
+    private static final int BLOW_SEEN_AFTER_MS = 300;
 
     /**
      * How long before an umpire's finger the picture cuts to them, which keeps the answer back a moment as television
@@ -80,11 +86,24 @@ final class Cameras {
     private Cameras() {
     }
 
+    /**
+     * The shots of a ball that hurt nobody.
+     */
     static List<CameraShot> shots(Scene scene, Flight flight, boolean shotWentSomewhere, Optional<Party> party) {
+        return shots(scene, flight, shotWentSomewhere, party, Optional.empty());
+    }
+
+    /**
+     * @param hurt the blow that hurt the batter, if the ball did, which has no celebration
+     */
+    static List<CameraShot> shots(Scene scene, Flight flight, boolean shotWentSomewhere, Optional<Party> party,
+                                  Optional<Hurt> hurt) {
         Flight.Timeline timeline = flight.timeline();
         int start = Math.max(0, timeline.releaseMs() - RUN_UP_SHOWN_MS);
-        // The live cameras leave off as the celebration starts, and it gets a shot of its own after any replay
-        int end = party.map(p -> p.atMs() + INTO_PARTY_MS).orElse(timeline.endMs());
+        // The live cameras leave off as the celebration starts, and it gets a shot of its own after any replay. So
+        // does a batter who has been hurt
+        int end = party.map(p -> p.atMs() + INTO_PARTY_MS)
+                .orElse(hurt.map(h -> h.downMs() + INTO_HURT_MS).orElse(timeline.endMs()));
         int cut = timeline.batMs() + CUT_AFTER_MS;
         int event = timeline.eventMs();
         // A replay starts as the ball pitches, or for a ball on the full a little before it arrives
@@ -95,6 +114,8 @@ final class Cameras {
                 shots.add(live(CameraKind.BEHIND_ARM, start, end));
                 shots.add(replay(CameraKind.STUMP, before, event + 400));
             }
+            // The blow is shown again below, as any that hurts the batter is
+            case Scene.Struck _ -> shots.add(live(CameraKind.BEHIND_ARM, start, end));
             case Scene.Lbw _ -> {
                 shots.add(live(CameraKind.BEHIND_ARM, start, end));
                 shots.add(replay(CameraKind.SIDE_ON, before, event + 400));
@@ -117,15 +138,16 @@ final class Cameras {
             case Scene.Boundary boundary -> {
                 shots.add(live(CameraKind.BEHIND_ARM, start, cut));
                 CameraKind away = boundary.six() ? CameraKind.FOLLOW_BALL : CameraKind.WIDE;
-                // With something to celebrate, that is what the time is spent on, and not the umpire or another look
-                if (party.isPresent()) {
+                // With something to celebrate, that is what the time is spent on, and not the umpire or another look.
+                // Nor is it with a batter hurt
+                if (party.isPresent() || hurt.isPresent()) {
                     shots.add(live(away, cut, end));
                 } else {
                     int signal = event + Cues.BOUNDARY_SIGNALLED_MS - BEFORE_SIGNAL_MS;
                     shots.add(live(away, cut, signal));
                     shots.add(live(CameraKind.UMPIRE, signal, end));
                 }
-                if (party.isEmpty() && (boundary.six() || unorthodox(flight.stroke()))) {
+                if (party.isEmpty() && hurt.isEmpty() && (boundary.six() || unorthodox(flight.stroke()))) {
                     int bat = timeline.batMs();
                     shots.add(replay(CameraKind.STUMP, Math.max(before, bat - STROKE_SEEN_BEFORE_MS),
                             bat + STROKE_SEEN_AFTER_MS));
@@ -147,6 +169,12 @@ final class Cameras {
             decided(shots, finger);
         }
         party.ifPresent(p -> shots.add(live(CameraKind.CELEBRATION, end, p.endMs())));
+        hurt.ifPresent(h -> {
+            int bat = timeline.batMs();
+            shots.add(replay(CameraKind.SIDE_ON, Math.max(before, bat - BLOW_SEEN_BEFORE_MS),
+                    bat + BLOW_SEEN_AFTER_MS));
+            shots.add(live(CameraKind.STRIKER, end, h.endMs()));
+        });
         shorten(shots);
         return List.copyOf(shots);
     }
@@ -158,7 +186,7 @@ final class Cameras {
     private static boolean unorthodox(Stroke stroke) {
         return switch (stroke) {
             case RAMP, REVERSE_SWEEP, SWITCH_HIT -> true;
-            case FORWARD, BACK, DRIVE, CUT, PULL, SWEEP, LOFT, LEAVE, MISS, PADDED -> false;
+            case FORWARD, BACK, DRIVE, CUT, PULL, SWEEP, LOFT, LEAVE, MISS, PADDED, FLINCH -> false;
         };
     }
 
@@ -221,8 +249,10 @@ final class Cameras {
             again++;
         }
         boolean replayed = again < shots.size();
-        // Coming back from a replay, nobody can tell that the celebration has gone on without them
-        if (replayed && shots.getLast().kind() == CameraKind.CELEBRATION) {
+        // Coming back from a replay, nobody can tell that the celebration has gone on without them, or that those
+        // coming over to a batter who is hurt have
+        CameraKind last = shots.getLast().kind();
+        if (replayed && (last == CameraKind.CELEBRATION || last == CameraKind.STRIKER)) {
             trim(shots, shots.size() - 1, CELEBRATION_SPARE_MS, true);
         }
         for (int i = 1; i < shots.size(); i++) {

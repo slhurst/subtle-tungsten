@@ -23,6 +23,7 @@ final class Strokes {
         boolean shortBall = length == Length.SHORT || length == Length.BACK_OF_LENGTH;
         return switch (scene) {
             case Scene.Bowled _, Scene.Stumped _ -> Stroke.MISS;
+            case Scene.Struck _ -> Stroke.FLINCH;
             case Scene.Lbw _, Scene.Pad _ -> Stroke.PADDED;
             // Right back, to tread on the stumps
             case Scene.HitWicket _ -> Stroke.BACK;
@@ -65,7 +66,7 @@ final class Strokes {
     static boolean forward(Stroke stroke) {
         return switch (stroke) {
             case FORWARD, DRIVE, SWEEP, LOFT, RAMP, REVERSE_SWEEP, SWITCH_HIT -> true;
-            case BACK, CUT, PULL, LEAVE, MISS, PADDED -> false;
+            case BACK, CUT, PULL, LEAVE, MISS, PADDED, FLINCH -> false;
         };
     }
 }

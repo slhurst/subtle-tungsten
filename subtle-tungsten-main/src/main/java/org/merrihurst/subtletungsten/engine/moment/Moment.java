@@ -25,6 +25,8 @@ public record Moment(Kind kind, int weight, Celebration celebration) {
         MILESTONE,
         /** A decision either side sent upstairs, whatever came of it. */
         REVIEW,
+        /** A ball that hurts the batter, who retires. */
+        INJURY,
         /** Any dismissal. */
         WICKET,
         /** A six off the bat. */

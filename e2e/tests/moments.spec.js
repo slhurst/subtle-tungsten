@@ -6,7 +6,8 @@ const KINDS = [
     "bowled", "lbw", "caughtSlip", "caughtDeep", "caughtBehind", "four", "six", "reviewOut", "reviewOverturned",
     "reviewLeg", "reviewOff", "reviewMissing", "reviewCall", "reviewCatch", "stumped", "missedStumping", "runOut",
     "runOutDirect", "runOutSecond", "dropped", "droppedSlip", "hitWicket", "fifty", "hundred", "fiveFor",
-    "winningRuns", "finalWicket", "ramp", "reverseSweep", "switchHit", "noBall", "seasonLeague", "seasonCup", "seasonPromotion"
+    "winningRuns", "finalWicket", "ramp", "reverseSweep", "switchHit", "noBall", "hitOnBody", "hitOnHead",
+    "hitOnGlove", "seasonLeague", "seasonCup", "seasonPromotion"
 ];
 
 // Fewer than this and there's no more than a background in the picture

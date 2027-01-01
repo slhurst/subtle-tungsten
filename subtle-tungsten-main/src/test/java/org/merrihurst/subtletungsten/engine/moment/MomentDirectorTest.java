@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Field;
@@ -136,8 +137,19 @@ class MomentDirectorTest {
                 scripts.add(scriptInOver(runOut(over - 1, over == 2, null), bowler, over));
             }
             scripts.add(script(result(3, null, null, CHANNEL, new Shot(60, 90, false, null)), bowler));
+            scripts.add(script(hurting(RetiredHurt.Injury.KNOCK, result(0, null, null, CHANNEL, Shot.NOWHERE)),
+                    bowler));
+            scripts.add(script(hurting(RetiredHurt.Injury.CONCUSSION, result(0, null, null, CHANNEL, Shot.NOWHERE)),
+                    bowler));
+            scripts.add(script(hurting(RetiredHurt.Injury.SERIOUS, single()), bowler));
+            scripts.add(script(hurting(RetiredHurt.Injury.CONCUSSION, four(false)), bowler));
         }
         return scripts;
+    }
+
+    /** A ball that hurt the batter, who retires. */
+    static BallResult hurting(RetiredHurt.Injury injury, BallResult result) {
+        return result.withRetired(new RetiredHurt(injury));
     }
 
     static Track track(MomentScript script, String actor) {
@@ -1375,5 +1387,151 @@ class MomentDirectorTest {
         assertNull(script.cues().get(2).actor());
         // Places are rounded to the millimetre, so the payload stays small
         assertTrue(JsonMapper.builder().build().writeValueAsString(script).length() < 12_000);
+    }
+
+    @Test
+    void concussionIsABlowOnTheHelmetWhateverBecameOfTheBall() {
+        for (BallResult result : List.of(result(0, null, null, CHANNEL, Shot.NOWHERE), single(), four(false), six(),
+                BallResult.extra(Extra.LEG_BYE, 1, RIGHT_HANDER).withTrajectory(CHANNEL).withShot(Shot.NOWHERE))) {
+            for (Player bowler : List.of(QUICK, SPINNER)) {
+                MomentScript script = script(hurting(RetiredHurt.Injury.CONCUSSION, result), bowler);
+                assertEquals("HEAD", cue(script, CueKind.BLOW).detail());
+                assertEquals("striker", cue(script, CueKind.BLOW).actor());
+                assertEquals(cue(script, CueKind.BAT).t(), cue(script, CueKind.BLOW).t());
+                assertEquals("FLINCH", cue(script, CueKind.BAT).detail());
+                Keyframe ball = ballAt(script, CueKind.BLOW);
+                Keyframe striker = at(script, "striker", cue(script, CueKind.BLOW).t());
+                assertTrue(ball.y() > 1.25 && ball.y() < 1.55, "the ball is " + ball.y() + "m up");
+                assertTrue(Math.hypot(ball.x() - striker.x(), ball.z() - striker.z()) < 0.5,
+                        "it's where their head can be: " + ball + striker);
+            }
+        }
+    }
+
+    @Test
+    void ballThatHurtsWithoutBeingHitHitsTheBodyAndDropsBesideThem() {
+        MomentScript script = script(hurting(RetiredHurt.Injury.KNOCK, result(0, null, null, CHANNEL, Shot.NOWHERE)),
+                QUICK);
+        assertEquals("BODY", cue(script, CueKind.BLOW).detail());
+        assertEquals("FLINCH", cue(script, CueKind.BAT).detail());
+        Keyframe ball = ballAt(script, CueKind.BLOW);
+        Keyframe striker = last(script, "striker");
+        assertTrue(ball.y() > 0.9 && ball.y() < 1.25, "the ball is " + ball.y() + "m up");
+        assertTrue(Math.hypot(ball.x() - striker.x(), ball.z() - striker.z()) < 0.3);
+        Keyframe rest = last(script, "ball");
+        assertTrue(Math.hypot(rest.x() - striker.x(), rest.z() - striker.z()) < 1.5, "it ends at " + rest);
+        assertEquals(0, striker.z() - at(script, "striker", 0).z(), MILLIMETRE);
+        // Off the helmet it goes further, away from the batter
+        Keyframe looped = last(script(hurting(RetiredHurt.Injury.CONCUSSION,
+                result(0, null, null, CHANNEL, Shot.NOWHERE)), QUICK), "ball");
+        assertTrue(Math.hypot(looped.x() - striker.x(), looped.z() - striker.z()) > 1.5);
+    }
+
+    @Test
+    void ballThatWasHitRapsTheGlovesAndGoesWhereItWent() {
+        MomentScript script = script(hurting(RetiredHurt.Injury.SERIOUS, single()), QUICK);
+        MomentScript unhurt = script(single(), QUICK);
+        assertEquals("HAND", cue(script, CueKind.BLOW).detail());
+        assertEquals(cue(unhurt, CueKind.BAT).detail(), cue(script, CueKind.BAT).detail());
+        Keyframe ball = ballAt(script, CueKind.BLOW);
+        assertTrue(ball.y() >= 0.8 - MILLIMETRE && ball.y() <= 1.2 + MILLIMETRE, "the ball is " + ball.y() + "m up");
+        // The run is still run, and only then do they give in to it
+        Keyframe striker = last(script, "striker");
+        assertTrue(striker.z() < 0, "the striker ends at " + striker);
+        assertTrue(track(script, "striker").keyframes().getLast().t() <= cue(script, CueKind.HURT).t());
+        assertEquals(last(unhurt, "ball").x(), last(script, "ball").x(), 0.5);
+        assertEquals(last(unhurt, "ball").z(), last(script, "ball").z(), 0.5);
+    }
+
+    @Test
+    void thoseNearComeOverToABatterWhoIsHurt() {
+        for (BallResult result : List.of(result(0, null, null, CHANNEL, Shot.NOWHERE), single(),
+                new BallResult(0, false, LEFT_HANDER, null, null, null).withTrajectory(CHANNEL)
+                        .withShot(Shot.NOWHERE))) {
+            MomentScript script = script(hurting(RetiredHurt.Injury.CONCUSSION, result), QUICK);
+            int down = cue(script, CueKind.HURT).t();
+            assertTrue(down > cue(script, CueKind.BLOW).t());
+            assertTrue(script.durationMs() - down >= Hurt.HOLD_MS, "they are seen for " + (script.durationMs() - down));
+            Keyframe striker = last(script, "striker");
+            List<String> near = List.of("nonStriker", "keeper", "bowler");
+            for (String actor : near) {
+                Keyframe before = at(script, actor, down);
+                Keyframe after = last(script, actor);
+                double was = Math.hypot(before.x() - striker.x(), before.z() - striker.z());
+                double is = Math.hypot(after.x() - striker.x(), after.z() - striker.z());
+                assertTrue(is < was - 1, actor + " comes over, from " + was + "m to " + is + "m");
+                assertTrue(is > 1, actor + " stops short of them, at " + is + "m");
+                assertTrue(after.t() > down, actor + " sets off once they're down");
+            }
+            // Nobody who comes over gets between the batter and the camera, which is on the off side and nearer the
+            // middle, on the way or once they're there
+            int off = script.cast().strikerLeftHanded() ? -1 : 1;
+            double filmedFrom = Math.atan2(off * 7.5, striker.z() < 0 ? 4.5 : -4.5);
+            for (Track track : script.tracks()) {
+                if (track.actor().equals("striker") || track.actor().equals("ball")
+                        || track.keyframes().getLast().t() <= down) {
+                    continue;
+                }
+                for (int t = down + 300; t <= script.durationMs(); t += 100) {
+                    Keyframe place = at(script, track.actor(), t);
+                    double away = Math.hypot(place.x() - striker.x(), place.z() - striker.z());
+                    double bearing = Math.atan2(place.x() - striker.x(), place.z() - striker.z());
+                    assertTrue(away > 8.5 || Math.abs(Math.IEEEremainder(bearing - filmedFrom, 2 * Math.PI)) > 0.3,
+                            track.actor() + " is in the way, at " + place);
+                }
+            }
+            // Nobody ends on top of anybody else
+            List<Keyframe> ends = script.tracks().stream().filter(t -> !t.actor().equals("ball"))
+                    .map(t -> t.keyframes().getLast()).toList();
+            for (int i = 0; i < ends.size(); i++) {
+                for (int j = i + 1; j < ends.size(); j++) {
+                    assertTrue(Math.hypot(ends.get(i).x() - ends.get(j).x(), ends.get(i).z() - ends.get(j).z()) > 0.6,
+                            ends.get(i) + " and " + ends.get(j));
+                }
+            }
+        }
+    }
+
+    @Test
+    void hurtBatterIsShownAgainAndThenCloseUp() {
+        for (BallResult result : List.of(result(0, null, null, CHANNEL, Shot.NOWHERE), single(), four(false), six())) {
+            MomentScript script = script(hurting(RetiredHurt.Injury.CONCUSSION, result), QUICK);
+            List<CameraShot> shots = script.shots();
+            assertEquals(CameraKind.STRIKER, shots.getLast().kind());
+            assertEquals(script.durationMs(), shots.getLast().toMs());
+            CameraShot again = shots.get(shots.size() - 2);
+            int blow = cue(script, CueKind.BLOW).t();
+            assertTrue(again.replay() && again.fromMs() < blow && again.toMs() > blow, "the blow is seen again");
+            assertEquals(1, shots.stream().filter(CameraShot::replay).count());
+            assertFalse(cameras(script).contains(CameraKind.UMPIRE));
+            assertTrue(Cameras.watchedMs(shots) <= Cameras.LONGEST_MS);
+        }
+    }
+
+    @Test
+    void hurtBatterCelebratesNothing() {
+        MomentScript script = celebrated(hurting(RetiredHurt.Injury.KNOCK, four(false)),
+                Moment.Celebration.BATTING_MILESTONE);
+        assertFalse(has(script, CueKind.CELEBRATE));
+        assertTrue(has(script, CueKind.HURT));
+        assertTrue(has(celebrated(four(false), Moment.Celebration.BATTING_MILESTONE), CueKind.CELEBRATE));
+    }
+
+    @Test
+    void chanceThatHurtTheBatterIsShownAsTheChance() {
+        for (BallResult result : List.of(droppedAt(Position.COVER), missedStumping())) {
+            MomentScript script = script(hurting(RetiredHurt.Injury.CONCUSSION, result), SPINNER);
+            assertFalse(has(script, CueKind.BLOW), script.cues().toString());
+            assertFalse(has(script, CueKind.HURT));
+        }
+        assertFalse(has(script(single(), QUICK), CueKind.BLOW));
+    }
+
+    @Test
+    void legByeThatHurtIsScriptedThoughAnExtraIsNot() {
+        BallResult legBye = BallResult.extra(Extra.LEG_BYE, 1, RIGHT_HANDER).withTrajectory(CHANNEL)
+                .withShot(Shot.NOWHERE);
+        assertTrue(MomentDirector.script(ball(legBye, QUICK)).isEmpty());
+        assertEquals("BODY", cue(script(hurting(RetiredHurt.Injury.KNOCK, legBye), QUICK), CueKind.BLOW).detail());
     }
 }

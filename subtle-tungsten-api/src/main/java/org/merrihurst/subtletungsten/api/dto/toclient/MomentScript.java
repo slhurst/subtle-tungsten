@@ -352,13 +352,15 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      * @param actor  who it's about, for the kinds that have someone: the catcher of a {@link CueKind#CATCH} or
      *               {@link CueKind#DROP}, the umpire of a {@link CueKind#FINGER}, a {@link CueKind#VERDICT}, a
      *               {@link CueKind#NO_BALL} or a {@link CueKind#SIGNAL}, whoever
-     *               asks for a {@link CueKind#REVIEW}, the batter of a {@link CueKind#WALK_OFF}, the thrower of a {@link CueKind#THROW}, whoever broke the
+     *               asks for a {@link CueKind#REVIEW}, the batter of a {@link CueKind#WALK_OFF}, the striker of a
+     *               {@link CueKind#BLOW} and of the {@link CueKind#HURT} that follows it, the thrower of a {@link CueKind#THROW}, whoever broke the
      *               wicket of a {@link CueKind#STUMPS} that the ball didn't hit by itself, {@code striker} or
      *               {@code bowler} for a {@link CueKind#CELEBRATE} that is the batting or the fielding side's
      *               occasion, and the captain for a season's {@link CueKind#CELEBRATE} and for a
      *               {@link CueKind#TROPHY}; otherwise {@code null}
      * @param detail the {@link Stroke}'s name for a {@link CueKind#BAT}, the {@link Verdict}'s for a
-     *               {@link CueKind#VERDICT}, the {@link Signal}'s for a {@link CueKind#SIGNAL}, {@code MILESTONE} or {@code WIN} for a {@link CueKind#CELEBRATE}
+     *               {@link CueKind#VERDICT}, the {@link Signal}'s for a {@link CueKind#SIGNAL}, the {@link Blow}'s for a
+     *               {@link CueKind#BLOW}, {@code MILESTONE} or {@code WIN} for a {@link CueKind#CELEBRATE}
      *               of one and {@code SEASON} for a season's, and {@code LEAGUE} or {@code CUP} for a
      *               {@link CueKind#TROPHY}; otherwise {@code null}
      */
@@ -383,7 +385,24 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
         /** The umpire gives the decision the review came to, which may be the one already given. */
         VERDICT,
         /** In a season's moment, the captain lifts the trophy they have been holding. */
-        TROPHY
+        TROPHY,
+        /**
+         * The ball hits the striker, where the ball's track has it at that time: on the helmet, in the ribs or on the
+         * gloves, which is the {@link Blow} in the detail. It comes with the {@link #BAT} of the same time.
+         */
+        BLOW,
+        /** The striker gives in to a {@link #BLOW}, where they have got to, and those near them come over. */
+        HURT
+    }
+
+    /** Where a ball that hurts the striker hits them, for a {@link CueKind#BLOW}. */
+    public enum Blow {
+        /** On the helmet, as they duck into it. */
+        HEAD,
+        /** In the ribs, on the side the bowler is. */
+        BODY,
+        /** On the gloves, as they play the stroke the {@link CueKind#BAT} names, so the ball goes where it was hit. */
+        HAND
     }
 
     /** What an umpire says with a {@link CueKind#SIGNAL}. */
@@ -403,7 +422,9 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
         /** Swept to the off side with the bat turned over, the batter's hands having changed places on it. */
         REVERSE_SWEEP,
         /** Swept to the off side by a batter who has turned round to bat with the other hand. */
-        SWITCH_HIT
+        SWITCH_HIT,
+        /** Flinching from a ball that hits them, with the bat nowhere near it: the {@link CueKind#BLOW} says where. */
+        FLINCH
     }
 
     /**
@@ -427,6 +448,12 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
         UMPIRE,
         /** Close on whoever the {@link CueKind#CELEBRATE} is about. */
         CELEBRATION,
+        /**
+         * Close on the striker where they are as the shot ends, with room for those who come over to them. It is
+         * filmed from the off side of the stance they took guard in and from nearer the middle of the pitch than they
+         * are, and the script keeps everybody else out from between.
+         */
+        STRIKER,
         /**
          * The ball-tracking picture of a script that has a {@link Tracking}: the ball's path alone, then where it was
          * going. Its span runs from the release to after the last of the projected path.

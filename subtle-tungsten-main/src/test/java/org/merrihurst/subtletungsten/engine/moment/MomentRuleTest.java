@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MissedChance;
+import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -340,6 +341,15 @@ class MomentRuleTest {
                 appeal(true, false, true), appeal(false, true, true), appeal(false, false, true));
 
         assertEquals(Collections.nCopies(4, moment(Moment.Kind.REVIEW, MomentRule.REVIEW)), moments);
+    }
+
+    @Test
+    void aBallThatHurtsTheBatterIsAMoment() {
+        BallResult blow = runs(1).withRetired(new RetiredHurt(RetiredHurt.Injury.CONCUSSION));
+        List<Optional<Moment>> moments = momentsOf(MatchType.TWENTY_OVER, dot(), blow);
+
+        assertEquals(List.of(Optional.empty(), moment(Moment.Kind.INJURY, MomentRule.RETIRED_HURT)), moments);
+        assertTrue(MomentRule.RETIRED_HURT >= MomentThreshold.BIG_MOMENTS.weight());
     }
 
     @Test
