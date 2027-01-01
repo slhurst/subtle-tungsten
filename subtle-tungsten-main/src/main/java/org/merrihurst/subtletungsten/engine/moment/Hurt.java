@@ -28,7 +28,8 @@ record Hurt(Blow blow, int downMs, int endMs, int off) {
     private static final int GIVES_IN_AFTER_RUNNING_MS = 250;
 
     /**
-     * @param shot where the ball went, as the script shows it
+     * @param result the ball as the scorecard has it, which says whether it hurt the batter and how badly
+     * @param shot   where the ball went, as the script shows it
      * @return where the ball hit the batter, or empty if it didn't hurt them. A ball that was a chance put down is
      * shown as that and nothing else, and nobody retires hurt off a ball they were out to or appealed against for
      */
@@ -43,6 +44,10 @@ record Hurt(Blow blow, int downMs, int endMs, int off) {
         return Optional.of(shot.nowhere() ? Blow.BODY : Blow.HAND);
     }
 
+    /**
+     * @param flight the ball's flight, which says when it hits them and when any runs are done with
+     * @return the blow, timed to follow what the ball itself shows
+     */
     static Hurt of(Blow blow, Flight flight, int off) {
         Flight.Timeline timeline = flight.timeline();
         Flight.Running running = flight.running();
