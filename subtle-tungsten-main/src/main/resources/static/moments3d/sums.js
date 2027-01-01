@@ -40,6 +40,52 @@ export function unit3(a, otherwise) {
     return length < 1e-6 ? otherwise : [a[0] / length, a[1] / length, a[2] / length];
 }
 
+export function dot3(a, b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+export function cross3(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+
+// The direction nearest to one that is at right angles to another, which has a length of one
+export function square3(a, to, otherwise) {
+    return unit3(add3(a, to, -dot3(a, to)), otherwise);
+}
+
+// A vector turned by an angle about an axis, which has a length of one
+export function turned3(a, axis, angle) {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const round = cross3(axis, a);
+    const alongIt = dot3(axis, a) * (1 - cos);
+    return [a[0] * cos + round[0] * sin + axis[0] * alongIt, a[1] * cos + round[1] * sin + axis[1] * alongIt,
+        a[2] * cos + round[2] * sin + axis[2] * alongIt];
+}
+
+// The one turn that takes a pair of directions at right angles to each other to another such pair: the axis it is
+// about and its angle, the short way round. Something turned part of that angle about that axis is part of the way
+// from the one to the other without changing shape, as two directions each moved part of the way are not
+export function turnBetween(from, fromSide, to, toSide) {
+    const fromThird = cross3(from, fromSide);
+    const toThird = cross3(to, toSide);
+    // What the two frames give of the turn: twice its axis by the sine of its angle, and the angle's cosine
+    const twice = add3(add3(cross3(from, to), cross3(fromSide, toSide)), cross3(fromThird, toThird));
+    const cos = (dot3(from, to) + dot3(fromSide, toSide) + dot3(fromThird, toThird) - 1) / 2;
+    const sin = length3(twice) / 2;
+    if (sin > 1e-5) {
+        return { axis: [twice[0] / 2 / sin, twice[1] / 2 / sin, twice[2] / 2 / sin], angle: Math.atan2(sin, cos) };
+    }
+    if (cos > 0) {
+        return { axis: [0, 1, 0], angle: 0 };
+    }
+    // Half a turn, whose axis is half way between any direction and where it takes it, unless that is straight back
+    const halves = [add3(from, to), add3(fromSide, toSide), add3(fromThird, toThird)].sort(function (a, b) {
+        return length3(b) - length3(a);
+    });
+    return { axis: unit3(halves[0], [0, 1, 0]), angle: Math.PI };
+}
+
 // The angle between two headings, the short way round
 export function turn(from, to) {
     let by = (to - from) % (2 * Math.PI);

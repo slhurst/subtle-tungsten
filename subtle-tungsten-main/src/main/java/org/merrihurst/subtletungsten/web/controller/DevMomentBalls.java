@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MissedChance;
+import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Position;
@@ -194,6 +195,15 @@ final class DevMomentBalls {
                 new Shot(72, 118, true, null, ShotKind.SWITCH_HIT))));
         kinds.put("noBall", s -> new Made(BallResult.extra(Extra.NO_BALL, 5, s.striker())
                 .withTrajectory(s.channel()).withShot(new Shot(70, 100, false, null))));
+        // A ball that hurts the batter: in the ribs, on the helmet for a concussion, and on the gloves of one who
+        // hit it, with the run still to be run
+        kinds.put("hitOnBody", s -> new Made(s.ball(0, null, null, NOWHERE)
+                .withTrajectory(s.in(9, 5, 10, Bounce.STEEP)).withRetired(new RetiredHurt(RetiredHurt.Injury.KNOCK))));
+        kinds.put("hitOnHead", s -> new Made(s.ball(0, null, null, NOWHERE)
+                .withTrajectory(s.in(10, 5, 8, Bounce.STEEP))
+                .withRetired(new RetiredHurt(RetiredHurt.Injury.CONCUSSION))));
+        kinds.put("hitOnGlove", s -> new Made(s.ball(1, null, null, PUSHED)
+                .withRetired(new RetiredHurt(RetiredHurt.Injury.SERIOUS))));
         return kinds;
     }
 

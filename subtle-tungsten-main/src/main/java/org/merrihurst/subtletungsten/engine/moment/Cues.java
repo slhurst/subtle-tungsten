@@ -39,7 +39,7 @@ final class Cues {
             case Scene.Stumped stumped -> stumped.taken() ? event + 1_300 : -1;
             case Scene.RunOut _ -> event + 1_000;
             case Scene.HitWicket _ -> event + 700;
-            case Scene.Boundary _, Scene.Played _, Scene.Dropped _, Scene.Pad _ -> -1;
+            case Scene.Boundary _, Scene.Played _, Scene.Dropped _, Scene.Pad _, Scene.Struck _ -> -1;
         };
     }
 
@@ -53,7 +53,7 @@ final class Cues {
             case Scene.Stumped stumped -> stumped.taken() ? event + STUMPING_GIVEN_MS : -1;
             case Scene.RunOut _ -> event + RUN_OUT_GIVEN_MS;
             case Scene.Bowled _, Scene.Caught _, Scene.HitWicket _, Scene.Boundary _, Scene.Played _, Scene.Dropped _,
-                 Scene.Pad _ -> -1;
+                 Scene.Pad _, Scene.Struck _ -> -1;
         };
     }
 
@@ -64,16 +64,17 @@ final class Cues {
         return switch (scene) {
             case Scene.Bowled _, Scene.Caught _, Scene.HitWicket _ -> timeline.eventMs();
             case Scene.Lbw _, Scene.Stumped _, Scene.RunOut _ -> fingerMs(scene, timeline);
-            case Scene.Boundary _, Scene.Played _, Scene.Dropped _, Scene.Pad _ -> -1;
+            case Scene.Boundary _, Scene.Played _, Scene.Dropped _, Scene.Pad _, Scene.Struck _ -> -1;
         };
     }
 
     /**
      * @param party  what the moment goes on to celebrate, if anything
      * @param noBall whether the ball was a no-ball
+     * @param hurt   the blow that hurt the batter, if the ball did
      * @return the cues in time order
      */
-    static List<Cue> of(Scene scene, Flight flight, Optional<Party> party, boolean noBall) {
+    static List<Cue> of(Scene scene, Flight flight, Optional<Party> party, boolean noBall, Optional<Hurt> hurt) {
         Flight.Timeline timeline = flight.timeline();
         List<Cue> cues = new ArrayList<>();
         cues.add(cue(timeline.releaseMs(), CueKind.RELEASE));
@@ -84,6 +85,10 @@ final class Cues {
             cues.add(cue(timeline.pitchMs(), CueKind.PITCH));
         }
         cues.add(new Cue(timeline.batMs(), CueKind.BAT, null, flight.stroke().name()));
+        hurt.ifPresent(blow -> {
+            cues.add(new Cue(timeline.batMs(), CueKind.BLOW, Cast.STRIKER, blow.blow().name()));
+            cues.add(new Cue(blow.downMs(), CueKind.HURT, Cast.STRIKER, null));
+        });
         int event = timeline.eventMs();
         switch (scene) {
             case Scene.Bowled _ -> cues.add(cue(event, CueKind.STUMPS));
@@ -117,8 +122,8 @@ final class Cues {
                 cues.add(new Cue(event + BOUNDARY_SIGNALLED_MS, CueKind.SIGNAL, Cast.UMPIRE,
                         (boundary.six() ? Signal.SIX : Signal.FOUR).name()));
             }
-            case Scene.Played _, Scene.Pad _ -> {
-                // Nothing happens that the page has to mark, or what does is the review's to add
+            case Scene.Played _, Scene.Pad _, Scene.Struck _ -> {
+                // Nothing happens that the page has to mark, or what does is the review's to add, or the blow's
             }
         }
         int celebrated = wicketCelebratedMs(scene, timeline);

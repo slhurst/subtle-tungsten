@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine.moment;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Blow;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Cue;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentCast;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
@@ -26,7 +27,8 @@ import java.util.Optional;
  * <p>
  * The work is shared out: {@link Scene} says what kind of ending the ball had, {@link Flight} works out the ball's
  * path and timing, {@link Movement} the figures', {@link Cues} the events and {@link Cameras} how it's filmed. A
- * ball whose appeal was reviewed has the review added by {@link Reviewing}, with its {@link BallTracking}.
+ * ball whose appeal was reviewed has the review added by {@link Reviewing}, with its {@link BallTracking}, and one
+ * that hurt the batter is shown hitting them, as {@link Hurt} has it.
  */
 public final class MomentDirector {
 
@@ -78,20 +80,24 @@ public final class MomentDirector {
         // A review's ball-tracking says where the ball struck the pad; any other ball is shown as its result has it
         Optional<Scene> staged = review.flatMap(reviewing -> reviewing.scene(outfield.offSign()))
                 .or(() -> Scene.of(ball, shot, cast, outfield));
+        Optional<Blow> blow = Hurt.blow(result, shot);
         return staged.map(scene -> {
             Flight flight = Flight.of(trajectory, bowling.speedInMph(), result.appeal() != null, action, scene, shot,
-                    outfield, cast);
-            // A review ends on its verdict, which is occasion enough: nothing more is made of a milestone it brings
-            Optional<Party> party = review.isPresent() ? Optional.empty()
+                    outfield, cast, blow);
+            Optional<Hurt> hurt = blow.map(where -> Hurt.of(where, flight, outfield.offSign()));
+            // A review ends on its verdict, which is occasion enough: nothing more is made of a milestone it brings.
+            // Nor does a batter who has been hurt salute one
+            Optional<Party> party = review.isPresent() || hurt.isPresent() ? Optional.empty()
                     : Party.of(ball.celebration(), flight, Cues.wicketCelebratedMs(scene, flight.timeline()));
-            List<Cue> live = Cues.of(scene, flight, party, result.extra() == Extra.NO_BALL);
+            List<Cue> live = Cues.of(scene, flight, party, result.extra() == Extra.NO_BALL, hurt);
             Optional<Reviewing.Staged> reviewed = review.map(reviewing -> reviewing.stage(flight.timeline(), live));
             List<Cue> cues = reviewed.map(Reviewing.Staged::cues).orElse(live);
             int endMs = reviewed.map(Reviewing.Staged::endMs)
-                    .orElse(party.map(Party::endMs).orElse(flight.timeline().endMs()));
+                    .orElse(party.map(Party::endMs)
+                            .orElse(hurt.map(Hurt::endMs).orElse(flight.timeline().endMs())));
             // A batter whose dismissal is reviewed stays for the verdict
             int toldMs = review.isPresent() ? -1 : Cues.batterToldMs(scene, flight.timeline());
-            Movement.Moves moves = Movement.of(cast, action, scene, flight, shot, party, toldMs);
+            Movement.Moves moves = Movement.of(cast, action, scene, flight, shot, party, toldMs, hurt);
             List<Cue> told = Cues.with(cues, moves.walkOff());
             List<Track> tracks = new ArrayList<>();
             tracks.add(new Track(Cast.BALL, flight.path().keyframes(told.stream().map(Cue::t).toList())));
@@ -102,7 +108,7 @@ public final class MomentDirector {
                             .withCategory(ball.category()).withBowlerAction(action.look())
                             .withLooks(Looks.of(ball)),
                     tracks, told, reviewed.map(Reviewing.Staged::shots)
-                    .orElseGet(() -> Cameras.shots(scene, flight, !shot.nowhere(), party)),
+                    .orElseGet(() -> Cameras.shots(scene, flight, !shot.nowhere(), party, hurt)),
                     reviewed.map(Reviewing.Staged::tracking).orElse(null));
             return new Staged(script, flight.correctionCm());
         });

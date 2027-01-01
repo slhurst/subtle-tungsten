@@ -111,6 +111,14 @@ sealed interface Scene {
     record HitWicket() implements Scene {
     }
 
+    /**
+     * The ball hits the batter, who got no bat on it, and drops beside them. Where it hits is the script's
+     * {@link Hurt}'s to say, as it is for a ball that hurt the batter and was hit as well, whose scene is the one
+     * that any ball hit there has.
+     */
+    record Struck() implements Scene {
+    }
+
     /** The most runs the batters are shown running, which is all the engine has them run. */
     int MOST_RUNS = 3;
 
@@ -125,6 +133,11 @@ sealed interface Scene {
      */
     static Optional<Scene> of(MomentBall ball, Shot shot, Cast cast, Outfield outfield) {
         BallResult result = ball.result();
+        // Whatever else it was, a bye or a leg bye among them, a ball that hurt the batter without being hit is shown
+        // hitting them
+        if (shot.nowhere() && Hurt.blow(result, shot).isPresent()) {
+            return Optional.of(new Struck());
+        }
         if (result.missed() != null) {
             if (result.missed().type() == WicketType.STUMPED) {
                 return shot.nowhere() ? Optional.of(new Stumped(false)) : Optional.empty();

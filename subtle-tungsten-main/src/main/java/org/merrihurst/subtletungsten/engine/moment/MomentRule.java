@@ -41,6 +41,8 @@ public final class MomentRule {
     static final int WICKET = 55;
     static final int SET_BATTER_WICKET = 70;
     static final int REVIEW = 75;
+    /** A batter retiring hurt is rarer than a hundred, and nobody would want to be told of it in a line. */
+    static final int RETIRED_HURT = 80;
     /** A fifty is an innings in a match of one innings a side, and a staging post in a longer one. */
     static final int FIFTY = 75;
     static final int MULTI_DAY_FIFTY = 60;
@@ -331,6 +333,9 @@ public final class MomentRule {
             }
             if (reviewed(ball)) {
                 pick.offer(Moment.Kind.REVIEW, REVIEW);
+            }
+            if (ball.retired() != null) {
+                pick.offer(Moment.Kind.INJURY, RETIRED_HURT);
             }
             if (ball.wicket()) {
                 pick.offer(Moment.Kind.WICKET, credited && streak >= 3 ? HAT_TRICK

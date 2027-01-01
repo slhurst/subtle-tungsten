@@ -3,10 +3,10 @@
 import { STUMPS_Z, CREASE_Z, clamp, smooth, lerp, lerp3, add3, turn } from "./sums.js";
 import { along, moving, ballAt } from "./script.js";
 import { BODY, onBody, strike, seenBy, fromFigure } from "./figures.js";
-import { STAND, pose, mixBat, mix, keyed, running, walking, READY, CLOSE, CROUCHED, OFFICIATING, APPEALING, T_SIGN,
+import { STAND, pose, mix, swung, keyed, running, walking, READY, CLOSE, CROUCHED, OFFICIATING, APPEALING, T_SIGN,
     T_SIGN_WITH_BAT, FINGER_UP, ARMS_CROSSED, reviewing, DESPAIRING, HOLDING_UP, THROWN, STRETCHING, cheering,
     catching, STANCE, BACKLIFT, CARRYING, SALUTING, ACKNOWLEDGING, switched, switchedAcross,
-    turningRound, stroke } from "./poses.js";
+    turningRound, stroke, struck, hurting } from "./poses.js";
 
 // ---- Who does what, and when ----
 
@@ -68,6 +68,23 @@ function appealing(playing, t) {
     }
     const until = playing.cues.FINGER ? playing.cues.FINGER.t + 300 : cue.t + 1600;
     return smooth(cue.t, cue.t + 260, t) * (1 - smooth(until, until + 450, t));
+}
+
+// How much everybody has turned from the ball to a batter who has given in to a blow, from not at all to wholly
+function tending(playing, t) {
+    const cue = playing.cues.HURT;
+    return cue ? smooth(cue.t, cue.t + 500, t) : 0;
+}
+
+// A pose with what a batter who has been hurt does laid over it, once they give in to it, which whatever they were
+// doing gives way to
+function hurt(made, playing, t) {
+    const cue = playing.cues.HURT;
+    const blow = playing.cues.BLOW;
+    if (!cue || !blow || t <= cue.t) {
+        return made;
+    }
+    return mix(made, hurting(blow.detail, t - cue.t), smooth(cue.t, cue.t + 700, t));
 }
 
 function strideOf(playing) {
@@ -207,6 +224,10 @@ export function poseBowler(figure, playing, t) {
     if (throwBall && appeal <= 0) {
         // Back at the stumps for a throw, the bowler watches it in
         rest = turn(0, towards(here, throwBall)) * smooth(thrown.t - 1500, thrown.t - 900, t);
+    }
+    const tends = tending(playing, t);
+    if (tends > 0 && playing.tracks.striker) {
+        rest = turn(0, towards(here, along(playing.tracks.striker, t))) * tends;
     }
     const motion = place(figure, track, t, rest, .8);
     const run = smooth(.5, 4.5, motion.speed);
@@ -460,19 +481,21 @@ export function poseStriker(figure, playing, t) {
             const changed = smooth(playing.released - 100, playing.released + 260, t);
             made = Object.assign({}, made, { bat: Object.assign({}, made.bat, { changed: changed }) });
         }
-        const ends = stroke(cue.detail, met, beatsInsideEdge(playing));
-        const body = mix(made, ends[0], smooth(cue.t - 400, cue.t - 60, t));
-        // The bat comes down faster than the feet move, and is at its quickest as it meets the ball
-        const down = Math.pow(clamp((t - cue.t + 240) / 240), 2);
-        made = Object.assign({}, body, { bat: mixBat(made.bat, ends[0].bat, down) });
-        made = mix(made, ends[1], smooth(cue.t, cue.t + 340, t));
+        // A ball that hits the batter finds them, not the bat, unless it's the gloves it hits, on the bat they play
+        const blow = playing.cues.BLOW;
+        const ends = blow && blow.detail !== "HAND" ? struck(blow.detail, met)
+                : stroke(cue.detail, met, beatsInsideEdge(playing), !!blow);
+        // The feet and the body are where the stroke has them before the bat comes down, which is one swing of its own
+        const body = mix(mix(made, ends[0], smooth(cue.t - 400, cue.t - 60, t)), ends[1],
+                smooth(cue.t, cue.t + 340, t));
+        made = Object.assign({}, body, { bat: swung(made.bat, ends[0].bat, ends[1].bat, t - cue.t) });
         chest = ends[1].twist;
     }
     const beat = beatOf(playing, "striker");
     // One whose own wicket is broken looks round at that instead of at the ball
     const cheer = celebrating(playing, t, motion.where, false);
     const watches = playing.cues.STUMPS && dismissedAt(playing) !== null ? 0
-            : staying(leaves, t) * (1 - asking) * (1 - smooth(0, 450, cheer));
+            : staying(leaves, t) * (1 - asking) * (1 - smooth(0, 450, cheer)) * (1 - tending(playing, t));
     made = beaten(watching(figure, playing, made, t, watches, motion.speed, chest), playing, t);
     // Once the striker has run, the stroke is over and the bat is carried
     made = mix(made, looking(CARRYING, made), smooth(3, 5, motion.gone));
@@ -489,7 +512,7 @@ export function poseStriker(figure, playing, t) {
                 : saluting(milestone, cheer);
         made = mix(made, up, smooth(0, 450, cheer));
     }
-    finish(figure, alive(made, beat, t));
+    finish(figure, alive(hurt(made, playing, t), beat, t));
     // For a milestone the helmet comes off, and is held up in the other hand
     const off = milestone && cheer > 250;
     figure.helmet.visible = !off;
@@ -503,11 +526,16 @@ export function poseNonStriker(figure, playing, t) {
     const beat = beatOf(playing, "nonStriker");
     const track = playing.tracks.nonStriker;
     const leaves = leavingAt(playing, "nonStriker");
-    const motion = place(figure, track, t, leavingTowards(track, leaves, t, 0), leaves === null ? 1.2 : 2);
+    // A partner who is hurt is who they look at, wherever the ball has gone
+    const tends = tending(playing, t);
+    const partner = tends > 0 && playing.tracks.striker
+            ? turn(0, towards(along(track, t), along(playing.tracks.striker, t))) * tends : 0;
+    const motion = place(figure, track, t, leavingTowards(track, leaves, t, partner), leaves === null ? 1.2 : 2);
     const run = smooth(leaves !== null && t > leaves ? 2 : .6, 4.5, motion.speed);
     let made = mix(CARRYING, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), smooth(0, .3, run));
     const cheer = celebrating(playing, t, motion.where, false);
-    made = watching(figure, playing, made, t, staying(leaves, t) * (1 - smooth(0, 450, cheer)), motion.speed, 0);
+    made = watching(figure, playing, made, t, staying(leaves, t) * (1 - smooth(0, 450, cheer)) * (1 - tends),
+            motion.speed, 0);
     made = mix(made, STRETCHING, stretching(track, t));
     made = walkingOff(track, leaves, made, t);
     if (cheer > 0 && playing.party === "WIN") {
@@ -540,7 +568,9 @@ export function poseFielder(figure, playing, actor, t, ball) {
     let watched = 0;
     if (ball && hit) {
         // Not a ball that is on top of the fielder, which has no way to look
-        const watching = smooth(hit.t, hit.t + 400, t) * smooth(.6, 2.5, Math.hypot(ball.x - here.x, ball.z - here.z));
+        // Nor one that has hurt the striker, who is who everybody looks at then
+        const watching = smooth(hit.t, hit.t + 400, t) * smooth(.6, 2.5, Math.hypot(ball.x - here.x, ball.z - here.z))
+                * (1 - tending(playing, t));
         watched = turn(rest, towards(here, ball)) * watching;
     }
     // A keeper stays square to the stumps in their crouch, and watches a ball go past to the slips over their

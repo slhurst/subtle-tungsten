@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine.moment;
 
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Blow;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Pace;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Stroke;
 import org.merrihurst.subtletungsten.model.field.Shot;
@@ -9,13 +10,14 @@ import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.DoubleToIntFunction;
 
 /**
  * The ball's path through a moment, and when each thing happens to it. What the engine modelled is kept: where it
  * pitched, how far it swung, how far it moved off the pitch, how it bounced, and where the shot went. What it didn't
  * (how high the ball was, and exactly where it passed the batter) is fitted to the result, so a ball that bowled the
- * batter hits the stumps.
+ * batter hits the stumps, and one that hurt them hits them.
  *
  * @param stroke       what the batter did
  * @param correctionCm how far across the ball had to be moved from where its saved movement took it, for it to arrive
@@ -146,6 +148,22 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
     static final double DOWN_THE_PITCH_M = 0.9;
 
     /**
+     * Where a ball hits a batter it hurts, from where they stand: how far towards the bowler, how far towards the off
+     * side and how high. The helmet is that of a batter ducking, which the tallest and the shortest can both get down
+     * or up to, and so are the ribs. The page stands the batter so that the ball finds them.
+     */
+    private static final double HELMET_IN_FRONT_M = 0.1;
+    private static final double HELMET_TO_OFF_M = 0.3;
+    private static final double HELMET_M = 1.4;
+    private static final double RIBS_IN_FRONT_M = 0.15;
+    private static final double RIBS_TO_OFF_M = 0.05;
+    private static final double RIBS_M = 1.08;
+
+    /** How low and how high the hands are on a bat that is played at the ball, which is where a rap on the gloves is. */
+    private static final double LOWEST_HANDS_M = 0.8;
+    private static final double HIGHEST_HANDS_M = 1.2;
+
+    /**
      * Where the ball has to be as it reaches the batter.
      *
      * @param z           how far down the pitch it's met
@@ -168,9 +186,10 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
 
     /**
      * @param appealed whether the fielding side appealed, when the batter can't have left it alone
+     * @param blow     where the ball hits the batter, if it hurts them, which a {@link Scene.Struck} always has
      */
     static Flight of(Trajectory trajectory, int speedInMph, boolean appealed, BowlingAction action, Scene scene,
-                     Shot shot, Outfield outfield, Cast cast) {
+                     Shot shot, Outfield outfield, Cast cast, Optional<Blow> blow) {
         // A slower ball is slower to the eye too, though its length is judged by the bowler's usual speed as ever
         double speed = speedInMph * trajectory.variation().kind().pace() * MPH_TO_METRES_A_SECOND;
         int off = outfield.offSign();
@@ -183,8 +202,12 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
         boolean unplayed = scene instanceof Scene.Played && shot.nowhere();
         // A ball the bat doesn't touch goes through to the keeper
         boolean through = unplayed || scene instanceof Scene.Stumped || scene instanceof Scene.HitWicket;
-        Stroke hit = unplayed ? null : Strokes.of(scene, shot, length, action.pace() == Pace.SPIN);
-        Window window = window(scene, shot, hit);
+        // A batter hit on the helmet has flinched from it, whatever became of the ball; one rapped on the gloves was
+        // playing the stroke
+        Stroke hit = unplayed ? null : blow.filter(where -> where != Blow.HAND).isPresent() ? Stroke.FLINCH
+                : Strokes.of(scene, shot, length, action.pace() == Pace.SPIN);
+        Window reach = window(scene, shot, hit);
+        Window window = blow.map(where -> onTheBatter(where, reach, cast.place(Cast.STRIKER), off)).orElse(reach);
 
         boolean bounced = trajectory.landed().fromStumpsM() > 0 && landing.z() < window.z() - ROOM_TO_BOUNCE_M;
         // As the engine judges it: a ball that bounced has moved by its deviation when it reaches the batter
@@ -286,6 +309,18 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                 batMs = passes.applyAsInt(Vec.STUMPS_Z - 0.35);
                 eventMs = Math.min(batMs + 60, arriveMs);
                 tailMs = 1_700;
+            }
+            case Scene.Struck _ -> {
+                // Off the helmet it loops away behind square on the off side, where no part of the batter is, and off
+                // the body it drops at their feet
+                boolean helmet = blow.orElseThrow() == Blow.HEAD;
+                Vec down = new Vec(met.x() + off * (helmet ? 1.6 : 0.35), Vec.BALL_RADIUS,
+                        met.z() + (helmet ? 1.2 : -0.45));
+                int downMs = arriveMs + (helmet ? 650 : 450);
+                legs.add(Leg.flight(arriveMs, downMs, met, down));
+                legs.add(Leg.roll(downMs, downMs + 600, down, met.towards(down, 1.4).atHeight(Vec.BALL_RADIUS)));
+                ends = down.atHeight(0);
+                tailMs = 1_000;
             }
             case Scene.RunOut runOut -> {
                 Vec stops = outfield.spot(shot.angle(), Math.min(shot.reach(), FIELDED_REACH))
@@ -433,9 +468,31 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
             case Scene.HitWicket _ -> new Window(Vec.STUMPS_Z, 0, 0, 0.15, 1.8, true);
             // Past the outside edge of a batter who has come down the pitch, and wide enough to miss the stumps too
             case Scene.Stumped _ -> new Window(Vec.CREASE_Z - DOWN_THE_PITCH_M, 0.2, 0.45, 0.25, 0.9, false);
-            // Within the batter's reach, in front of the crease or back in it
-            case Scene.Caught _, Scene.Dropped _, Scene.Boundary _, Scene.Played _, Scene.RunOut _ ->
+            // Within the batter's reach, in front of the crease or back in it. A ball that hits the batter is found
+            // by the batter instead
+            case Scene.Caught _, Scene.Dropped _, Scene.Boundary _, Scene.Played _, Scene.RunOut _, Scene.Struck _ ->
                     new Window(Vec.CREASE_Z + (Strokes.forward(hit) ? -0.45 : 0.45), -0.5, 0.9, 0.2, 1.5, false);
+        };
+    }
+
+    /**
+     * @param played where the ball would have had to be for the stroke
+     * @param stance where the striker stands
+     * @return where a ball that hurts the batter has to be: at their helmet or their ribs, or for a rap on the gloves
+     * where the stroke is played, at the height of the hands
+     */
+    private static Window onTheBatter(Blow blow, Window played, Vec stance, int off) {
+        // A window is measured from middle towards the off side, and the striker stands to leg of middle
+        double stands = stance.x() * off;
+        return switch (blow) {
+            case HEAD -> new Window(stance.z() - HELMET_IN_FRONT_M, stands + HELMET_TO_OFF_M,
+                    stands + HELMET_TO_OFF_M, HELMET_M, HELMET_M, false);
+            case BODY -> new Window(stance.z() - RIBS_IN_FRONT_M, stands + RIBS_TO_OFF_M, stands + RIBS_TO_OFF_M,
+                    RIBS_M, RIBS_M, false);
+            // The heights are the hands' own, whatever the stroke: narrowing the stroke's by them could leave nothing
+            // of a stroke that is played low
+            case HAND -> new Window(played.z(), played.offMin(), played.offMax(), LOWEST_HANDS_M, HIGHEST_HANDS_M,
+                    false);
         };
     }
 
