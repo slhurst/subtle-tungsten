@@ -87,13 +87,6 @@ final class Cameras {
     }
 
     /**
-     * The shots of a ball that hurt nobody.
-     */
-    static List<CameraShot> shots(Scene scene, Flight flight, boolean shotWentSomewhere, Optional<Party> party) {
-        return shots(scene, flight, shotWentSomewhere, party, Optional.empty());
-    }
-
-    /**
      * @param hurt the blow that hurt the batter, if the ball did, which has no celebration
      */
     static List<CameraShot> shots(Scene scene, Flight flight, boolean shotWentSomewhere, Optional<Party> party,

@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.engine.moment;
 
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Blow;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Pace;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Stroke;
-import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Blow;
 import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.Length;
@@ -182,14 +182,6 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
             // It goes past on the side it was already on, and a ball dead on middle goes past the off stump
             return x == 0 ? offSign * CLEAR_OF_STUMPS_M : Math.signum(x) * CLEAR_OF_STUMPS_M;
         }
-    }
-
-    /**
-     * The flight of a ball that hurts nobody.
-     */
-    static Flight of(Trajectory trajectory, int speedInMph, boolean appealed, BowlingAction action, Scene scene,
-                     Shot shot, Outfield outfield, Cast cast) {
-        return of(trajectory, speedInMph, appealed, action, scene, shot, outfield, cast, Optional.empty());
     }
 
     /**
