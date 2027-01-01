@@ -1441,6 +1441,15 @@ class MomentDirectorTest {
         assertTrue(track(script, "striker").keyframes().getLast().t() <= cue(script, CueKind.HURT).t());
         assertEquals(last(unhurt, "ball").x(), last(script, "ball").x(), 0.5);
         assertEquals(last(unhurt, "ball").z(), last(script, "ball").z(), 0.5);
+        // However the ball was hit and whoever bowled it, it is at the height of the hands
+        for (BallResult result : List.of(single(), four(false), four(true), six())) {
+            for (Player bowler : List.of(QUICK, SPINNER)) {
+                MomentScript hit = script(hurting(RetiredHurt.Injury.KNOCK, result), bowler);
+                assertEquals("HAND", cue(hit, CueKind.BLOW).detail());
+                double y = ballAt(hit, CueKind.BLOW).y();
+                assertTrue(y >= 0.8 - MILLIMETRE && y <= 1.2 + MILLIMETRE, "the ball is " + y + "m up");
+            }
+        }
     }
 
     @Test

@@ -489,8 +489,10 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                     stands + HELMET_TO_OFF_M, HELMET_M, HELMET_M, false);
             case BODY -> new Window(stance.z() - RIBS_IN_FRONT_M, stands + RIBS_TO_OFF_M, stands + RIBS_TO_OFF_M,
                     RIBS_M, RIBS_M, false);
-            case HAND -> new Window(played.z(), played.offMin(), played.offMax(),
-                    Math.max(played.yMin(), LOWEST_HANDS_M), Math.min(played.yMax(), HIGHEST_HANDS_M), false);
+            // The heights are the hands' own, whatever the stroke: narrowing the stroke's by them could leave nothing
+            // of a stroke that is played low
+            case HAND -> new Window(played.z(), played.offMin(), played.offMax(), LOWEST_HANDS_M, HIGHEST_HANDS_M,
+                    false);
         };
     }
 
