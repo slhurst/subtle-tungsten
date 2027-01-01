@@ -31,7 +31,8 @@ record Hurt(Blow blow, int downMs, int endMs, int off) {
      * @param result the ball as the scorecard has it, which says whether it hurt the batter and how badly
      * @param shot   where the ball went, as the script shows it
      * @return where the ball hit the batter, or empty if it didn't hurt them. A ball that was a chance put down is
-     * shown as that and nothing else, and nobody retires hurt off a ball they were out to or appealed against for
+     * shown as that and nothing else. A wicket or an appeal needs no such care, since
+     * {@link BallResult#withRetired} gives nobody a ball they were out to or appealed against for
      */
     static Optional<Blow> blow(BallResult result, Shot shot) {
         RetiredHurt retired = result.retired();

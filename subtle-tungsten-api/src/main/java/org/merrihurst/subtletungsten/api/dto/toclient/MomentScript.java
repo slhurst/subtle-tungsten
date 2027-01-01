@@ -351,18 +351,18 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      * @param t      milliseconds from the start of the script
      * @param actor  who it's about, for the kinds that have someone: the catcher of a {@link CueKind#CATCH} or
      *               {@link CueKind#DROP}, the umpire of a {@link CueKind#FINGER}, a {@link CueKind#VERDICT}, a
-     *               {@link CueKind#NO_BALL} or a {@link CueKind#SIGNAL}, whoever
-     *               asks for a {@link CueKind#REVIEW}, the batter of a {@link CueKind#WALK_OFF}, the striker of a
-     *               {@link CueKind#BLOW} and of the {@link CueKind#HURT} that follows it, the thrower of a {@link CueKind#THROW}, whoever broke the
-     *               wicket of a {@link CueKind#STUMPS} that the ball didn't hit by itself, {@code striker} or
-     *               {@code bowler} for a {@link CueKind#CELEBRATE} that is the batting or the fielding side's
-     *               occasion, and the captain for a season's {@link CueKind#CELEBRATE} and for a
-     *               {@link CueKind#TROPHY}; otherwise {@code null}
+     *               {@link CueKind#NO_BALL} or a {@link CueKind#SIGNAL}, whoever asks for a
+     *               {@link CueKind#REVIEW}, the batter of a {@link CueKind#WALK_OFF}, the striker of a
+     *               {@link CueKind#BLOW} and of the {@link CueKind#HURT} that follows it, the thrower of a
+     *               {@link CueKind#THROW}, whoever broke the wicket of a {@link CueKind#STUMPS} that the ball
+     *               didn't hit by itself, {@code striker} or {@code bowler} for a {@link CueKind#CELEBRATE} that
+     *               is the batting or the fielding side's occasion, and the captain for a season's
+     *               {@link CueKind#CELEBRATE} and for a {@link CueKind#TROPHY}; otherwise {@code null}
      * @param detail the {@link Stroke}'s name for a {@link CueKind#BAT}, the {@link Verdict}'s for a
-     *               {@link CueKind#VERDICT}, the {@link Signal}'s for a {@link CueKind#SIGNAL}, the {@link Blow}'s for a
-     *               {@link CueKind#BLOW}, {@code MILESTONE} or {@code WIN} for a {@link CueKind#CELEBRATE}
-     *               of one and {@code SEASON} for a season's, and {@code LEAGUE} or {@code CUP} for a
-     *               {@link CueKind#TROPHY}; otherwise {@code null}
+     *               {@link CueKind#VERDICT}, the {@link Signal}'s for a {@link CueKind#SIGNAL}, the
+     *               {@link Blow}'s for a {@link CueKind#BLOW}, {@code MILESTONE} or {@code WIN} for a
+     *               {@link CueKind#CELEBRATE} of one and {@code SEASON} for a season's, and {@code LEAGUE} or
+     *               {@code CUP} for a {@link CueKind#TROPHY}; otherwise {@code null}
      */
     public record Cue(int t, CueKind kind, String actor, String detail) {
     }

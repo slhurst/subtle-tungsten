@@ -353,6 +353,16 @@ class MomentRuleTest {
     }
 
     @Test
+    void aChanceLetGoThatHurtTheBatterIsTheInjury() {
+        // The 3D shows the chance, and the moment is still that the batter went off
+        BallResult blow = BallResult.missedChance(striker, new MissedChance(WicketType.CAUGHT, keeper))
+                .withRetired(new RetiredHurt(RetiredHurt.Injury.KNOCK));
+
+        assertEquals(moment(Moment.Kind.INJURY, MomentRule.RETIRED_HURT),
+                momentsOf(MatchType.TWENTY_OVER, blow).getLast());
+    }
+
+    @Test
     void anAppealNobodyReviewedIsOnlyWhatTheUmpireGave() {
         List<Optional<Moment>> moments = momentsOf(MatchType.TWENTY_OVER, appeal(false, true, false),
                 appeal(false, true, null), appeal(true, true, false), appeal(true, true, null));

@@ -71,9 +71,9 @@ final class Cameras {
 
     /**
      * What a moment that would be too long gives up, in this order, until it isn't, in the script's time: how far into
-     * the celebration the picture comes back from a replay, how much of the batters setting off, how much of what
-     * follows the event before the replay, how much of the run-up, and how much of what leads up to the event in the
-     * replay.
+     * the celebration the picture comes back from a replay, which is as far into others coming over to a batter who
+     * is hurt, how much of the batters setting off, how much of what follows the event before the replay, how much
+     * of the run-up, and how much of what leads up to the event in the replay.
      */
     private static final int CELEBRATION_SPARE_MS = 900;
     private static final int SETTING_OFF_SPARE_MS = 900;
@@ -94,7 +94,7 @@ final class Cameras {
         Flight.Timeline timeline = flight.timeline();
         int start = Math.max(0, timeline.releaseMs() - RUN_UP_SHOWN_MS);
         // The live cameras leave off as the celebration starts, and it gets a shot of its own after any replay. So
-        // does a batter who has been hurt
+        // does a batter who has been hurt, off a ball that has no celebration, so it is one or the other
         int end = party.map(p -> p.atMs() + INTO_PARTY_MS)
                 .orElse(hurt.map(h -> h.downMs() + INTO_HURT_MS).orElse(timeline.endMs()));
         int cut = timeline.batMs() + CUT_AFTER_MS;
