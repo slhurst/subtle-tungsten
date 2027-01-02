@@ -83,8 +83,8 @@ public final class DressingRooms {
             Optional<OwnFixture> decided = own.stream()
                     .filter(o -> o.fixtureId() == fixture.id() && o.ready() != null).findFirst();
             if (decided.isPresent()) {
-                // Who was free is drawn player by player over the squad, so a signing, a sale or a renewal since the
-                // user picked would have it drawn afresh, and somebody who was at work seem to have been left out
+                // Business since the user picked may have brought in a player who wasn't there to be picked, or made one
+                // who was at work a professional, who now seems to have been free all along
                 Set<Integer> then = decided.get().ready();
                 if (decided.get().isSimulated()) {
                     // Its side was settled only as it was played, so they must have been free then too
