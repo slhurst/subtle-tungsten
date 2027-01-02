@@ -582,7 +582,9 @@ National League players are part-time:
 
 - Their wages are far lower, but some aren't free for every fixture: a weekday of a four-day match, or a midweek cup
   tie.
-- Each part-timer has an availability that the manager sees when picking the side.
+- Each part-timer has an availability that the manager sees when picking the side. It's drawn for the player and the
+  fixture alone (`league.cricket.Availability`), so no business with the rest of the squad changes it. One who turns
+  professional is free at once.
 - They train less, so they develop more slowly.
 
 A club promoted into the League must put a minimum number of its players on full-time contracts, and its wage bill

@@ -64,5 +64,7 @@ class SeasonRolloverDeterminismTest {
     // more in the bank and so a little more in the boards' wage budgets
     // Repinned when the selectors stopped calling on players who were at work or hurt (SquadSelector), which moves who plays
     // in a few cup ties and so who is worth what
-    private static final String PINNED_DIGEST = "1731 1575 284819066 215452000 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when each part-timer's day at work began to be drawn for them alone (Availability), not in the order of the
+    // squad, which moves who plays for the non-league clubs and so who is worth what and kept on
+    private static final String PINNED_DIGEST = "1731 1578 284820016 220180800 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }

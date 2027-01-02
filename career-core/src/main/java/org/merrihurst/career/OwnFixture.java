@@ -18,7 +18,7 @@ import java.util.Set;
  *                  the first attempt was played on. {@code null} for any other fixture
  * @param ready     the ids of the user's players who could have been picked as it was decided, its match made or handed
  *                  over to be played for them: neither injured nor unavailable, and at the club. The dressing room asks
- *                  who was left out long after, when business since may have changed who'd seem to have been free.
+ *                  who was left out long after, when business since may have brought in a player or changed a contract.
  *                  {@code null} if nobody said, as in a career saved before it was kept
  */
 public record OwnFixture(long fixtureId, long matchId, List<Pick> picks, FixtureResult result, Set<Integer> injured,
