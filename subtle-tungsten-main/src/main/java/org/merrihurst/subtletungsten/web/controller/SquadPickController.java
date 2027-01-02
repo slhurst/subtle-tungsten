@@ -55,7 +55,7 @@ import org.springframework.web.servlet.ModelAndView;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -63,6 +63,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * The team sheet for one of the user's fixtures: the XI in batting order, the wicketkeeper, the captain and the
@@ -98,6 +99,84 @@ public class SquadPickController {
      * A place in the batting order to choose.
      */
     public record Slot(String value, String label, boolean selected) {
+    }
+
+    /**
+     * The choices a team sheet shows: a side as it was picked, or whatever the user sent, which needn't be a side at all.
+     * Two may have the same place, and the captain may not be playing, which a {@link Selection} can't hold, so that a
+     * refused sheet comes back as it was sent.
+     *
+     * @param places  each player's place by their id: a batting place from 1, or a reserve's; those left out have none
+     * @param keeper  the id of who is marked to keep wicket, or {@code null} for nobody
+     * @param captain the id of who is marked to captain, or {@code null} for nobody
+     */
+    record Shown(Map<Integer, String> places, Integer keeper, Integer captain) {
+        Shown {
+            places = Map.copyOf(places);
+        }
+
+        static Shown of(Selection side, Integer captain) {
+            Map<Integer, String> places = new HashMap<>();
+            side.squad().forEach(id -> places.put(id, RESERVE));
+            for (int i = 0; i < side.xi().size(); i++) {
+                places.put(side.xi().get(i), String.valueOf(i + 1));
+            }
+            return new Shown(places, side.specialistId(), captain);
+        }
+
+        /**
+         * @param form the sheet's form as it was sent
+         * @throws ResponseStatusException if it holds what no sheet offers
+         */
+        static Shown sent(Map<String, String> form, Integer keeper, Integer captain) {
+            Map<Integer, String> places = new HashMap<>();
+            form.forEach((field, place) -> {
+                if (!field.startsWith(SLOT) || place.isBlank()) {
+                    return;
+                }
+                try {
+                    int id = Integer.parseInt(field.substring(SLOT.length()));
+                    int at = place.equals(RESERVE) ? 0 : Integer.parseInt(place);
+                    if (!place.equals(RESERVE) && (at < 1 || at > XI)) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nobody bats at " + at);
+                    }
+                    places.put(id, at == 0 ? RESERVE : String.valueOf(at));
+                } catch (NumberFormatException e) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A batting place isn't a number");
+                }
+            });
+            return new Shown(places, keeper, captain);
+        }
+
+        /**
+         * @return the player's place in the order, or 0 if they aren't to bat
+         */
+        int batsAt(int id) {
+            String place = places.getOrDefault(id, "");
+            return place.isEmpty() || place.equals(RESERVE) ? 0 : Integer.parseInt(place);
+        }
+
+        boolean reserve(int id) {
+            return RESERVE.equals(places.get(id));
+        }
+
+        /**
+         * @return those to bat, in order
+         * @throws IllegalArgumentException if two are in the same place
+         */
+        List<Integer> batting() {
+            Map<Integer, Integer> order = new TreeMap<>();
+            for (int id : places.keySet()) {
+                if (batsAt(id) > 0 && order.put(batsAt(id), id) != null) {
+                    throw new IllegalArgumentException("Two players are set to bat in the same place");
+                }
+            }
+            return List.copyOf(order.values());
+        }
+
+        Set<Integer> reserves() {
+            return places.keySet().stream().filter(this::reserve).collect(Collectors.toSet());
+        }
     }
 
     /**
@@ -170,7 +249,7 @@ public class SquadPickController {
     @GetMapping("/career/squad/pick")
     public ModelAndView pick(@RequestParam(name = "fixtureId", required = false) Long fixtureId,
                              HttpServletRequest request, HttpServletResponse response) {
-        return page(fixtureId, null, request, response);
+        return page(fixtureId, null, null, request, response);
     }
 
     /**
@@ -182,6 +261,7 @@ public class SquadPickController {
      * @param fromSelectors whether the user likes the sheet to start from the selectors' side
      * @param fromLastSide  whether they like it to start from their last side in the format
      * @param lastSideKnown whether they've picked a side in the format before
+     * @param refused whether the side shown is the one the user has just sent, which wasn't saved
      * @param changes who of the last side can't play and who comes in, if the sheet starts from it
      * @param anyChanges whether there are any, for the list's heading
      * @param note    why the sheet couldn't start from the last side, if it couldn't
@@ -192,6 +272,7 @@ public class SquadPickController {
      * @param message why the user's last pick was refused, if it was
      * @param derby   what the fixture means if it's a derby, and who will feel it most, otherwise {@code null}
      * @param clubCaptain what the club captain means for this side, or {@code null} if there isn't one
+     * @param clubCaptainId the club captain's id, or {@code null} if there isn't one
      * @param warnings who in the side shown is a risk to pick, and why, in words, or {@code null} if nobody is
      * @param standIn  whether none of the club's keepers can play, so the user must choose who stands in
      * @param size     how many the side has: eleven, or as many as can play
@@ -202,10 +283,10 @@ public class SquadPickController {
      */
     record PickPage(CareerPages.Menu menu, long fixtureId, String fixture, int week, String format,
                     List<Candidacy> candidates, boolean saved, boolean fromSelectors, boolean fromLastSide,
-                    boolean lastSideKnown, List<String> changes, boolean anyChanges, String note, String lapsed, boolean playable,
-                    int maxOverseas, Outlook outlook, String message, String derby, String clubCaptain,
-                    String formatBattingHeading, String formatBattingTitle, String formatBowlingHeading,
-                    String formatBowlingTitle, String warnings, boolean standIn, int size, String shortHanded,
+                    boolean lastSideKnown, boolean refused, List<String> changes, boolean anyChanges, String note,
+                    String lapsed, boolean playable, int maxOverseas, Outlook outlook, String message, String derby,
+                    String clubCaptain, Integer clubCaptainId, String formatBattingHeading, String formatBattingTitle,
+                    String formatBowlingHeading, String formatBowlingTitle, String warnings, boolean standIn, int size, String shortHanded,
                     String conceded, List<StatBook.Style> styleKey) {
     }
 
@@ -244,9 +325,9 @@ public class SquadPickController {
     /**
      * @return whether the club captain leads the side shown, or why the captain is chosen for this match
      */
-    static String clubCaptainNote(LeaguePlayer captain, Selection shown) {
+    static String clubCaptainNote(LeaguePlayer captain, Shown shown) {
         String name = captain.name();
-        return shown.xi().contains(captain.id())
+        return shown.batsAt(captain.id()) > 0
                 ? name + " is club captain and captains this side."
                 : name + ", the club captain, isn't in this side, so another captains it.";
     }
@@ -281,7 +362,12 @@ public class SquadPickController {
         return nervous.isEmpty() ? said + "." : said + ", " + String.join(", ", nervous) + " above all.";
     }
 
-    private ModelAndView page(Long fixtureId, String message, HttpServletRequest request,
+    /**
+     * @param message what to tell the user of what they just did, if it was refused
+     * @param sent    the side they sent, if it was that which was refused, for the sheet to show again. Whoever in it
+     *                isn't at the club or can't play has no place to show, so they're left out
+     */
+    private ModelAndView page(Long fixtureId, String message, Shown sent, HttpServletRequest request,
                               HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
@@ -295,11 +381,11 @@ public class SquadPickController {
         SquadDesk.TeamSheet sheet = squad.sheet(career, fixture, roster);
         // The club captain leads whichever side plays, as the match will have it
         Optional<LeaguePlayer> clubCaptain = squad.clubCaptain(career);
-        Selection shown = sheet.side().captainedBy(clubCaptain.map(LeaguePlayer::id).orElse(null));
+        Integer clubCaptainId = clubCaptain.map(LeaguePlayer::id).orElse(null);
+        Shown shown = sent != null ? sent : opening(sheet.side().captainedBy(clubCaptainId), roster);
         int day = SeasonDays.start(fixture);
         OwnMatches.Conditions conditions = own.conditionsOf(career, fixture);
         Map<Integer, CareerRecord> records = career.squads().records();
-        Integer captainId = CricketLineUp.captainIn(shown, roster);
         FormatRatings ratings = FormatRatings.of(fixture.format());
         Selection selectors = SquadDesk.selectorsSide(career, fixture, roster);
         boolean standIn = selectors.specialistId() == null;
@@ -308,13 +394,15 @@ public class SquadPickController {
                 .map(c -> {
                     CricketLine figures = CricketLine.of(records.getOrDefault(c.player().id(), CareerRecord.NONE)
                             .in(fixture.format()));
-                    return candidacy(c, standIn, size, shown, captainId, day, figures, ratings);
+                    return candidacy(c, standIn, size, shown, day, figures, ratings);
                 })
                 .sorted(Comparator.comparingInt((Candidacy c) -> position(shown, c.id()))
                         .thenComparing(Comparator.comparing(Candidacy::pickable).reversed())
                         .thenComparing(Comparator.comparingInt(Candidacy::ability).reversed())).toList();
         List<String> risky = candidates.stream().filter(c -> c.warning() != null)
                 .map(c -> c.name() + " (" + c.warning().toLowerCase(Locale.UK) + ")").toList();
+        // What the sheet says of the side it opens with isn't so of one the user sent
+        List<String> changes = sent == null ? sheet.changes() : List.of();
         boolean playable = careers.pending(visit.clientId())
                 .filter(d -> d instanceof Decision.OwnFixture own && own.fixture().id() == fixture.id()).isPresent();
         // Who can play a later match isn't known yet, so only the next one can be conceded
@@ -322,13 +410,14 @@ public class SquadPickController {
                 .orElse(null) : null;
         return PageModel.view("careerPick", new PickPage(CareerPages.menu(CareerPages.Page.SQUAD, career), fixture.id(),
                 new Clubs(clubs, career).describe(fixture), fixture.week(), SquadController.format(fixture.format()),
-                candidates, sheet.saved(), sheet.from() == Desk.Start.SELECTORS,
-                sheet.from() == Desk.Start.LAST_SIDE, sheet.lastSideKnown(), sheet.changes(), !sheet.changes().isEmpty(), sheet.note(),
-                squad.lapsed(career, fixture, roster).orElse(null), playable,
+                candidates, sheet.saved(), sent == null && sheet.from() == Desk.Start.SELECTORS,
+                sent == null && sheet.from() == Desk.Start.LAST_SIDE, sheet.lastSideKnown(), sent != null,
+                changes, !changes.isEmpty(), sent == null ? sheet.note() : null,
+                sent == null ? squad.lapsed(career, fixture, roster).orElse(null) : null, playable,
                 SeasonRules.of(career).maxOverseas(), Outlook.of(conditions.type(), conditions.weather(), conditions.surface())
                         .during(TimeOfYear.ofWeek(fixture.week())).dayNight(conditions.dayNight()),
                 message, derby(career, new Clubs(clubs, career), fixture, roster),
-                clubCaptain.map(p -> clubCaptainNote(p, shown)).orElse(null), ratings.batting(),
+                clubCaptain.map(p -> clubCaptainNote(p, shown)).orElse(null), clubCaptainId, ratings.batting(),
                 ratings.battingTitle(), ratings.bowling(), ratings.bowlingTitle(),
                 risky.isEmpty() ? null : String.join(", ", risky), standIn && size >= Team.FEWEST,
                 size, shortHanded(size), conceded, career.sport().statBook().styleKey()));
@@ -337,14 +426,18 @@ public class SquadPickController {
     /**
      * @return where the player is in the side, in words, for showing a side nobody is choosing
      */
-    private static String place(Selection selection, int id) {
-        int xi = selection.xi().indexOf(id);
-        return xi >= 0 ? "Bats " + (xi + 1) : selection.squad().contains(id) ? "Reserve" : "Not selected";
+    private static String place(Shown shown, int id) {
+        int at = shown.batsAt(id);
+        return at > 0 ? "Bats " + at : shown.reserve(id) ? "Reserve" : "Not selected";
     }
 
-    private static int position(Selection selection, int id) {
-        int xi = selection.xi().indexOf(id);
-        return xi >= 0 ? xi : selection.squad().contains(id) ? XI : XI + 1;
+    private static int position(Shown shown, int id) {
+        int at = shown.batsAt(id);
+        return at > 0 ? at : shown.reserve(id) ? XI + 1 : XI + 2;
+    }
+
+    private static Shown opening(Selection side, List<Candidate> roster) {
+        return Shown.of(side, CricketLineUp.captainIn(side, roster));
     }
 
     /**
@@ -354,7 +447,7 @@ public class SquadPickController {
      */
     static Candidacy candidacy(Candidate c, Selection shown, Integer captainId, int day, CricketLine figures,
                                FormatRatings ratings) {
-        return candidacy(c, false, XI, shown, captainId, day, figures, ratings);
+        return candidacy(c, false, XI, Shown.of(shown, captainId), day, figures, ratings);
     }
 
     /**
@@ -364,21 +457,22 @@ public class SquadPickController {
      * @param standIn whether none of the club's keepers can play, so that anybody may stand in
      * @param size    how many bat, being all who can play if that's fewer than eleven
      */
-    static Candidacy candidacy(Candidate c, boolean standIn, int size, Selection shown, Integer captainId, int day,
-                               CricketLine figures, FormatRatings ratings) {
+    static Candidacy candidacy(Candidate c, boolean standIn, int size, Shown shown, int day, CricketLine figures,
+                               FormatRatings ratings) {
         PlayerCondition condition = c.condition().restedTo(day);
         boolean fit = condition.fitOn(day);
         boolean pickable = fit && c.available();
         String why = !fit ? "Injured, out " + condition.weeksOut(day) + " more weeks" : !c.available() ? "At work" : "";
         int id = c.player().id();
-        int at = shown.xi().indexOf(id);
-        String chosen = at >= 0 ? String.valueOf(at + 1) : shown.squad().contains(id) ? RESERVE : "";
+        int at = shown.batsAt(id);
+        String chosen = shown.places().getOrDefault(id, "");
         List<Slot> slots = new ArrayList<>();
         slots.add(new Slot("", "-", chosen.isEmpty()));
         slots.add(new Slot(RESERVE, "Reserve", chosen.equals(RESERVE)));
         Player player = Cricketer.player(c.player());
         BattingPreference preference = player.preference();
-        for (int i = 1; i <= size; i++) {
+        // A side sent when more could play may have a place beyond those left, which is shown to be changed
+        for (int i = 1; i <= Math.max(size, at); i++) {
             // The places they prefer are marked, so the user sees as they choose whether a batter is in their place
             boolean preferred = !preference.none() && BattingRole.at(i) == preference.role();
             slots.add(new Slot(String.valueOf(i), "Bats " + i + (preferred ? " (preferred)" : ""),
@@ -388,7 +482,7 @@ public class SquadPickController {
         InjuryRisk risk = CricketConditioning.INSTANCE.risk(c.player(), condition.load());
         String tiredness = SquadDesk.tiredness(condition.load());
         // Those the side shown would play though they're worn out or likely to break down, which the user should know
-        String warning = at < 0 || !pickable ? null : SquadDesk.EXHAUSTED.equals(tiredness) ? tiredness
+        String warning = at == 0 || !pickable ? null : SquadDesk.EXHAUSTED.equals(tiredness) ? tiredness
                 : risk.compareTo(InjuryRisk.HIGH) >= 0 ? risk.label() + " injury risk" : null;
         return new Candidacy(id, player.name(), Role.of(player).label(), style(player), styleInFull(player),
                 c.player().age(),
@@ -396,7 +490,8 @@ public class SquadPickController {
                 player.bowlingAttributes().overallRating(), String.format("%+d", Math.round(condition.form())),
                 risk.label(), tiredness,
                 condition.appearances(), runs(figures), wickets(figures), pickable, why, canKeep,
-                canKeep && Integer.valueOf(id).equals(shown.specialistId()), place(shown, id), slots, captainId != null && captainId == id,
+                canKeep && Integer.valueOf(id).equals(shown.keeper()), place(shown, id), slots,
+                Integer.valueOf(id).equals(shown.captain()),
                 player.captaincy().management() + "/" + player.captaincy().tactics(), captaincyInFull(player),
                 ratings.batting(player), ratings.bowling(player), warning,
                 preference.none() ? null : preference.role().label().toLowerCase(Locale.ROOT),
@@ -469,7 +564,7 @@ public class SquadPickController {
             try {
                 club.startFrom(clientId, fixtureId, start);
             } catch (IllegalArgumentException | IllegalStateException e) {
-                return page(fixtureId, e.getMessage(), request, response);
+                return page(fixtureId, e.getMessage(), null, request, response);
             }
             CareerNotices.Done done = start == Desk.Start.SELECTORS ? CareerNotices.Done.FROM_SELECTORS
                     : CareerNotices.Done.FROM_LAST_SIDE;
@@ -478,32 +573,27 @@ public class SquadPickController {
         if (!List.of("save", "play", "simulate", "concede").contains(action)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No such action " + action);
         }
+        // What was sent, which comes back with whatever refuses it. A match that's conceded has no side
+        Shown sent = action.equals("concede") ? null : Shown.sent(form, keeper, captain);
         // Where the career was, so the hub can say how far simulating took it
         String was = careers.career(clientId).map(c -> c.season() + "-" + c.week()).orElse(null);
         // Only the match Continue waits on can be played or simulated, which is checked before the side is saved, so
         // that a refusal leaves nothing changed
         if (!action.equals("save") && careers.pending(clientId)
                 .filter(d -> d instanceof Decision.OwnFixture own && own.fixture().id() == fixtureId).isEmpty()) {
-            return page(fixtureId, "This isn't the match to play next, so its side can only be saved", request,
-                    response);
+            return page(fixtureId, "This isn't the match to play next, so its side can only be saved", sent,
+                    request, response);
         }
         if (action.equals("concede")) {
             return concede(clientId, fixtureId, was, request, response);
         }
         try {
-            Map<Integer, Integer> batting = new TreeMap<>();
-            Set<Integer> reserves = new HashSet<>();
-            for (Map.Entry<String, String> entry : form.entrySet()) {
-                if (entry.getKey().startsWith(SLOT) && !entry.getValue().isBlank()) {
-                    int id = Integer.parseInt(entry.getKey().substring(SLOT.length()));
-                    if (entry.getValue().equals(RESERVE)) {
-                        reserves.add(id);
-                    } else if (batting.put(Integer.parseInt(entry.getValue()), id) != null) {
-                        throw new IllegalArgumentException("Two players are set to bat in the same place");
-                    }
-                }
-            }
-            club.pick(clientId, fixtureId, new ArrayList<>(batting.values()), reserves, keeper, captain);
+            club.pick(clientId, fixtureId, sent.batting(), sent.reserves(), keeper, captain);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return page(fixtureId, e.getMessage(), sent, request, response);
+        }
+        // The side is saved from here on, so a refusal shows it as that
+        try {
             switch (action) {
                 case "play" -> {
                     return new ModelAndView("redirect:/match?matchId=" + careers.playOwn(clientId, fixtureId));
@@ -518,10 +608,8 @@ public class SquadPickController {
                             "/career/squad/pick?fixtureId=" + fixtureId));
                 }
             }
-        } catch (NumberFormatException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A batting place isn't a number");
         } catch (IllegalArgumentException | IllegalStateException e) {
-            return page(fixtureId, e.getMessage(), request, response);
+            return page(fixtureId, e.getMessage(), null, request, response);
         }
     }
 
@@ -533,7 +621,7 @@ public class SquadPickController {
                                  HttpServletResponse response) {
         Career career = WomensSeason.forUser(careers.career(clientId).orElseThrow());
         if (own.conceded(career, squad.upcoming(career, fixtureId)).isEmpty()) {
-            return page(fixtureId, "Both sides can play this match, so it can't be conceded", request, response);
+            return page(fixtureId, "Both sides can play this match, so it can't be conceded", null, request, response);
         }
         // Simulating it records the concession, as no side is there to play
         return new ModelAndView(CareerHubController.since(
