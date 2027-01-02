@@ -1,7 +1,7 @@
 // How the 3D stage (moments3d.js) reads a MomentScript: a track's place at a time, the ground and kits the script and
 // its setting describe, where a ball lodges in a stand, and the script made ready to play.
 
-import { clamp, lerp, smooth, seeded } from "./sums.js";
+import { clamp, lerp, smooth, turn, seeded } from "./sums.js";
 
 // What a ground and its sides look like when nothing says otherwise: a match outside a career, or a script that
 // carries no more than its rope and comes with no setting. A league fixture's are in the reply's setting, which the
@@ -30,16 +30,17 @@ export const SEAT_WIDTH = .5;
 
 // ---- The script ----
 
-// Where a track is at a time, and how far along the ground it has come. Before its first keyframe it is at it, and
-// after its last it stays there
+// Where a track is at a time, how far along the ground it has come and in how many strides. Before its first keyframe it
+// is at it, and after its last it stays there
 export function along(track, t) {
     const keys = track.keys;
     if (t <= keys[0].t) {
-        return { x: keys[0].x, y: keys[0].y, z: keys[0].z, gone: 0 };
+        return { x: keys[0].x, y: keys[0].y, z: keys[0].z, gone: 0, strides: 0 };
     }
     const last = keys.length - 1;
     if (t >= keys[last].t) {
-        return { x: keys[last].x, y: keys[last].y, z: keys[last].z, gone: track.gone[last] };
+        return { x: keys[last].x, y: keys[last].y, z: keys[last].z, gone: track.gone[last],
+            strides: track.strides ? track.strides[last] : 0 };
     }
     let low = 0;
     let high = last;
@@ -56,7 +57,8 @@ export function along(track, t) {
     const u = (t - a.t) / (b.t - a.t);
     return {
         x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a.z, b.z, u),
-        gone: lerp(track.gone[low], track.gone[high], u)
+        gone: lerp(track.gone[low], track.gone[high], u),
+        strides: track.strides ? lerp(track.strides[low], track.strides[high], u) : 0
     };
 }
 
@@ -71,6 +73,12 @@ export function moving(track, t) {
     const x = (after.x - before.x) * 500 / EASE_MS;
     const z = (after.z - before.z) * 500 / EASE_MS;
     return { x: x, z: z, speed: Math.hypot(x, z) };
+}
+
+// How far a stride, a step with each foot, takes somebody at a speed in metres a second: a walker's is short, and a
+// runner's longer the faster they go
+export function strideAt(speed) {
+    return lerp(1.4, 2.5, smooth(1.6, 5, speed));
 }
 
 // How far the move goes that a track is making at a time, in metres: from the keyframe it left to the one it is going
@@ -89,6 +97,64 @@ export function moveOf(track, t) {
     return sum / (to - from);
 }
 
+// How fast somebody has to go to be running between the wickets rather than stepping to a ball or walking off, in metres
+// a second, and how far
+const RUNS_M_S = 2.2;
+const RUNS_M = .9;
+// How long a batter who has finished running takes to face as they would have stood, in milliseconds
+const FACES_AGAIN_MS = 600;
+
+// The ways a track runs, in order: when each sets off and ends, and the heading it has
+function runsOf(track) {
+    if (!track.runs) {
+        track.runs = [];
+        for (let i = 1; i < track.keys.length; i++) {
+            const a = track.keys[i - 1];
+            const b = track.keys[i];
+            const metres = Math.hypot(b.x - a.x, b.z - a.z);
+            if (metres >= RUNS_M && metres * 1000 >= RUNS_M_S * (b.t - a.t)) {
+                track.runs.push({ from: a.t, to: b.t, heading: Math.atan2(b.x - a.x, b.z - a.z) });
+            }
+        }
+    }
+    return track.runs;
+}
+
+// Which way a batter faces at a time as they run between the wickets, who faced the given way before they ran: the way
+// they are going, and round from one way to the next as they turn, on the side they can see the ball from. And how much
+// they are in the middle of a turn, when the feet are what they are thinking of
+export function betweenTheWickets(playing, track, t, rest) {
+    const runs = runsOf(track);
+    if (!runs.length || t <= runs[0].from - EASE_MS) {
+        return { facing: rest, turning: 0 };
+    }
+    let now = 0;
+    while (now + 1 < runs.length && runs[now + 1].from + EASE_MS <= t) {
+        now++;
+    }
+    const run = runs[now];
+    const next = runs[now + 1];
+    // Before the first of them they turn from how they stood
+    const set = now ? run.heading
+            : rest + turn(rest, run.heading) * smooth(run.from - EASE_MS, run.from + 2 * EASE_MS, t);
+    if (!next) {
+        return { facing: set + turn(set, rest) * smooth(run.to, run.to + FACES_AGAIN_MS, t), turning: 0 };
+    }
+    const gone = smooth(run.to - EASE_MS, next.from + EASE_MS, t);
+    let round = turn(run.heading, next.heading);
+    if (Math.abs(round) > Math.PI / 2 && playing.ball) {
+        // There are two ways round, and the one that faces the ball half way is the one they take
+        const ball = along(playing.ball, run.to);
+        const here = along(track, run.to);
+        const other = round - Math.sign(round) * 2 * Math.PI;
+        const off = function (by) {
+            return Math.abs(turn(run.heading + by / 2, Math.atan2(ball.x - here.x, ball.z - here.z)));
+        };
+        round = off(other) < off(round) ? other : round;
+    }
+    return { facing: set + round * gone, turning: Math.abs(round) > Math.PI / 2 ? 4 * gone * (1 - gone) : 0 };
+}
+
 // Where a figure on a track is at a time: the track's place averaged over the third of a second about it. A script's
 // track changes speed all at once at a keyframe, which nobody can: so a figure sets off and pulls up over that long,
 // and rounds a corner. It is the place that moving() is the speed of, so the legs keep up with the ground, and at a
@@ -99,7 +165,7 @@ export function eased(track, t) {
     const to = summed(track, t + EASE_MS);
     const over = 2 * EASE_MS;
     return { x: (to.x - from.x) / over, y: (to.y - from.y) / over, z: (to.z - from.z) / over,
-        gone: (to.gone - from.gone) / over };
+        gone: (to.gone - from.gone) / over, strides: (to.strides - from.strides) / over };
 }
 
 // A track's place and how far it has come, each added up over the time from its first keyframe to a time: what an
@@ -107,32 +173,31 @@ export function eased(track, t) {
 function summed(track, t) {
     const keys = track.keys;
     if (!track.sums) {
-        track.sums = [{ x: 0, y: 0, z: 0, gone: 0 }];
+        track.sums = [{ x: 0, y: 0, z: 0, gone: 0, strides: 0 }];
         for (let i = 1; i < keys.length; i++) {
-            track.sums.push(added(track.sums[i - 1], keys[i - 1], track.gone[i - 1], keys[i], track.gone[i],
+            track.sums.push(added(track.sums[i - 1], along(track, keys[i - 1].t), along(track, keys[i].t),
                     keys[i].t - keys[i - 1].t));
         }
     }
     const last = keys.length - 1;
     if (t <= keys[0].t) {
-        return added(track.sums[0], keys[0], 0, keys[0], 0, t - keys[0].t);
+        return added(track.sums[0], along(track, t), along(track, t), t - keys[0].t);
     }
     if (t >= keys[last].t) {
-        return added(track.sums[last], keys[last], track.gone[last], keys[last], track.gone[last], t - keys[last].t);
+        return added(track.sums[last], along(track, t), along(track, t), t - keys[last].t);
     }
     let low = 0;
     while (keys[low + 1].t <= t) {
         low++;
     }
-    const now = along(track, t);
-    return added(track.sums[low], keys[low], track.gone[low], now, now.gone, t - keys[low].t);
+    return added(track.sums[low], along(track, keys[low].t), along(track, t), t - keys[low].t);
 }
 
 // A sum with a while added to it that a track spends going steadily from one place to another
-function added(sum, a, goneA, b, goneB, ms) {
+function added(sum, a, b, ms) {
     const half = ms / 2;
     return { x: sum.x + (a.x + b.x) * half, y: sum.y + (a.y + b.y) * half, z: sum.z + (a.z + b.z) * half,
-        gone: sum.gone + (goneA + goneB) * half };
+        gone: sum.gone + (a.gone + b.gone) * half, strides: sum.strides + (a.strides + b.strides) * half };
 }
 
 // What is known of where a script is played: what the script says of its ground, then what the match's setting
@@ -291,12 +356,17 @@ export function prepare(script, ground) {
             return;
         }
         const gone = [0];
+        // How many strides it has gone in, each as long as its speed has it, so that the feet keep up with the ground at
+        // any pace. A figure goes steadily from one keyframe to the next, so each way between two has strides of its own
+        const strides = [0];
         for (let i = 1; i < track.keyframes.length; i++) {
             const a = track.keyframes[i - 1];
             const b = track.keyframes[i];
-            gone.push(gone[i - 1] + Math.hypot(b.x - a.x, b.z - a.z));
+            const metres = Math.hypot(b.x - a.x, b.z - a.z);
+            gone.push(gone[i - 1] + metres);
+            strides.push(strides[i - 1] + metres / strideAt(metres * 1000 / Math.max(1, b.t - a.t)));
         }
-        tracks[track.actor] = { keys: track.keyframes, gone: gone };
+        tracks[track.actor] = { keys: track.keyframes, gone: gone, strides: strides };
     });
     const cues = {};
     (script.cues || []).forEach(function (cue) {

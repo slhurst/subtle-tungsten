@@ -184,7 +184,8 @@ class SimulatedMomentsTest {
 
     /**
      * Whatever a ball is the occasion for, it takes four to nine seconds to watch if anything is made of it, and never
-     * more, but for a review, which may take twelve.
+     * more, but for a review, which may take twelve, and for the batters' running, which is watched without a cut
+     * however long it, and what an umpire makes of it, take beyond four.
      */
     private static void checkWatched(MomentBall ball) {
         for (Moment.Celebration celebration : Moment.Celebration.values()) {
@@ -193,8 +194,14 @@ class SimulatedMomentsTest {
                         double watched = script.shots().stream()
                                 .mapToDouble(shot -> (shot.toMs() - shot.fromMs()) / shot.rate()).sum();
                         boolean review = script.cues().stream().anyMatch(cue -> cue.kind() == CueKind.REVIEW);
-                        // A rounding error over is no longer to anybody watching
-                        assertTrue(watched <= (review ? 12_001 : 9_001), () -> "watched for " + watched + "ms, "
+                        boolean ran = script.tracks().stream().filter(track -> track.actor().equals("striker"))
+                                .flatMap(track -> track.keyframes().stream()).anyMatch(key -> key.z() < -1);
+                        int running = !ran ? 0 : script.shots().stream()
+                                .filter(shot -> shot.kind() == CameraKind.WIDE || shot.kind() == CameraKind.UMPIRE)
+                                .mapToInt(shot -> shot.toMs() - shot.fromMs()).sum();
+                        // Up to a quarter of a second may have been taken off the end of the running, and a rounding
+                        // error over is no longer to anybody watching
+                        assertTrue(watched <= (review ? 12_001 : 9_001) + Math.max(0, running + 250 - 4_000), () -> "watched for " + watched + "ms, "
                                 + celebration + " " + script.shots());
                         boolean more = script.shots().stream().anyMatch(shot -> shot.replay()
                                 || shot.kind() == CameraKind.CELEBRATION);

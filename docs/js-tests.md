@@ -25,12 +25,14 @@ CI runs them in their own job (`javascript` in `.github/workflows/maven.yml`); M
 - `commentary.js`: adding, rewording and trimming the feed, and what a screen reader is told.
 - `insight.js`: the partnership, conditions, last overs, fall of wickets, and the charts' series and axis steps.
 - `moments3d/script.js`: when a match's crowd gets up, and that a figure is eased into and out of each change of pace
-  on its track. It's imported as it is, as it needs no three.js.
+  on its track, takes strides that suit its pace, and turns at the crease by degrees. It's imported as it is, as it
+  needs no three.js.
 - `atmosphere.js`: which sounds a 3D moment's cues make, and that a ball heard there isn't sounded again.
 - `ground.js`: the arrow for the wind.
 - `moments3d/cameras.js`: that each camera of the 3D stage has who it's of in its picture, and nobody in the way, and
   that the one that follows the play keeps the ball in the picture, goes back to the batters while the ball is only
-  held, closes in on a catch and never turns faster than a camera can. It's an ES module with no need of three.js, so
+  held, closes in on a catch, never turns faster than a camera can, and has the whole of the batters' running in one
+  picture. It's an ES module with no need of three.js, so
   the test imports it.
 - `moments3d/sums.js`: the turn that takes a bat from how one pose holds it to how another does, the short way
   round, and half a turn, the easing that goes past where it's going and settles, and the keeping of a hand out of

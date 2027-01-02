@@ -56,7 +56,7 @@ class DevMomentsControllerTest {
     @Test
     void theDirectorScriptsAMadeUpBallOfEachOfItsKinds() {
         DevMomentsController controller = new DevMomentsController();
-        assertEquals(34, DevMomentBalls.names().size());
+        assertEquals(35, DevMomentBalls.names().size());
         for (String kind : DevMomentBalls.names()) {
             for (String bowler : List.of("FAST", "medium", "spin", "wrist")) {
                 for (String side : List.of("right", "left")) {
@@ -145,6 +145,7 @@ class DevMomentsControllerTest {
         assertEquals("bowler", stumps(controller.directed("runOut", "right", "right", "FAST", "MEN", "Bowler")).actor());
         assertNull(stumps(controller.directed("runOutDirect", "right", "right", "FAST", "MEN", "Bowler")).actor());
         assertEquals("keeper", stumps(controller.directed("runOutSecond", "right", "right", "FAST", "MEN", "Bowler")).actor());
+        assertEquals("bowler", stumps(controller.directed("runOutThird", "right", "right", "FAST", "MEN", "Bowler")).actor());
         MomentScript fifty = controller.directed("fifty", "right", "right", "FAST", "MEN", "Bowler").getBody();
         assertNotNull(fifty);
         assertEquals(MomentScript.CameraKind.CELEBRATION, fifty.shots().getLast().kind());

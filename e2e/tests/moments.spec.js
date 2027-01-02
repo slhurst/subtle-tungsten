@@ -5,8 +5,8 @@ const { test, expect, coloursIn } = require("./fixtures");
 const KINDS = [
     "bowled", "lbw", "caughtSlip", "caughtDeep", "caughtBehind", "four", "six", "reviewOut", "reviewOverturned",
     "reviewLeg", "reviewOff", "reviewMissing", "reviewCall", "reviewCatch", "stumped", "missedStumping", "runOut",
-    "runOutDirect", "runOutSecond", "dropped", "droppedSlip", "hitWicket", "fifty", "hundred", "fiveFor",
-    "winningRuns", "finalWicket", "ramp", "reverseSweep", "switchHit", "noBall", "hitOnBody", "hitOnHead",
+    "runOutDirect", "runOutSecond", "runOutThird", "dropped", "droppedSlip", "hitWicket", "fifty", "hundred",
+    "fiveFor", "winningRuns", "finalWicket", "ramp", "reverseSweep", "switchHit", "noBall", "hitOnBody", "hitOnHead",
     "hitOnGlove", "seasonLeague", "seasonCup", "seasonPromotion"
 ];
 

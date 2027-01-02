@@ -163,3 +163,51 @@ describe("how far a figure's move goes", () => {
         assert.ok(Math.abs(last - 12) < 1e-9);
     });
 });
+
+// A batter's track through these places, [t, z] each, and the ball out on the leg side
+async function batting(places) {
+    const { prepare } = await reading;
+    const ball = { actor: "ball", keyframes: [{ t: 0, x: 0, y: 1, z: 0 }, { t: 1, x: -40, y: 0, z: 0 }] };
+    const striker = { actor: "striker", keyframes: places.map(([t, z]) => ({ t, x: 0, y: 0, z })) };
+    return prepare({ seed: 1, cues: [], tracks: [ball, striker], shots: [] }, { boundaryM: 64, stands: [] });
+}
+
+describe("batters running between the wickets", () => {
+    const TWO = [[1000, 8.5], [4000, -8.5], [4200, -8.5], [7200, 8.5]];
+
+    test("turn round at the crease by degrees, facing the ball as they do", async () => {
+        const { betweenTheWickets } = await reading;
+        const { turn } = await import(pathToFileURL(path.join(__dirname,
+                "../../main/resources/static/moments3d/sums.js")));
+        const play = await batting(TWO);
+        const facing = (t) => betweenTheWickets(play, play.tracks.striker, t, Math.PI / 2).facing;
+        assert.ok(Math.abs(Math.cos(facing(2500)) + 1) < 1e-9, "towards the bowler");
+        assert.ok(Math.abs(Math.cos(facing(6000)) - 1) < 1e-9, "and back");
+        assert.ok(Math.sin(facing(4100)) < -.9, "the ball is on the -x side");
+        for (let t = 500; t < 9000; t += 16) {
+            const by = turn(facing(t), facing(t + 16));
+            assert.ok(Math.abs(by) < .2, `turns ${by} at ${t}`);
+        }
+    });
+
+    test("face as they stood before they ran, and again once they have run", async () => {
+        const { betweenTheWickets } = await reading;
+        const play = await batting(TWO);
+        for (const t of [0, 8500]) {
+            const { facing, turning } = betweenTheWickets(play, play.tracks.striker, t, 1);
+            assert.ok(Math.abs(Math.cos(facing - 1) - 1) < 1e-9);
+            assert.equal(turning, 0);
+        }
+    });
+
+    test("take strides as long as their pace has them, and none while they stand", async () => {
+        const { along, eased, strideAt } = await reading;
+        const play = await batting([[0, 0], [1000, 5.5], [2000, 5.5], [3000, 6.9]]);
+        const strides = (t) => along(play.tracks.striker, t).strides;
+        assert.ok(Math.abs(strides(1000) - 5.5 / 2.5) < 1e-9);
+        assert.equal(strides(2000), strides(1000));
+        assert.ok(Math.abs(strides(3000) - strides(2000) - 1) < 1e-9, "a walker's stride");
+        assert.ok(strideAt(3.5) > 1.4 && strideAt(3.5) < 2.5);
+        assert.ok(Math.abs(eased(play.tracks.striker, 500).strides - strides(500)) < 1e-9);
+    });
+});

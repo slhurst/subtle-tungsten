@@ -12,7 +12,8 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 
 - **A moment takes four to nine seconds to watch** (the user, 2026-12-29), not the three to five that `3d-moments.md`
   says. That is about what the director films now, so nothing needs cutting for its own sake, and an item may add a
-  shot so long as the moment stays within nine. Item 4.2 writes it down and makes the tests hold it.
+  shot so long as the moment stays within nine. Item 4.2 writes it down and makes the tests hold it. Since then the user
+  has asked for two runs to be shown without a cut however long that takes, so running is outside the nine.
 - **A review may be longer** (the user, 2026-12-29): up to twelve seconds, which is what `ReviewTrackingTest` allows
   now, since it has a second look and a verdict where another moment has only the ball.
 
