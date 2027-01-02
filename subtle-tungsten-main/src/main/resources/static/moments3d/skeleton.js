@@ -177,7 +177,8 @@ export function armsOf(pose, shoulders) {
         if (holding <= .9) {
             return reached;
         }
-        // Where the forearm comes from is known only once the arm has been bent to the handle, which is as good as
+        // Where the forearm comes from is known only once the arm has been bent to the handle, and bending it again to the
+        // wrist hardly changes that
         const wrist = unit3(add3(reached.middle, reached.end, -1), [0, 1, 0]);
         return Object.assign(arm(shoulder, add3(place, wrist, WRIST_M), pole),
                 { fist: { at: place, back: unit3([side * back[0], side * back[1], side * back[2]], [0, 0, 1]) } });

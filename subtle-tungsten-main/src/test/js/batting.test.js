@@ -128,4 +128,27 @@ describe("a batter playing a stroke", () => {
             }));
         }
     });
+
+    test("keeps the front arm moving steadily as the bottom hand lets go to carry the bat", async () => {
+        const [poses, skeleton, sums] = await loaded;
+        for (const kind of ["DRIVE", "PULL", "FORWARD"]) {
+            const ball = [STROKES[kind].ahead[0], .62, .48];
+            const from = poses.batting(RELEASED, { t: MET, kind, ball, inside: false, blow: null }, MET + 500).pose;
+            let last = null;
+            for (let part = 0; part <= 1; part += .01) {
+                const elbow = skeleton.armsOf(poses.mix(from, poses.CARRYING, part), SHOULDERS).left.middle;
+                assert.ok(!last || between(sums, elbow, last) < .06, `${kind}, ${part}`);
+                last = elbow;
+            }
+        }
+    });
+
+    test("is the same left-handed, as the figure is a mirror image that sees the ball mirrored", async () => {
+        const skeleton = (await loaded)[1];
+        // A right-hander faces +x at the crease and a left-hander -x, each with the ball to their off side
+        const seen = (mirror) => skeleton.seenBy({ root: { position: { x: -.25 * mirror, y: 0, z: 9 } }, size: 1, mirror,
+            heading: mirror * Math.PI / 2 }, { x: .2 * mirror, y: .6, z: 8.4 });
+        seen(1).forEach((value, i) => assert.ok(Math.abs(value - seen(-1)[i]) < 1e-9));
+        assert.ok(seen(1)[0] > 0 && seen(1)[2] > 0);
+    });
 });
