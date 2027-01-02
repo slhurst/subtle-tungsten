@@ -21,6 +21,45 @@
         };
         apply();
         system.addEventListener("change", apply);
+        // The look of the pages (static/looks): the first is the one a new visitor sees, and "classic" is the pages as
+        // they were before there were looks, with nothing moving. A page can hold itself to one look (the development
+        // page of 3D moments, whose pictures are compared with saved ones)
+        var looks = ["pavilion", "floodlit", "almanack", "classic"];
+        var look = root.getAttribute("data-st-fixed-look");
+        var fixed = !!look;
+        try {
+            look = look || localStorage.getItem("st-look");
+        } catch (e) {
+            // The first look, for this page only
+        }
+        var applyLook = function () {
+            if (looks.indexOf(look) < 0) {
+                look = looks[0];
+            }
+            root.setAttribute("data-st-look", look);
+            // What moves on a page (motion.css, motion.js) does so only where this says it may
+            root.toggleAttribute("data-st-motion", look !== "classic");
+        };
+        applyLook();
+        window.setLook = function (name) {
+            if (fixed) {
+                return;
+            }
+            look = name;
+            try {
+                localStorage.setItem("st-look", name);
+            } catch (e) {
+                // The choice isn't remembered, but still applies to this page
+            }
+            applyLook();
+        };
+        // One page gives way to the next with a transition, where the browser can and the user hasn't asked for less
+        // motion. The rule can't be said of one look in a stylesheet, so it's written here
+        if (look !== "classic") {
+            var transition = document.createElement("style");
+            transition.textContent = "@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }";
+            document.head.appendChild(transition);
+        }
         // Cycles through following the system, light and dark
         window.toggleTheme = function () {
             choice = choice === null ? "light" : choice === "light" ? "dark" : null;
@@ -43,5 +82,12 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127951;</text></svg>">
 <link href="/webjars/bootstrap/css/bootstrap.min.css" rel="stylesheet">
 <link href="/style.css" rel="stylesheet">
+{{! The looks a page can wear, each written under its own name on the root element, and what moves in any of them }}
+<link href="/looks/looks.css" rel="stylesheet">
+<link href="/looks/pavilion.css" rel="stylesheet">
+<link href="/looks/floodlit.css" rel="stylesheet">
+<link href="/looks/almanack.css" rel="stylesheet">
+<link href="/motion.css" rel="stylesheet">
+<script src="/motion.js" defer></script>
 <script src="/confirm.js" defer></script>
 <script src="/busy.js" defer></script>

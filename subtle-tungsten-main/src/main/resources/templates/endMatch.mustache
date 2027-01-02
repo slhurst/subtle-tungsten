@@ -20,9 +20,10 @@
     {{> partials/elsewhere}}
     {{> partials/saveWarning}}
     <h1 class="h3 mb-3">Match end</h1>
-    <div class="card text-center mb-4">
+    {{! A win of the user's is marked for motion.js, which greets it }}
+    <div class="card text-center mb-4 st-result"{{#won}} data-st-won{{/won}}>
         <div class="card-body p-4">
-            <div class="display-6 mb-2" aria-hidden="true">{{#won}}&#127942;{{/won}}{{^won}}&#129309;{{/won}}</div>
+            <div class="display-6 mb-2 st-result-mark" aria-hidden="true">{{#won}}&#127942;{{/won}}{{^won}}&#129309;{{/won}}</div>
             <h2 id="resultHeadline" class="h3">{{headline}}</h2>
             <p class="text-body-secondary mb-4">{{detail}}</p>
             <ul class="list-group list-group-flush text-start mb-4">
