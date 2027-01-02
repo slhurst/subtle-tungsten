@@ -86,10 +86,10 @@ class CareerNoticesPagesTest {
 
         // The academy
         String academy = get("/career/academy");
-        String youngster = first(academy, "action=\"/career/academy/release\"[^>]*>\\s*<input[^>]*value=\"(\\d+)\"");
+        String youngster = first(academy, "action=\"/career/academy/release\".*?<input[^>]*name=\"id\" value=\"(\\d+)\"");
         assertTrue(said(post("/career/academy/release", "id=" + youngster)).endsWith(" has left your academy."));
         youngster = first(get("/career/academy"),
-                "action=\"/career/academy/promote\"[^>]*>\\s*<input[^>]*value=\"(\\d+)\"");
+                "action=\"/career/academy/promote\".*?<input[^>]*name=\"id\" value=\"(\\d+)\"");
         assertTrue(said(post("/career/academy/promote", "id=" + youngster))
                 .endsWith(" has joined your squad from the academy."));
 

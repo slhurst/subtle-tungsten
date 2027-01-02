@@ -219,7 +219,7 @@ straight on to the next stop with its result on the hub.
 A fixture you play has the form your players carry, the home ground's pitch, and the weather and coin that its
 simulation would have had.
 There are pages for the tables, the fixtures and results, and the Challenge Cup. A manager without a club can apply
-for jobs and accept offers. You can keep up to five careers, listed from the main menu's "Your careers", where you carry
+for jobs and accept offers. You can keep up to five careers, listed from the main menu ("Switch career or start another"), where you carry
 on with any of them or delete one ([how it works](docs/several-careers.md)). The server founds only a couple at once. Bids and picks belong to the club they were made at, so they go when you move on, and
 clubs make no bids for your players in a window's last week, when you couldn't answer. A season on your CV belongs to
 the stint you held it in, even if you returned to the club the same year.
