@@ -347,11 +347,13 @@ function appealedTo(playing, t) {
 function stretching(track, t) {
     const here = along(track, t);
     const before = along(track, t - 200);
-    // Pulling up for the crease they're slower than they were on the way to it, but still faster than anybody walks
+    // Pulling up for the crease they're slower than they were on the way to it, but still faster than anybody walks. One
+    // who hasn't run, and only scrambles back to their ground, still has both hands on the bat from the stroke
+    const ran = smooth(3, 5, here.gone);
     const z = (here.z - before.z) * 5;
     const short = CREASE_Z - Math.abs(here.z);
     // Only towards the crease they're nearest, and not once they're past it
-    return z * here.z > 0 ? smooth(1.5, 2.6, Math.abs(z)) * (1 - smooth(.3, 1.9, short)) * smooth(-1.2, -.5, short) : 0;
+    return z * here.z > 0 ? smooth(lerp(2.5, 1.5, ran), lerp(4.5, 2.6, ran), Math.abs(z)) * (1 - smooth(.3, 1.9, short)) * smooth(-1.2, -.5, short) : 0;
 }
 
 // How far a head turns from the shoulders to watch a ball, in radians, before the feet have to turn as well
