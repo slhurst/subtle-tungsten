@@ -114,14 +114,23 @@ The ball's path is in three legs, each a simple ballistic curve:
    the rope, or the stand. A `Shot.NOWHERE` ball has no third leg.
 
 Fielders stand where the `Field` puts them, and the one the shot went to (`Scene.Played.fielder`, or whoever is
-nearest to where it was going) fields it: they come in and cut off a ball along the ground where they first can,
-stop a stride short of it, pick it up (`GATHER`) and, if there were runs, throw it in to the keeper, who has come up
-to the stumps and takes it in front of them (`THROW`, then `TAKE`, from when the keeper has it wherever they go). Nobody was run out, so the throw never gets there before the
-batters are home, and a fielder who has the ball early holds it for up to a moment (`Flight.HELD_AT_MOST_MS`). The
-fielding fits the runs, as a run out's does: a ball that would have been in a hand too soon for the runs that were
-run wasn't cut off but fetched from where it stopped, and if that is still too soon it wasn't hit so hard and the
-fielder was slower to it. A ball with no run to it is picked up and kept, and one nobody gets to while the moment
-lasts is still being chased as it ends. A run out adds the
+nearest to where it was going) fields it (`Flight.Gather`): they come in and cut off a ball along the ground where they
+first can, stop a stride short of it, pick it up (`GATHER`) and, if there were runs, throw it in to the keeper, who has
+come up to the stumps and takes it in front of them (`THROW`, then `TAKE`, from when the keeper has it wherever they
+go). Nobody was run out, so the throw never gets there before the batters are home, and a fielder who has the ball
+early holds it for up to a moment (`Flight.HELD_AT_MOST_MS`). The fielding fits the runs, as a run out's does: a ball
+that would have been in a hand too soon for the runs that were run wasn't cut off but fetched from where it stopped,
+and if that is still too soon it wasn't hit so hard and the fielder was slower to it. A ball with no run to it is
+picked up and kept, and one nobody gets to while the moment lasts is still being chased as it ends.
+
+The numbers in it aren't fitted to anything but the eye, on `/dev/moments`. The chase (6.5 metres a second), the
+reaction, the pick-up and the throw (26 metres a second, about 58mph) are the run out's, which were there first and
+are about what a good fielder manages. The rest were set by watching: held for more than `HELD_AT_MOST_MS` a fielder
+looks to be wondering what to do with the ball; `HOME_FIRST_MS` is as little as still shows the bat grounded before
+the ball is taken; and a throw more than `LATEST_THROW_MS` late arrives after the picture has moved on. Whoever
+changes one should watch `hitOnGlove` (a single, cut off and thrown in) and `winningRuns` (two, fetched and held).
+
+A run out adds the
 batters' running and the throw: the ball goes where its `Shot` says, the fielder gathers it and throws to the end the
 batter out was running to (which follows from the runs completed and `nonStrikerOut`), and how fast the batters ran
 is solved from how long that took, so that the one out is a stride or three short as the wicket is broken. Batters

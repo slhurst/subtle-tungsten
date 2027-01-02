@@ -23,6 +23,10 @@ class GatherTest {
     private static final int PICK_UP_MS = 350;
     private static final int HELD_AT_MOST_MS = 900;
 
+    /** How soon after the batters are home a throw may get to the stumps, and how much later than that at most. */
+    private static final int HOME_FIRST_MS = 100;
+    private static final int LATEST_THROW_MS = 600;
+
     /** A fielder on the ball's line, who can cut it off early, and one who has eight metres to come to it. */
     private static final Vec ON_THE_LINE = Vec.onGround(20, Vec.CREASE_Z);
     private static final Vec OFF_THE_LINE = Vec.onGround(24, Vec.CREASE_Z + 8);
@@ -135,6 +139,42 @@ class GatherTest {
 
         assertFalse(gather.shown());
         assertFalse(gather.thrown());
+    }
+
+    /**
+     * Nobody was run out: wherever the fielder stands and however many are run, a throw is at the stumps only once
+     * the batters are home, and not so long after that anybody is left waiting for it.
+     */
+    @Test
+    void throwNeverGetsToTheStumpsBeforeTheBattersAreHomeNorLongAfter() {
+        int thrown = 0;
+        int held = 0;
+        for (int runs = 1; runs <= 3; runs++) {
+            Flight.Running running = running(runs);
+            for (boolean aerial : new boolean[]{false, true}) {
+                for (double x = 2; x <= 60; x += 4) {
+                    for (double z = -30; z <= 30; z += 4) {
+                        Gather gather = Gather.of(aerial, MET, THIRTY_M, Vec.onGround(x, Vec.CREASE_Z + z), HIT_MS,
+                                running);
+                        if (!gather.thrown()) {
+                            continue;
+                        }
+                        thrown++;
+                        held += inHandMs(gather) > 0 ? 1 : 0;
+                        String how = runs + " runs, fielder at " + x + ", " + z + (aerial ? " in the air: " : ": ")
+                                + gather;
+                        assertTrue(gather.shown(), how);
+                        assertTrue(inHandMs(gather) >= 0 && inHandMs(gather) <= HELD_AT_MOST_MS, how);
+                        int afterHomeMs = gather.takenMs() - running.doneMs();
+                        assertTrue(afterHomeMs >= HOME_FIRST_MS && afterHomeMs <= HOME_FIRST_MS + LATEST_THROW_MS,
+                                afterHomeMs + "ms after they were home: " + how);
+                        // One that is held is held only to get there as soon as it may
+                        assertTrue(inHandMs(gather) == 0 || afterHomeMs == HOME_FIRST_MS, how);
+                    }
+                }
+            }
+        }
+        assertTrue(thrown > 200 && held > 100 && held < thrown, thrown + " thrown, " + held + " of them held first");
     }
 
     private static Vec square(double metres) {
