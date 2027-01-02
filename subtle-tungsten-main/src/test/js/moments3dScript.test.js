@@ -129,3 +129,37 @@ describe("a figure on its track", () => {
         });
     });
 });
+
+describe("how far a figure's move goes", () => {
+    async function moveAt(keyframes, t) {
+        const { prepare, moveOf } = await reading;
+        const track = { actor: "COVER", keyframes };
+        const playing = prepare({ seed: 1, cues: [], tracks: [track], shots: [] }, { boundaryM: 64, stands: [] });
+        return moveOf(playing.tracks.COVER, t);
+    }
+
+    const STEP = [{ t: 0, x: 0, y: 0, z: 0 }, { t: 1000, x: 0, y: 0, z: 0 }, { t: 1400, x: .8, y: 0, z: 0 },
+        { t: 3000, x: .8, y: 0, z: 0 }];
+    const RUN = [{ t: 0, x: 0, y: 0, z: 0 }, { t: 1000, x: 0, y: 0, z: 0 }, { t: 3000, x: 0, y: 0, z: 12 },
+        { t: 5000, x: 0, y: 0, z: 12 }];
+
+    test("is the length of the stretch of the track it's on", async () => {
+        assert.ok(Math.abs(await moveAt(STEP, 1200) - .8) < 1e-9);
+        assert.ok(Math.abs(await moveAt(RUN, 2000) - 12) < 1e-9);
+    });
+
+    test("is nothing while the figure stands", async () => {
+        assert.equal(await moveAt(STEP, 500), 0);
+        assert.equal(await moveAt(RUN, 4000), 0);
+    });
+
+    test("comes and goes by degrees as the figure sets off and pulls up", async () => {
+        let last = await moveAt(RUN, 800);
+        for (let t = 810; t <= 1200; t += 10) {
+            const now = await moveAt(RUN, t);
+            assert.ok(now >= last && now - last < .5, `${last} to ${now} at ${t}`);
+            last = now;
+        }
+        assert.ok(Math.abs(last - 12) < 1e-9);
+    });
+});

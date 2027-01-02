@@ -172,6 +172,20 @@ export function keyed(keys, t) {
     return keys[keys.length - 1][1];
 }
 
+// A pose with the feet stepping the way the figure is going (way, to its left and in front of it) without the body
+// turning to it, at a place in the pair of steps: each foot in turn is picked up and put down ahead while the other
+// stays where it is on the grass, and the rest of the pose is left as it is
+export function sidestepping(made, phase, way, amount) {
+    const sin = Math.sin(phase);
+    const cos = Math.cos(phase);
+    const foot = function (place, side) {
+        const ahead = .2 * amount * side * sin;
+        return [place[0] + way[0] * ahead, place[1] + STEP_M * amount * Math.max(0, side * cos),
+            place[2] + way[1] * ahead];
+    };
+    return Object.assign({}, made, { footL: foot(made.footL, 1), footR: foot(made.footR, -1) });
+}
+
 // Which way a runner's elbows point: behind them, where a standing figure's are out to the side
 const RUNNING_ELBOW = [.25, -.4, -.9];
 

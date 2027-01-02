@@ -450,7 +450,9 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   development page all draw the same: nothing is carried from one frame to the next, and whatever is smoothed is
   smoothed over the script. A track changes pace all at once at a keyframe, so a figure's place is the track's averaged
   over a third of a second (`script.js`, `eased`): it sets off, pulls up and rounds a corner by degrees, and at a
-  steady pace is exactly where the script has it. A body doesn't move all at once either: a pose is gone to in parts
+  steady pace is exactly where the script has it. A figure turns to face the way it's going, but a fielder with only
+  a step or two to go (`script.js`, `moveOf`) doesn't: they step across as they stand, still facing the ball
+  (`poses.js`, `sidestepping`), as a keeper does to an edge. A body doesn't move all at once either: a pose is gone to in parts
   (`poses.js`, `flow`), whatever leads first, the rest after it, the arms a little past and back (`sums.js`, `settle`),
   and feet that have somewhere to go are picked up and put down (`stepping`). A hand that a pose on its way sends
   into the figure's own trunk or head is put at the nearest place outside (`sums.js`, `outOfBody`, which `strike`

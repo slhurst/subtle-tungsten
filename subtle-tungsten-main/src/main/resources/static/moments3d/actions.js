@@ -1,9 +1,10 @@
 // Who does what on the 3D stage (moments3d.js), and when: each figure posed from its track and the script's cues.
 
 import { STUMPS_Z, CREASE_Z, clamp, smooth, settle, bump, lerp, lerp3, add3, unit3, turn } from "./sums.js";
-import { along, eased, moving, ballAt } from "./script.js";
+import { along, eased, moving, moveOf, ballAt } from "./script.js";
 import { BODY, onBody, strike, seenBy, fromFigure, holdHelmet } from "./figures.js";
-import { STAND, pose, mix, mixParts, flow, stepping, swung, keyed, running, walking, READY, CLOSE, CROUCHED,
+import { STAND, pose, mix, mixParts, flow, stepping, swung, keyed, running, walking, sidestepping, READY, CLOSE,
+    CROUCHED,
     OFFICIATING, APPEALING, T_SIGN, T_SIGN_WITH_BAT, FINGER_UP, ARMS_CROSSED, reviewing, DESPAIRING, HOLDING_UP,
     THROWN, stooping, BALL_IN_HAND, DRAWN_BACK, STRETCHING, cheering, catching, caughtFrom, STANCE, BACKLIFT, AT_EASE,
     CARRYING, SALUTING, ACKNOWLEDGING, switched, switchedAcross, turningRound, stroke, struck, hurting }
@@ -12,16 +13,22 @@ import { STAND, pose, mix, mixParts, flow, stepping, swung, keyed, running, walk
 // ---- Who does what, and when ----
 
 // Stands a figure where its track has it, eased into and out of each change of pace, facing the way it is going, or
-// the given way when it's standing. It gives back how the figure is moving
-export function place(figure, track, t, rest, turnsAt) {
+// the given way when it's standing. One who turns less than all the way to where they are going (turns) goes there
+// sideways or backwards by as much. It gives back how the figure is moving
+export function place(figure, track, t, rest, turnsAt, turns) {
     const where = eased(track, t);
     const motion = moving(track, t);
-    const going = smooth(turnsAt, turnsAt + 1.6, motion.speed);
+    const going = smooth(turnsAt, turnsAt + 1.6, motion.speed) * (turns === undefined ? 1 : turns);
     figure.heading = going > 0 ? rest + turn(rest, Math.atan2(motion.x, motion.z)) * going : rest;
     figure.root.position.set(where.x, where.y, where.z);
     figure.root.rotation.y = figure.heading;
     figure.root.scale.set(figure.mirror * figure.size, figure.size, figure.size);
-    return { where: where, speed: motion.speed, gone: where.gone };
+    // The way it is going as the figure sees it, to its left and in front of it
+    const cos = Math.cos(figure.heading);
+    const sin = Math.sin(figure.heading);
+    const speed = motion.speed || 1;
+    return { where: where, speed: motion.speed, gone: where.gone,
+        way: [(motion.x * cos - motion.z * sin) * figure.mirror / speed, (motion.x * sin + motion.z * cos) / speed] };
 }
 
 // Where a figure is in movements that everyone makes in their own time, as an angle, from the script's seed
@@ -761,6 +768,11 @@ function towards(from, to) {
 }
 
 // How far a keeper turns, in radians, to watch a ball: feet, shoulders and head in turn
+// How far a fielder goes without turning to face the way they are going at all, and how far before they turn all the
+// way, in metres
+const SIDESTEPS_M = [1.5, 3.5];
+// How far a fielder who is stepping across goes for each pair of steps, in metres
+const SIDESTEP_M = .8;
 const KEEPER_FEET_TURN = .3;
 const KEEPER_SHOULDERS_TURN = .5;
 const KEEPER_HEAD_TURN = 1.2;
@@ -807,7 +819,10 @@ export function poseFielder(figure, playing, actor, t, ball) {
     if (held) {
         rest = facingTheBall(playing, held, here, rest, t);
     }
-    const motion = place(figure, track, t, rest, .8);
+    // A step or two is taken without turning away from the ball, as a keeper goes across to an edge: only for a run
+    // does a fielder turn to where they are going
+    const runs = smooth(SIDESTEPS_M[0], SIDESTEPS_M[1], moveOf(track, t));
+    const motion = place(figure, track, t, rest, .8, runs);
     let made = mix(READY, CLOSE, near);
     if (keeper) {
         const rises = playing.cues.PITCH ? playing.cues.PITCH.t : playing.released + 200;
@@ -817,8 +832,13 @@ export function poseFielder(figure, playing, actor, t, ball) {
         made = Object.assign({}, made, { twist: made.twist + shoulders, look: made.look + head,
             nod: made.nod + clamp(up, -.3, 1) });
     }
-    const run = smooth(.6, 5, motion.speed);
+    // And it's taken as they stand, with the feet stepping across, where a run has a runner's stride
+    const run = smooth(.6, 5, motion.speed) * runs;
     made = mix(made, running(motion.gone / 2.5 * 2 * Math.PI, run), smooth(0, .35, run));
+    if (runs < 1 && t >= playing.released) {
+        made = sidestepping(made, motion.gone / SIDESTEP_M * 2 * Math.PI, motion.way,
+                smooth(.3, 1.2, motion.speed) * (1 - runs));
+    }
 
     if (t < playing.released) {
         // Walking in with the bowler, both hands kept ready where a walk would swing one

@@ -73,6 +73,22 @@ export function moving(track, t) {
     return { x: x, z: z, speed: Math.hypot(x, z) };
 }
 
+// How far the move goes that a track is making at a time, in metres: from the keyframe it left to the one it is going
+// to, taken over the same third of a second, and nothing while it stands. It tells a step or two from a run
+export function moveOf(track, t) {
+    const keys = track.keys;
+    const from = t - EASE_MS;
+    const to = t + EASE_MS;
+    let sum = 0;
+    for (let i = 1; i < keys.length; i++) {
+        const during = Math.min(to, keys[i].t) - Math.max(from, keys[i - 1].t);
+        if (during > 0) {
+            sum += during * Math.hypot(keys[i].x - keys[i - 1].x, keys[i].z - keys[i - 1].z);
+        }
+    }
+    return sum / (to - from);
+}
+
 // Where a figure on a track is at a time: the track's place averaged over the third of a second about it. A script's
 // track changes speed all at once at a keyframe, which nobody can: so a figure sets off and pulls up over that long,
 // and rounds a corner. It is the place that moving() is the speed of, so the legs keep up with the ground, and at a
