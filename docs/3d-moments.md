@@ -309,8 +309,12 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   `fromMs` to `toMs` at `rate` times real speed, so a second shot that goes back over the wicket at 0.3 is the
   slow-motion replay, and `replay` puts the tag up. What the user watches is the sum of the spans over their rates.
   Spans needn't follow on: two or three runs are too long to watch, so the middle of them is skipped. The kinds are
-  `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`, `CATCH`, which is close on where a ball in the field
-  is caught or put down, from the striker's side of it, `UMPIRE`, which is close on the umpire of the `FINGER` or the `SIGNAL`, or of the
+  `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`, which follows the play from a gantry behind the striker
+  (it has the whole pitch until the ball leaves it, goes out with the ball, looking a little ahead of it, comes back
+  to the batters with a throw or when the ball is only held, and closes in on a catch or a ball at the rope), `CATCH`,
+  which is close on where a ball in the field
+  is caught or put down, from the striker's side of it, and moves in as the ball comes down, `UMPIRE`, which is
+  close on the umpire of the `FINGER` or the `SIGNAL`, or of the
   `VERDICT` for a shot that ends after it, `CELEBRATION`, which is close on whoever the `CELEBRATE` cue
   is about, and `STRIKER`, which is close on the striker where they are as the shot ends, for one who is hurt. A page
   that doesn't know a kind films it `WIDE`. A season's moment uses `WIDE` and
@@ -431,6 +435,18 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   out than their places, walk in with the bowler and are in them, still, as the ball is let go.
   Nobody holds a pose dead still: everyone breathes and shifts their weight, an appeal bounces, fists pump and a raised
   bat is waved, each written from the time since its cue and out of step from one figure to the next by the seed.
+- **Movement.** A frame is worked out from the script and the time alone, so that a replay, a single frame and the
+  development page all draw the same: nothing is carried from one frame to the next, and whatever is smoothed is
+  smoothed over the script. A track changes pace all at once at a keyframe, so a figure's place is the track's averaged
+  over a third of a second (`script.js`, `eased`): it sets off, pulls up and rounds a corner by degrees, and at a
+  steady pace is exactly where the script has it. A body doesn't move all at once either: a pose is gone to in parts
+  (`poses.js`, `flow`), whatever leads first, the rest after it, the arms a little past and back (`sums.js`, `settle`),
+  and feet that have somewhere to go are picked up and put down (`stepping`). So a catcher's hands go to the ball
+  once they are under it, give with it as it's taken and bring it in to the chest; the fielding side knows a wicket
+  that nobody has to ask for as it falls, the nearest first, crouches and leaps, and those the script has running in
+  punch the air as they run; a striker stands up out of a stroke once it's played, and looks to the umpire while an
+  appeal is up; a batter's hand goes to the helmet before the helmet comes off; and an umpire bows their head a moment
+  before the finger goes up.
 - **Settings.** Beside the sound toggle, remembered in `localStorage` as the replay speed is. The choices and their
   weights are rendered into the page from `MomentThreshold` (`InningsPage.MomentChoice`), so the JavaScript has no
   numbers of its own.

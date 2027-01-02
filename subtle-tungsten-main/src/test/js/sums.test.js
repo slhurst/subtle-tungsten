@@ -1,5 +1,5 @@
-// The 3D stage's sums (static/moments3d/sums.js) that turn a bat as one thing, which need no picture. It's an ES module,
-// so it's imported, where the other scripts are loaded into a context
+// The 3D stage's sums (static/moments3d/sums.js) that turn a bat as one thing and that ease a movement, which need no
+// picture. It's an ES module, so it's imported, where the other scripts are loaded into a context
 const { describe, test, before } = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -86,5 +86,58 @@ describe("squaring a direction to another", () => {
 
     test("gives what it's told to when there's nothing left", () => {
         assert.deepEqual(sums.square3(UP, UP, OFF), OFF);
+    });
+});
+
+describe("settling", () => {
+    test("starts where it was and ends where it's going", () => {
+        assert.equal(sums.settle(100, 500, 100), 0);
+        assert.equal(sums.settle(100, 500, 500), 1);
+        assert.equal(sums.settle(100, 500, 0), 0);
+        assert.equal(sums.settle(100, 500, 900), 1);
+    });
+
+    test("gets there in half the time, goes past by as much as it's told and comes back", () => {
+        assert.ok(Math.abs(sums.settle(0, 400, 200, .2) - 1.2) < 1e-9);
+        assert.ok(Math.abs(sums.settle(0, 400, 200) - 1.1) < 1e-9);
+        let before = 0;
+        for (let x = 10; x <= 200; x += 10) {
+            const now = sums.settle(0, 400, x, .2);
+            assert.ok(now > before, "still on its way out at " + x);
+            before = now;
+        }
+        for (let x = 210; x <= 400; x += 10) {
+            const now = sums.settle(0, 400, x, .2);
+            assert.ok(now < before && now >= 1, "on its way back at " + x);
+            before = now;
+        }
+    });
+
+    test("is an ease with no more to it when there's nothing to go past by", () => {
+        for (let x = 0; x <= 400; x += 25) {
+            assert.ok(Math.abs(sums.settle(0, 400, x, 0) - sums.smooth(0, 200, x)) < 1e-9);
+        }
+    });
+
+    test("never jumps", () => {
+        for (let x = 0; x < 400; x++) {
+            assert.ok(Math.abs(sums.settle(0, 400, x + 1, .2) - sums.settle(0, 400, x, .2)) < .02, "at " + x);
+        }
+    });
+});
+
+describe("a bump", () => {
+    test("is nothing before and after, and all of itself at its peak", () => {
+        assert.equal(sums.bump(100, 200, 500, 100), 0);
+        assert.equal(sums.bump(100, 200, 500, 200), 1);
+        assert.equal(sums.bump(100, 200, 500, 500), 0);
+        assert.equal(sums.bump(100, 200, 500, 50), 0);
+        assert.equal(sums.bump(100, 200, 500, 900), 0);
+    });
+
+    test("rises to its peak and falls from it", () => {
+        assert.ok(sums.bump(100, 200, 500, 150) > sums.bump(100, 200, 500, 120));
+        assert.ok(sums.bump(100, 200, 500, 300) > sums.bump(100, 200, 500, 400));
+        assert.ok(Math.abs(sums.bump(100, 200, 500, 350) - .5) < 1e-9);
     });
 });

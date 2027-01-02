@@ -3,8 +3,8 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
-// How the 3D stage reads a script: when a match's crowd is on its feet. The stage's parts are modules, and this one
-// needs no three.js, so it's imported as it is
+// How the 3D stage reads a script: when a match's crowd is on its feet, and where a figure is on its track. The
+// stage's parts are modules, and this one needs no three.js, so it's imported as it is
 const reading = import(pathToFileURL(path.join(__dirname, "../../main/resources/static/moments3d/script.js")));
 
 // A script with these cues, whose ball is at a height at the rope
@@ -46,5 +46,51 @@ describe("a match's crowd", () => {
         assert.equal(await crowdAt(wicket(null), 8000), 0);
         assert.ok(await crowdAt(wicket("WIN"), 8000) > await crowdAt(wicket("MILESTONE"), 8000));
         assert.ok(await crowdAt(wicket("MILESTONE"), 8000) > 0);
+    });
+});
+
+// A fielder who stands until one second, runs ten metres down the ground in two and stands again
+async function runner() {
+    const { prepare } = await reading;
+    const track = { actor: "COVER", keyframes: [{ t: 1000, x: 3, y: 0, z: 0 }, { t: 3000, x: 3, y: 0, z: 10 },
+        { t: 5000, x: 3, y: 0, z: 10 }] };
+    return prepare({ seed: 1, cues: [], tracks: [track], shots: [] }, { boundaryM: 64, stands: [] }).tracks.COVER;
+}
+
+describe("a figure on its track", () => {
+    test("is where the track is while it keeps a steady pace, and before and after", async () => {
+        const { eased, along } = await reading;
+        const track = await runner();
+        [0, 500, 1500, 2000, 2700, 3500, 6000].forEach((t) => {
+            const at = eased(track, t);
+            const told = along(track, t);
+            assert.ok(Math.hypot(at.x - told.x, at.z - told.z) < 1e-9, "at " + t);
+            assert.ok(Math.abs(at.gone - told.gone) < 1e-9, "how far at " + t);
+        });
+    });
+
+    test("sets off before the track does and pulls up after it, without a jump in its pace", async () => {
+        const { eased } = await reading;
+        const track = await runner();
+        assert.ok(eased(track, 950).z > 0);
+        assert.ok(eased(track, 3050).z < 10);
+        assert.ok(eased(track, 1000).z < .3, "hardly gone as the track sets off");
+        assert.ok(eased(track, 3000).z > 9.7, "nearly there as the track stops");
+        let pace = 0;
+        for (let t = 500; t < 5000; t += 10) {
+            const now = (eased(track, t + 10).z - eased(track, t).z) * 100;
+            assert.ok(now >= -1e-9 && now <= 5 + 1e-9, "never backwards, nor faster than the track, at " + t);
+            assert.ok(Math.abs(now - pace) < .2, "no jump at " + t);
+            pace = now;
+        }
+    });
+
+    test("moves as fast as it's said to be moving", async () => {
+        const { eased, moving } = await reading;
+        const track = await runner();
+        [900, 1000, 1100, 2000, 2950, 3100].forEach((t) => {
+            const pace = (eased(track, t + 1).z - eased(track, t - 1).z) * 500;
+            assert.ok(Math.abs(pace - moving(track, t).speed) < .02, "at " + t);
+        });
     });
 });

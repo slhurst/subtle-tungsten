@@ -18,6 +18,20 @@ export function smooth(a, b, x) {
     return t * t * (3 - 2 * t);
 }
 
+// Eases from 0 at a to 1 at b as smooth does, but gets there in half the time, carries on past by so much of the way
+// (over) and comes back to rest, which is how an arm that is thrown up, or a body that lands, comes to be still
+export function settle(a, b, x, over) {
+    const t = clamp((x - a) / (b - a));
+    const past = over === undefined ? .1 : over;
+    return t < .5 ? (1 + past) * smooth(0, .5, t) : 1 + past * (1 - smooth(.5, 1, t));
+}
+
+// Rises from 0 at a to 1 at its peak and falls back to 0 at b, easing at each, for what comes and goes: a crouch
+// before a jump, a nod
+export function bump(a, peak, b, x) {
+    return x < peak ? smooth(a, peak, x) : 1 - smooth(peak, b, x);
+}
+
 export function lerp(a, b, t) {
     return a + (b - a) * t;
 }

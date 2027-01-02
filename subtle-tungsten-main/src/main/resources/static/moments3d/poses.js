@@ -1,19 +1,21 @@
 // The poses the 3D stage's figures (moments3d.js) are put in, and how one pose blends into the next.
 
-import { clamp, smooth, lerp, lerp3, add3, length3, unit3, dot3, square3, turned3, turnBetween } from "./sums.js";
-import { along } from "./script.js";
+import { clamp, smooth, settle, bump, lerp, lerp3, add3, length3, unit3, dot3, square3, turned3, turnBetween }
+    from "./sums.js";
+import { along, eased } from "./script.js";
 import { BAT, BODY, onBody, outOfReach, seenBy } from "./figures.js";
 
 // ---- Poses ----
 
-// A pose says where the hips are, how the body leans forward, turns to its left and rolls, where the head looks, and
-// where the hands and feet are. A batter's also says where the bat is held, which way it points from handle to toe,
-// which way its face looks, how many hands are on it, and whether they have changed places (changed: 1). A bat is one
-// thing, so its face in a pose is where turning it there from the stance leaves it, or it would spin in the hands on
-// the way. A stroke's may say which way round it is swung there (round, an axis it turns about), and how it turns on
-// from the ball to get there (turns, each an axis and an angle)
+// A pose says where the hips are, how the body leans forward, turns to its left and rolls, where the head looks and how
+// far it is tipped back (nod, which is less than nothing for a head that is bowed), and where the hands and feet are.
+// A batter's also says where the bat is held, which way it points from handle to toe, which way its face looks, how
+// many hands are on it, and whether they have changed places (changed: 1). A bat is one thing, so its face in a pose
+// is where turning it there from the stance leaves it, or it would spin in the hands on the way. A stroke's may say
+// which way round it is swung there (round, an axis it turns about), and how it turns on from the ball to get there
+// (turns, each an axis and an angle)
 export const STAND = {
-    hip: [0, BODY.hip, 0], lean: 0, twist: 0, roll: 0, look: 0, lift: 0,
+    hip: [0, BODY.hip, 0], lean: 0, twist: 0, roll: 0, look: 0, nod: 0, lift: 0,
     handL: [.25, .86, .04], handR: [-.25, .86, .04], footL: [.11, BODY.ankle, 0], footR: [-.11, BODY.ankle, 0],
     // The way each elbow points, which only a pose that needs its forearms somewhere in particular changes
     elbowL: [.5, -.5, -.7], elbowR: [-.5, -.5, -.7],
@@ -99,14 +101,62 @@ export function mix(a, b, t) {
     if (t >= 1) {
         return b.bat || !a.bat ? b : Object.assign({}, b, { bat: a.bat });
     }
+    return mixParts(a, b, t, t, t);
+}
+
+// A pose with its trunk and legs, its arms and its head each their own part of the way from one pose to another, since
+// a body doesn't move all at once. A part may be more than the whole way, for an arm that carries past where it is
+// going; a bat, which turns as one thing, goes no further than all the way
+export function mixParts(a, b, body, arms, head) {
     return {
-        hip: lerp3(a.hip, b.hip, t), lean: lerp(a.lean, b.lean, t), twist: lerp(a.twist, b.twist, t),
-        roll: lerp(a.roll, b.roll, t), look: lerp(a.look, b.look, t), lift: lerp(a.lift, b.lift, t),
-        handL: lerp3(a.handL, b.handL, t), handR: lerp3(a.handR, b.handR, t), footL: lerp3(a.footL, b.footL, t),
-        footR: lerp3(a.footR, b.footR, t), elbowL: lerp3(a.elbowL, b.elbowL, t),
-        elbowR: lerp3(a.elbowR, b.elbowR, t), kneeL: lerp3(a.kneeL, b.kneeL, t),
-        kneeR: lerp3(a.kneeR, b.kneeR, t), bat: mixBat(a.bat, b.bat, t)
+        hip: lerp3(a.hip, b.hip, body), lean: lerp(a.lean, b.lean, body), twist: lerp(a.twist, b.twist, body),
+        roll: lerp(a.roll, b.roll, body), look: lerp(a.look, b.look, head), nod: lerp(a.nod, b.nod, head),
+        lift: lerp(a.lift, b.lift, body), handL: lerp3(a.handL, b.handL, arms), handR: lerp3(a.handR, b.handR, arms),
+        footL: lerp3(a.footL, b.footL, body), footR: lerp3(a.footR, b.footR, body),
+        elbowL: lerp3(a.elbowL, b.elbowL, arms), elbowR: lerp3(a.elbowR, b.elbowR, arms),
+        kneeL: lerp3(a.kneeL, b.kneeL, body), kneeR: lerp3(a.kneeR, b.kneeR, body),
+        bat: mixBat(a.bat, b.bat, clamp(arms))
     };
+}
+
+// How much of a move the part of the body that follows waits before it sets off
+const FOLLOWS = .3;
+
+// How high a foot is picked up to be put down somewhere else, in metres
+const STEP_M = .1;
+
+// A pose on its way from one to another as flow has it, with the feet stepping to where they are going instead of
+// sliding there: each is picked up by as much as it has far to go
+export function stepping(a, b, from, to, t) {
+    const made = flow(a, b, from, to, t, false);
+    if (t <= from || t >= to) {
+        return made;
+    }
+    const gone = smooth(from, to - (to - from) * FOLLOWS, t);
+    const up = STEP_M * 4 * gone * (1 - gone);
+    const stepped = function (was, will, foot) {
+        return [foot[0], foot[1] + up * smooth(.05, .3, Math.hypot(will[0] - was[0], will[2] - was[2])), foot[2]];
+    };
+    return Object.assign(made, { footL: stepped(a.footL, b.footL, made.footL),
+        footR: stepped(a.footR, b.footR, made.footR) });
+}
+
+// A pose on its way from one to another between two times, in the order a body moves in: what leads sets off at once
+// and is there early, and what follows sets off after it. The arms lead when they are thrown somewhere (armsLead), and
+// otherwise the trunk and legs do, with the arms brought along after them; either way the arms carry a little past and
+// settle, and the head comes round last. It is all there by the end
+export function flow(a, b, from, to, t, armsLead) {
+    if (t <= from) {
+        return a;
+    }
+    if (t >= to) {
+        return mix(a, b, 1);
+    }
+    const lag = (to - from) * FOLLOWS;
+    const leads = smooth(from, to - lag, t);
+    const follows = smooth(from + lag, to, t);
+    return mixParts(a, b, armsLead ? follows : leads,
+            armsLead ? settle(from, to, t, .08) : settle(from + lag, to, t, .08), smooth(from + lag * .5, to, t));
 }
 
 // The pose at a time among poses keyed by time, eased from each to the next
@@ -218,23 +268,64 @@ export const STRETCHING = pose({
     bat: { grip: [.2, .4, .6], dir: [0, -.33, .94], face: [0, 1, 0], hands: 1 }
 });
 
-// Arms up and a jump or two, so long after it starts, and then fists pumped, each figure's at its own place in the beat
+// How long somebody who leaps for joy crouches first, how long they are in the air and how high they go, how long
+// after they start it is before they are bouncing on the spot in their own time, and how long before the arms come down
+const LEAP_AT_MS = 110;
+const LEAP_MS = 460;
+const LEAP_M = .3;
+const BOUNCING_AT_MS = 900;
+const ARMS_DOWN_AT_MS = 1150;
+
+// Leaping for joy, so long after it starts: a crouch with the arms swung back, a leap with them thrown up and the heels
+// kicked up behind, a landing that the knees take, and then a bounce on the spot that dies away with the fists pumped
+// in front, each figure's at its own place in the beat. Nobody stands with both arms up for long, though some keep one
+// there
 export function cheering(since, beat) {
     const seconds = since / 1000;
-    const pump = .1 * smooth(0, .5, seconds);
-    const left = pump * Math.sin(seconds * 8 + beat);
-    const right = pump * Math.sin(seconds * 8 + beat + .9);
+    const crouch = bump(0, LEAP_AT_MS, LEAP_AT_MS + 140, since);
+    const air = clamp((since - LEAP_AT_MS) / LEAP_MS);
+    const landed = since - LEAP_AT_MS - LEAP_MS;
+    const squash = landed > 0 ? bump(0, 70, 380, landed) : 0;
+    // On the spot afterwards: up off the toes, and down into the knees between
+    const bouncing = smooth(BOUNCING_AT_MS, BOUNCING_AT_MS + 250, since) * (.35 + .65 * Math.exp(-seconds * .45));
+    const hop = Math.sin(seconds * 6.4 + beat);
+    // The arms go back as the knees bend and up as the feet leave the ground, a little past where they stay
+    const up = settle(LEAP_AT_MS - 40, LEAP_AT_MS + 420, since, .07);
+    const lowered = smooth(ARMS_DOWN_AT_MS, ARMS_DOWN_AT_MS + 450, since);
+    const keeps = Math.sin(beat * 5) > .1 ? Math.sign(Math.sin(beat * 3)) : 0;
+    const pump = .1 * smooth(.7, 1.1, seconds);
+    const hand = function (side) {
+        // The fists go one after the other once they are down in front
+        const pumped = pump * Math.sin(seconds * 8 + beat + (side > 0 ? 0 : .9 + 2.2 * lowered));
+        const thrown = lerp3([side * .3, .72, -.22], [side * .34, 1.87 + pumped, .05 + pumped * .6], up);
+        return lerp3(thrown, [side * .26, 1.36 + pumped * 1.5, .3 + pumped], keeps === side ? 0 : lowered);
+    };
+    const kick = .16 * Math.sin(Math.PI * air);
     return pose({
-        lean: -.1 + .04 * Math.sin(seconds * 4 + beat), twist: .25 * Math.sin(seconds * 2.2 + beat),
-        handL: [.34, 1.87 + left, .05 + left * .6], handR: [-.34, 1.87 + right, .05 + right * .6],
-        lift: .28 * Math.abs(Math.sin(seconds * 6)) * Math.exp(-seconds * .8)
+        hip: [0, BODY.hip - .1 * crouch - .09 * squash - .04 * bouncing * Math.max(0, -hop), 0],
+        lean: .18 * crouch - .1 * up + .04 * Math.sin(seconds * 4 + beat),
+        nod: .25 * up * (1 - .7 * lowered) - .2 * crouch,
+        twist: .25 * Math.sin(seconds * 2.2 + beat) * smooth(.5, 1.2, seconds),
+        handL: hand(1), handR: hand(-1),
+        footL: [.13, BODY.ankle + kick, -.5 * kick], footR: [-.13, BODY.ankle + kick * .7, -.35 * kick],
+        lift: LEAP_M * 4 * air * (1 - air) + .1 * bouncing * Math.max(0, hop)
     });
+}
+
+// Where the ball of a catch is at a time, as the catcher will see it from where they take it, or put it down. A
+// catcher still on the way there is going to where they will stand, so it's from there that the hands go to the ball,
+// and not from wherever they have got to
+export function caughtFrom(figure, playing, cue, when) {
+    const ball = along(playing.ball, when);
+    const stood = eased(playing.tracks[cue.actor], cue.t);
+    const here = figure.root.position;
+    return seenBy(figure, { x: here.x + ball.x - stood.x, y: ball.y, z: here.z + ball.z - stood.z });
 }
 
 // Going to a catch: the hands go to where the ball will be, the body after them, and all of it at full stretch along
 // the ground when that is too far to reach standing
 export function catching(figure, playing, cue) {
-    const ball = seenBy(figure, along(playing.ball, cue.t));
+    const ball = caughtFrom(figure, playing, cue, cue.t);
     const away = Math.hypot(ball[0], ball[2]);
     const way = away < 1e-6 ? [0, 1] : [ball[0] / away, ball[2] / away];
     const hands = { handR: ball, handL: add3(ball, [.09, -.02, 0]) };
@@ -244,6 +335,8 @@ export function catching(figure, playing, cue) {
     const low = clamp((1 - ball[1]) * .7, 0, .6);
     const standing = pose(Object.assign({
         hip: [way[0] * near * .6, clamp(ball[1] - .1, .48, BODY.hip), behind],
+        // The eyes are on the ball, which for one above the head means looking up
+        nod: clamp((ball[1] - 1.5) * .6, -.2, .5),
         lean: clamp(ball[2] * .6, -.3, .8) + low, roll: -clamp(ball[0] * .5, -.6, .6),
         lift: clamp(ball[1] - 2.05, 0, .5), footL: [.2 + way[0] * near * .5, BODY.ankle, way[1] * near * .3],
         footR: [-.2 + way[0] * near * .5, BODY.ankle, way[1] * near * .3]
@@ -273,6 +366,12 @@ export const BACKLIFT = pose({
     footR: [-.24, BODY.ankle, 0],
     // The face is where picking the bat up from the stance leaves it: open, and looking down at the off side
     bat: { grip: [-.2, .92, .18], dir: [-.6, .75, .28], face: [-.56, -.64, .53], hands: 2 }
+});
+// Standing easy once a stroke is played, with the bat in both hands in front and its toe near the ground
+export const AT_EASE = pose({
+    hip: [0, .9, -.03], lean: .1, twist: .12, look: TOWARDS_BOWLER - .2, footL: [.2, BODY.ankle, 0],
+    footR: [-.2, BODY.ankle, 0],
+    bat: { grip: [.06, .9, .22], dir: [-.28, -.95, .08], face: [1, 0, 0], hands: 2 }
 });
 // The bat carried at the non-striker's end, and raised to the crowd
 export const CARRYING = pose({

@@ -150,3 +150,137 @@ test("two batters who have won are both in the picture as they run to each other
     });
     assert.ok(filmed(play, party, END).fov < filmed(play, party, 4000).fov);
 });
+
+// The picture the camera that follows the play has of a ball at a time
+function followed(play, t) {
+    return cameras.CAMERAS.WIDE(cameras.viewOf(play, shot("WIDE", BAT, FIELDED_END), t), script.along(play.ball, t));
+}
+
+const FIELDED = 5500;
+const FIELDED_END = 9000;
+const DEEP = { x: -44, z: 20 };
+// Picked up and thrown in to the keeper, as the director has a fielder do it
+const THROWN_IN = [{ t: FIELDED + 350, x: DEEP.x, y: 1.3, z: DEEP.z }, { t: FIELDED + 2150, x: 0, y: 1, z: 11 }];
+
+// A ball hit in the air to a fielder on the leg side rope while the batters run, and what the ball does after it gets
+// there, which is nothing unless it's given
+function hitToTheDeep(cues, after) {
+    const made = {
+        seed: 1, durationMs: FIELDED_END, end: "A", ground: { boundaryM: 64 }, cast: {},
+        tracks: [{ actor: "ball", keyframes: [{ t: RELEASE, x: 0, y: 2, z: -9 }, { t: BAT, x: 0, y: .7, z: 9 },
+            { t: 4300, x: DEEP.x / 2, y: 9, z: 14 }, { t: FIELDED, x: DEEP.x, y: 1, z: DEEP.z }].concat(after || []) },
+        moving("bowler", [[0, -1, -20], [RELEASE, -1, -9], [RELEASE + 900, -1.2, -4]]),
+        moving("striker", [[BAT + 100, .3, 9], [BAT + 3000, .8, -9]]),
+        moving("nonStriker", [[BAT + 100, 1.5, -9], [BAT + 3000, 1.2, 9]]), still("keeper", 0, 11),
+        still("umpire", 0, -12), still("DEEP_SQUARE_LEG", DEEP.x, DEEP.z)],
+        cues: [{ t: RELEASE, kind: "RELEASE" }, { t: BAT, kind: "BAT", detail: "PULL" }].concat(cues),
+        shots: [shot("WIDE", BAT, FIELDED_END)]
+    };
+    return script.prepare(made, script.groundOf(made, null));
+}
+
+function assertBallSeen(play, t) {
+    const ball = script.along(play.ball, t);
+    const view = followed(play, t);
+    [ball.y, 0].forEach(function (y) {
+        const at = inPicture(view, ball.x, y, ball.z);
+        assert.ok(Math.abs(at.across) <= 1 && Math.abs(at.up) <= 1, "at " + t + " and " + y + "m up: "
+                + JSON.stringify(at));
+    });
+}
+
+test("a ball that is followed is led, and one that has stopped is looked at where it is", function () {
+    const play = hitToTheDeep([]);
+    const flying = cameras.leading(play.ball, 4000);
+    const ball = script.along(play.ball, 4000);
+    // Ahead of it on its way out to the leg side
+    assert.ok(flying.x < ball.x - 2, JSON.stringify(flying));
+    const held = cameras.leading(play.ball, FIELDED + 300);
+    assert.ok(Math.hypot(held.x - DEEP.x, held.z - DEEP.z) < 1e-9);
+    // Not yet let go, it is where it starts from
+    const start = cameras.leading(play.ball, 0);
+    assert.ok(Math.hypot(start.x, start.y - 2, start.z + 9) < 1e-9);
+});
+
+test("a ball comes to rest by degrees once it has stopped, and not at all if it's picked up and thrown", function () {
+    const play = hitToTheDeep([]);
+    assert.equal(cameras.resting(play.ball, 4000), 0);
+    assert.equal(cameras.resting(play.ball, FIELDED), 0);
+    assert.equal(cameras.resting(play.ball, FIELDED + 300), 0);
+    const nearly = cameras.resting(play.ball, FIELDED + 600);
+    assert.ok(nearly > 0 && nearly < 1, String(nearly));
+    assert.equal(cameras.resting(play.ball, FIELDED + 1300), 1);
+    const thrown = hitToTheDeep([], THROWN_IN);
+    for (let t = BAT; t < FIELDED + 2150; t += 50) {
+        assert.equal(cameras.resting(thrown.ball, t), 0, "at " + t);
+    }
+    // In the keeper's gloves it is
+    assert.equal(cameras.resting(thrown.ball, FIELDED + 2150 + 1300), 1);
+});
+
+test("the camera that follows the play has the whole pitch until the ball has left it", function () {
+    const view = followed(hitToTheDeep([]), BAT);
+    [[.3, 9], [1.5, -9], [0, 11], [0, -12]].forEach(function (place) {
+        assertSeen(view, place[0], place[1], "whoever is at " + place);
+    });
+});
+
+test("the camera that follows the play keeps a ball in the picture out to the deep and back in", function () {
+    const play = hitToTheDeep([], THROWN_IN);
+    for (let t = BAT; t <= FIELDED_END; t += 100) {
+        assertBallSeen(play, t);
+    }
+    // The throw brings it back to the pitch, with the batters it was racing
+    const back = followed(play, FIELDED_END);
+    [[.8, -9], [1.2, 9], [0, 11]].forEach(function (place) {
+        assertSeen(back, place[0], place[1], "whoever is at " + place);
+    });
+});
+
+test("the camera that follows the play goes back to the batters while a fielder only holds the ball", function () {
+    const play = hitToTheDeep([]);
+    assertBallSeen(play, FIELDED - 300);
+    const held = followed(play, FIELDED + 1300);
+    ["striker", "nonStriker"].forEach(function (actor) {
+        const at = script.along(play.tracks[actor], FIELDED + 1300);
+        assertSeen(held, at.x, at.z, actor);
+    });
+});
+
+test("the camera that follows the play closes in on a catch, which is where it ends", function () {
+    const caught = hitToTheDeep([{ t: FIELDED, kind: "CATCH", actor: "DEEP_SQUARE_LEG" }]);
+    const flying = followed(caught, 4600);
+    const taken = followed(caught, FIELDED + 1300);
+    assert.ok(taken.fov < flying.fov);
+    assert.ok(Math.hypot(taken.at[0] - DEEP.x, taken.at[2] - DEEP.z) < 1e-6);
+    assertSeen(taken, DEEP.x, DEEP.z, "the catcher");
+    for (let t = BAT; t <= FIELDED_END; t += 100) {
+        assertBallSeen(caught, t);
+    }
+});
+
+test("the camera that follows the play turns no faster than a camera can be turned", function () {
+    [hitToTheDeep([]), hitToTheDeep([], THROWN_IN),
+        hitToTheDeep([{ t: FIELDED, kind: "CATCH", actor: "DEEP_SQUARE_LEG" }])].forEach(function (play) {
+        for (let t = BAT; t < FIELDED_END; t += 16) {
+            const now = followed(play, t);
+            const next = followed(play, t + 16);
+            // What it looks at next is never more than a twelfth of the picture from what it looks at now
+            const moved = inPicture(now, next.at[0], next.at[1], next.at[2]);
+            assert.ok(Math.abs(moved.across) < .085 && Math.abs(moved.up) < .085, "at " + t + ": "
+                    + JSON.stringify(moved));
+            assert.ok(Math.abs(next.fov - now.fov) < 1, "the lens at " + t);
+        }
+    });
+});
+
+test("a catch's camera moves in on the catcher as the ball comes down", function () {
+    const again = shot("CATCH", 4000, 4750);
+    const play = playing([still("COVER", 25, -8)], [{ t: 4500, kind: "CATCH", actor: "COVER" }], [again],
+            { x: 25, z: -8 });
+    const far = function (view) {
+        return Math.hypot(view.from[0] - 25, view.from[2] + 8);
+    };
+    assert.ok(far(filmed(play, again, 4750)) < far(filmed(play, again, 4400)));
+    assert.ok(far(filmed(play, again, 4400)) < far(filmed(play, again, 4000)));
+});

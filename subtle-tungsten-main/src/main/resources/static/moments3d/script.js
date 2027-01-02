@@ -60,14 +60,63 @@ export function along(track, t) {
     };
 }
 
-// How a track is moving at a time, in metres a second, taken over a quarter of a second so that a figure turns and
+// How long either side of a time a figure's movement is taken over, in milliseconds
+const EASE_MS = 170;
+
+// How a track is moving at a time, in metres a second, taken over a third of a second so that a figure turns and
 // gets into its stride rather than snapping
 export function moving(track, t) {
-    const before = along(track, t - 125);
-    const after = along(track, t + 125);
-    const x = (after.x - before.x) * 4;
-    const z = (after.z - before.z) * 4;
+    const before = along(track, t - EASE_MS);
+    const after = along(track, t + EASE_MS);
+    const x = (after.x - before.x) * 500 / EASE_MS;
+    const z = (after.z - before.z) * 500 / EASE_MS;
     return { x: x, z: z, speed: Math.hypot(x, z) };
+}
+
+// Where a figure on a track is at a time: the track's place averaged over the third of a second about it. A script's
+// track changes speed all at once at a keyframe, which nobody can: so a figure sets off and pulls up over that long,
+// and rounds a corner. It is the place that moving() is the speed of, so the legs keep up with the ground, and at a
+// steady pace it is where the track is. It is worked out from the track alone, so a frame is the same whenever it's
+// drawn
+export function eased(track, t) {
+    const from = summed(track, t - EASE_MS);
+    const to = summed(track, t + EASE_MS);
+    const over = 2 * EASE_MS;
+    return { x: (to.x - from.x) / over, y: (to.y - from.y) / over, z: (to.z - from.z) / over,
+        gone: (to.gone - from.gone) / over };
+}
+
+// A track's place and how far it has come, each added up over the time from its first keyframe to a time: what an
+// average over any while is the difference of two of
+function summed(track, t) {
+    const keys = track.keys;
+    if (!track.sums) {
+        track.sums = [{ x: 0, y: 0, z: 0, gone: 0 }];
+        for (let i = 1; i < keys.length; i++) {
+            track.sums.push(added(track.sums[i - 1], keys[i - 1], track.gone[i - 1], keys[i], track.gone[i],
+                    keys[i].t - keys[i - 1].t));
+        }
+    }
+    const last = keys.length - 1;
+    if (t <= keys[0].t) {
+        return added(track.sums[0], keys[0], 0, keys[0], 0, t - keys[0].t);
+    }
+    if (t >= keys[last].t) {
+        return added(track.sums[last], keys[last], track.gone[last], keys[last], track.gone[last], t - keys[last].t);
+    }
+    let low = 0;
+    while (keys[low + 1].t <= t) {
+        low++;
+    }
+    const now = along(track, t);
+    return added(track.sums[low], keys[low], track.gone[low], now, now.gone, t - keys[low].t);
+}
+
+// A sum with a while added to it that a track spends going steadily from one place to another
+function added(sum, a, goneA, b, goneB, ms) {
+    const half = ms / 2;
+    return { x: sum.x + (a.x + b.x) * half, y: sum.y + (a.y + b.y) * half, z: sum.z + (a.z + b.z) * half,
+        gone: sum.gone + (goneA + goneB) * half };
 }
 
 // What is known of where a script is played: what the script says of its ground, then what the match's setting

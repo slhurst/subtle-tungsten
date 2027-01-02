@@ -356,12 +356,30 @@ export function onBody(pose, x, y) {
     return [pose.hip[0] + corner.x, pose.hip[1] + corner.y, pose.hip[2] + corner.z];
 }
 
+const onHead = new THREE.Vector3();
+const asHead = new THREE.Quaternion();
+const UPRIGHT = new THREE.Quaternion();
+
+// Shows a batter's helmet on their head, or off it by so much of the way to being held up over the right hand. It
+// leaves the head from where it was on it, turned as it was, so that it is taken off and doesn't jump. The figure has
+// to be in its pose already
+export function holdHelmet(figure, off) {
+    figure.helmet.visible = off <= 0;
+    figure.helmetOff.visible = off > 0;
+    if (off > 0) {
+        onHead.copy(figure.head.position).applyQuaternion(figure.body.quaternion).add(figure.body.position);
+        asHead.copy(figure.body.quaternion).multiply(figure.head.quaternion);
+        figure.helmetOff.position.set(figure.handR[0], figure.handR[1] + .1, figure.handR[2]).lerp(onHead, 1 - off);
+        figure.helmetOff.quaternion.copy(asHead).slerp(UPRIGHT, off);
+    }
+}
+
 // Puts a figure in a pose
 export function strike(figure, pose) {
     tilt.set(pose.lean, pose.twist, pose.roll);
     figure.body.position.set(pose.hip[0], pose.hip[1], pose.hip[2]);
     figure.body.quaternion.setFromEuler(tilt);
-    figure.head.rotation.set(-pose.lean * .6, pose.look, 0);
+    figure.head.rotation.set(-pose.lean * .6 - pose.nod, pose.look, 0);
     if (figure.bat) {
         const bat = pose.bat;
         const dir = unit3(bat.dir, [0, -1, 0]);

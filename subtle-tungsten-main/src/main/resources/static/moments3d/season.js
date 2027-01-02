@@ -1,8 +1,9 @@
 // A season's moment on the 3D stage (moments3d.js): the trophy, the confetti and the club's squad.
 
 import * as THREE from "three";
-import { smooth, unit3, seeded } from "./sums.js";
+import { smooth, bump, unit3, seeded } from "./sums.js";
 import { along } from "./script.js";
+import { BODY } from "./figures.js";
 import { STAND, pose, mix, running } from "./poses.js";
 import { place, finish } from "./actions.js";
 
@@ -137,21 +138,27 @@ export function poseSquad(figure, playing, actor, number, t) {
     let made = mix(STAND, running(motion.gone / 2.3 * 2 * Math.PI, run), smooth(0, .35, run));
     const party = playing.cues.CELEBRATE;
     const since = party ? (t - party.t - number * 45) / 1000 : -1;
-    // Everyone jumps in their own time, and goes on jumping
+    // Everyone jumps in their own time, and goes on jumping: half of each jump in the air, and the other half on the
+    // grass with the knees taking the landing and bending for the next
     const beat = since * (5.2 + (number % 3) * .5) + number * 1.7;
-    const jump = since > 0 ? .2 * Math.abs(Math.sin(beat)) * smooth(0, .3, since) : 0;
+    const hop = since > 0 ? Math.sin(beat * 1.6) * smooth(0, .3, since) : 0;
+    const jump = .2 * Math.max(0, hop);
+    const hip = [0, BODY.hip - .07 * Math.max(0, -hop), 0];
     if (lifted && lifted.actor === actor) {
         const grip = (playing.trophyGrip || .4) / 2;
-        const carried = pose({ handL: [grip, 1.12, .3], handR: [-grip, 1.12, .3] });
         const pump = t > lifted.t ? .06 * Math.sin((t - lifted.t) / 1000 * 7) : 0;
-        const aloft = pose({ lean: -.1, handL: [grip, 2.02 + pump, .12], handR: [-grip, 2.02 + pump, .12],
-            lift: jump * .3 });
-        made = mix(Object.assign({}, made, { handL: carried.handL, handR: carried.handR }), aloft,
-                smooth(lifted.t - 150, lifted.t + 380, t));
+        const aloft = pose({ hip: hip, lean: -.1, nod: .2, handL: [grip, 2.02 + pump, .12],
+            handR: [-grip, 2.02 + pump, .12], lift: jump * .3 });
+        // The knees bend, and the trophy goes down with them, before it goes up
+        const dip = .09 * bump(lifted.t - 480, lifted.t - 160, lifted.t + 120, t);
+        made = mix(Object.assign({}, made, { handL: [grip, 1.12 - dip, .3], handR: [-grip, 1.12 - dip, .3],
+            hip: [made.hip[0], made.hip[1] - dip, made.hip[2]] }), aloft,
+                smooth(lifted.t - 160, lifted.t + 400, t));
     } else if (since > 0) {
         const reach = .08 * Math.sin(beat * .5);
         made = mix(made, pose({
-            lean: -.1, handL: [.34, 1.95 + reach, .05], handR: [-.34, 1.95 - reach, .05], lift: jump
+            hip: hip, lean: -.1 + .1 * Math.max(0, -hop), nod: .18, handL: [.34, 1.95 + reach, .05],
+            handR: [-.34, 1.95 - reach, .05], lift: jump
         }), smooth(0, .3, since));
     } else if (!lifted) {
         const clap = .05 + .16 * Math.abs(Math.sin(t / 1000 * 6 + number));
