@@ -212,44 +212,49 @@ class DressingRoomsTest {
         return Worlds.QUICK.advance(of, UserEvents.NONE).career().squads().dressingRoom().mood(id).value();
     }
 
-    /** Somebody at work when the fixture was decided, whom a renewal since would have the draw find free, and the side still. */
-    private record Shifted(int atWork, int renewed) {
+    /** One of the best, at work for the user's fixture. */
+    private Optional<Integer> atWork(Career before) {
+        Set<Integer> ready = ready(before, Worlds.QUICK.own(before).getFirst());
+        return hopefuls(before).stream().filter(id -> !ready.contains(id)).findFirst();
     }
 
-    private Optional<Shifted> shifted(Career before) {
-        Fixture fixture = Worlds.QUICK.own(before).getFirst();
-        Set<Integer> free = ready(before, fixture);
-        List<Integer> side = new SquadDesk(Worlds.CLUBS).suggest(before, fixture).xi();
-        for (int renewing : squad()) {
-            Set<Integer> since = ready(renewed(before, renewing), fixture);
-            for (int id : hopefuls(before)) {
-                if (!free.contains(id) && since.contains(id) && since.containsAll(side)) {
-                    return Optional.of(new Shifted(id, renewing));
-                }
-            }
+    /** As the contracts are once everybody else has renewed. */
+    private Career othersRenewed(Career of, int but) {
+        Career now = of;
+        for (int id : squad()) {
+            now = id == but ? now : renewed(now, id);
         }
-        return Optional.empty();
+        return now;
     }
 
     @Test
     void businessAfterAMatchDoesntHaveThoseAtWorkForItMindMissingIt() {
-        Career before = partTimers(c -> shifted(c).isPresent());
+        Career before = partTimers(c -> atWork(c).isPresent());
         Fixture fixture = Worlds.QUICK.own(before).getFirst();
-        Shifted who = shifted(before).orElseThrow();
-        Career after = renewed(played(before, fixture), who.renewed());
-        assertEquals(0, moodAfterTheWeek(after, who.atWork()), 1e-9);
+        int worker = atWork(before).orElseThrow();
+        assertEquals(0, moodAfterTheWeek(othersRenewed(played(before, fixture), worker), worker), 1e-9);
     }
 
     @Test
-    void nobodyAtWorkWhenAFixtureIsHandedOverMindsMissingIt() {
-        Career before = partTimers(c -> shifted(c).isPresent());
+    void norDoesBusinessAfterItIsHandedOverToBeSimulated() {
+        Career before = partTimers(c -> atWork(c).isPresent());
         Fixture fixture = Worlds.QUICK.own(before).getFirst();
-        Shifted who = shifted(before).orElseThrow();
-        // The user's side, which they picked from those who were free, and which still can play
-        Career picked = before.withSquads(before.squads().withDesk(before.squads().desk().withPick(fixture.id(),
-                new SquadDesk(Worlds.CLUBS).suggest(before, fixture))));
-        Career after = renewed(Worlds.QUICK.simulateOwn(picked, fixture.id()), who.renewed());
-        assertTrue(moodAfterTheWeek(after, who.atWork()) >= 0);
+        int worker = atWork(before).orElseThrow();
+        Career after = othersRenewed(Worlds.QUICK.simulateOwn(before, fixture.id()), worker);
+        assertEquals(0, moodAfterTheWeek(after, worker), 1e-9);
+    }
+
+    @Test
+    void aPlayerAtWorkForAMatchWhoTurnsProfessionalSinceDoesntMindMissingIt() {
+        Career before = partTimers(c -> atWork(c).isPresent());
+        Fixture fixture = Worlds.QUICK.own(before).getFirst();
+        int worker = atWork(before).orElseThrow();
+        Career played = played(before, fixture);
+        Career professional = played.withMarket(played.market().withContracts(played.market().contracts().stream()
+                .map(c -> c.playerId() == worker
+                        ? new Contract(worker, me, c.annualWage(), c.expirySeason(), true) : c).toList()));
+        assertTrue(ready(professional, fixture).contains(worker), "they'd be free now");
+        assertEquals(0, moodAfterTheWeek(professional, worker), 1e-9);
     }
 
     @Test

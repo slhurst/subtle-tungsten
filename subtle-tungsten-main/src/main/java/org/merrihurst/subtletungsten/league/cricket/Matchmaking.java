@@ -72,18 +72,17 @@ public final class Matchmaking {
     }
 
     /**
-     * Everyone a club can pick from for a fixture, as the match will find them: the draw of who is free is the
-     * fixture's, so asking before the match gives the same answer, as long as the roster hasn't changed.
+     * Everyone a club can pick from for a fixture, as the match will find them: who is free is drawn for each
+     * player and fixture alone ({@link Availability}), so asking before the match gives the same answer, whatever
+     * business the club does with the rest of its roster in between.
      */
     public List<Candidate> candidates(int clubId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
-        RandomGenerator availability = Streams.of(career.seed(), Purpose.AVAILABILITY, career.season(),
-                fixture.week(), Math.toIntExact(fixture.id() * 2 + fixture.entrants().indexOf(clubId)));
         PlayerCondition start = new PlayerCondition(0, 0, 0, 0, 0);
         List<Candidate> roster = new ArrayList<>();
         for (LeaguePlayer player : players(clubId, Sides.opponent(fixture, clubId))) {
             boolean fullTime = !clubs.amateur(clubId) && book.contract(player.id()).map(Contract::fullTime).orElse(false);
             roster.add(new Candidate(player, conditions.getOrDefault(player.id(), start),
-                    Availability.free(fullTime, fixture, availability)));
+                    Availability.free(career.seed(), fixture, player.id(), fullTime)));
         }
         return roster;
     }

@@ -45,9 +45,8 @@ loan don't mind missing a match.
 
 Who could have been picked is kept with what the user decides about a fixture, as its match is made or it's handed over
 to be simulated (`OwnFixture.ready`), and the dressing room goes by that. Asking again once the week is played isn't
-enough: who is at work is drawn player by player over the squad, so a signing, a sale or even a renewal in between
-would draw it afresh, and blame the user for leaving out somebody who was at work. It also means a player who joins
-after the match was made doesn't mind having missed it. A simulated fixture's side is settled only as it's played, so
+enough: a player who joins after the match was made would mind having missed it, and one who was at work but has turned
+professional since would seem to have been free. A simulated fixture's side is settled only as it's played, so
 there a player must have been free then as well. In a career saved before this was kept, a fixture already decided is
 judged as the week finds it.
 
