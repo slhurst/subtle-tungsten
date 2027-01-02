@@ -83,11 +83,13 @@ final class CareerPages {
      * What every career page has at its top: the groups, the pages of the one shown, and the season the career has
      * reached.
      *
+     * @param careerId   the career the page is of, which its forms send back (partials/careerField) so that they only
+     *                   act on that one ({@code CareerRepository.SHOWN})
      * @param careerNav  the pages of the group shown
      * @param careerTabs whether there's a second row to show, which a group of one page doesn't need
      * @param glossary   the sport's words, for a page that isn't the sport's own to say its things with
      */
-    record Menu(List<Link> careerGroups, List<Link> careerNav, boolean careerTabs, int season, Glossary glossary)
+    record Menu(UUID careerId, List<Link> careerGroups, List<Link> careerNav, boolean careerTabs, int season, Glossary glossary)
             implements PageModel.Part {
     }
 
@@ -110,7 +112,7 @@ final class CareerPages {
 
     static Menu menu(Page shown, Career career) {
         List<Link> tabs = links(shown);
-        return new Menu(groups(shown), tabs, tabs.size() > 1, career.season(), career.sport().glossary());
+        return new Menu(career.id(), groups(shown), tabs, tabs.size() > 1, career.season(), career.sport().glossary());
     }
 
     /**
@@ -147,11 +149,15 @@ final class CareerPages {
      * @return how far the career has got, as its pages head themselves with it
      */
     static String when(Career career) {
-        if (career.week() == 0) {
-            return "Pre-season " + career.season();
-        }
-        return CareerEngine.seasonPlayed(career) ? "End of season " + career.season()
-                : "Season " + career.season() + ", week " + career.week();
+        return career.week() != 0 && CareerEngine.seasonPlayed(career) ? "End of season " + career.season()
+                : when(career.season(), career.week());
+    }
+
+    /**
+     * @return how far a career has got that has only been listed, not read
+     */
+    static String when(int season, int week) {
+        return week == 0 ? "Pre-season " + season : "Season " + season + ", week " + week;
     }
 
     static String pounds(long amount) {

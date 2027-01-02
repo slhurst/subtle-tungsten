@@ -32,6 +32,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -96,6 +97,11 @@ class MatchSavingTest {
         @Override
         public List<StoredMatch> load(String clientId) {
             return stored.values().stream().filter(match -> match.clientId().equals(clientId)).toList();
+        }
+
+        @Override
+        public void delete(String clientId, long matchId) {
+            stored.remove(matchId);
         }
 
         @Override
@@ -425,6 +431,27 @@ class MatchSavingTest {
         assertEquals(saves + 1, store.written.size());
         service.inningsInPlay(client, id);
         assertEquals(saves + 1, store.written.size());
+    }
+
+    @Test
+    void aMatchDeletedWhileASaveWaitsIsntPutBack() {
+        FlakyStore store = new FlakyStore();
+        List<Runnable> waiting = new ArrayList<>();
+        MatchSaver saver = new MatchSaver(store, 1, waiting::add);
+        service = service(store, saver);
+        long id = youBatting();
+        long kept = youBatting();
+        waiting.forEach(Runnable::run);
+        waiting.clear();
+        assertEquals(Set.of(id, kept), store.stored.keySet());
+        service.save(client, id);
+
+        service.delete(client, Set.of(id), Set.of());
+        waiting.forEach(Runnable::run);
+
+        assertEquals(Set.of(kept), store.stored.keySet());
+        assertTrue(saver.settled(client), "nothing is left to hold up dropping the client's matches");
+        assertThrows(MatchService.RequestRefused.class, () -> service.match(client, id));
     }
 
     @Test

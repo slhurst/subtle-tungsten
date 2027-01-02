@@ -1,11 +1,14 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.career.Career;
 import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
+
+import java.util.UUID;
 
 /**
  * Tells the match pages whether the match belongs to the client's career, so that the page at its end can lead back to
@@ -26,6 +29,17 @@ public class CareerMatchAdvice {
                                HttpServletRequest request) {
         return matchId != null && clientSession.cookieClientId(request)
                 .map(client -> careers.playsInCareer(client, matchId)).orElse(false);
+    }
+
+    /**
+     * @return the career the match is played for, for the form back to it to say which it means, or {@code null} if it
+     * isn't a career match
+     */
+    @ModelAttribute("careerId")
+    public UUID careerId(@RequestParam(name = "matchId", required = false) Long matchId, HttpServletRequest request) {
+        return matchId == null ? null : clientSession.cookieClientId(request)
+                .filter(client -> careers.playsInCareer(client, matchId))
+                .flatMap(careers::career).map(Career::id).orElse(null);
     }
 
     /**

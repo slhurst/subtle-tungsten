@@ -124,25 +124,23 @@ public class CareerFiles {
     }
 
     /**
-     * Gives the client the career in a file. Everything in it is read before anything of the client's is changed.
+     * Gives the client the career in a file, beside any they have, and makes it the one they're playing. Everything in
+     * it is read before anything of the client's is changed.
      *
      * @param bytes   reads the file, once it's this file's turn, so that uploads turned away hold none in memory
-     * @param replace whether the user has agreed that it replaces the career they have
-     * @throws CareerFile.Unreadable         if the file can't be taken
-     * @throws CareerService.CareerExists    if the client has a career and {@code replace} is false
-     * @throws Busy                          if too many are being made or read already
+     * @throws CareerFile.Unreadable           if the file can't be taken
+     * @throws CareerRepository.TooManyCareers if the client has as many careers as they may
+     * @throws CareerRepository.CurrentUnsaved if the career they're playing can't be saved, so can't be left
+     * @throws Busy                            if too many are being made or read already
      */
-    public void upload(UUID clientId, Supplier<byte[]> bytes, boolean replace) {
+    public void upload(UUID clientId, Supplier<byte[]> bytes) {
+        careers.requireRoom(clientId);
         oneOfFew(() -> {
             CareerFile.Contents contents = CareerFile.read(bytes.get(), key.get());
             Career career = read(contents);
             Map<Long, Match> filed = matches(contents);
             checkResults(contents.results());
-            boolean taken = careers.restore(clientId, () -> linked(clientId, career, filed), contents.results(),
-                    replace);
-            if (!taken) {
-                throw new CareerService.CareerExists();
-            }
+            careers.restore(clientId, () -> linked(clientId, career, filed), contents.results());
             return null;
         });
     }
@@ -202,25 +200,28 @@ public class CareerFiles {
      * downloaded it, and may be other matches of this client's.
      * <p>
      * The career gets an id of its own too: what was started or played ahead for the career it was downloaded from, or
-     * for this file the last time it was uploaded, isn't taken for this one's.
+     * for this file the last time it was uploaded, isn't taken for this one's. Its matches are known by the tokens that
+     * starting them in this career would have given them, so that they're found if the career is deleted.
      */
-    private Career linked(UUID clientId, Career career, Map<Long, Match> filed) {
+    private Career linked(UUID clientId, Career uploaded, Map<Long, Match> filed) {
+        Career career = uploaded.withId(UUID.randomUUID());
         List<OwnFixture> own = new ArrayList<>();
         for (OwnFixture fixture : career.own()) {
             if (fixture.isSimulated() || fixture.awaitsReserveDay()) {
                 own.add(fixture);
             } else if (filed.containsKey(fixture.matchId())) {
                 Match match = filed.get(fixture.matchId());
-                long id = matches.restore(clientId, match);
+                long id = matches.restore(clientId, match,
+                        CareerService.tokenFor(career, fixture.fixtureId()));
                 SuperOvers.of(match, filed.values()).played().forEach(superOver -> matches.restore(clientId,
                         superOver.withTieBreak(new TieBreak(superOver.tieBreak().rule(),
-                                superOver.superOver().settling(id)))));
+                                superOver.superOver().settling(id))), null));
                 own.add(fixture.inMatch(id));
             } else if (fixture.result() != null) {
                 own.add(fixture.inMatch(LOST_MATCH));
             }
             // Otherwise the match is gone, and the fixture is waiting to be played again
         }
-        return career.withOwn(own).withId(UUID.randomUUID());
+        return career.withOwn(own);
     }
 }

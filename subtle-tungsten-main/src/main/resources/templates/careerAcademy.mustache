@@ -39,11 +39,11 @@
                             <td class="text-nowrap">{{name}}{{#leaving}} <span class="badge text-bg-warning" title="Leaves this winter unless promoted">Last year</span>{{/leaving}}</td>
                             <td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td><td class="text-end">{{potential}}</td>{{#ratings}}<td class="text-end">{{value}}</td>{{/ratings}}
                             <td class="text-end text-nowrap">
-                                <form method="post" action="/career/academy/promote" class="d-inline">
+                                <form method="post" action="/career/academy/promote" class="d-inline">{{> partials/careerField}}
                                     <input type="hidden" name="id" value="{{id}}">
                                     <button type="submit" class="btn btn-sm btn-primary">Promote</button>
                                 </form>
-                                <form method="post" action="/career/academy/release" class="d-inline">
+                                <form method="post" action="/career/academy/release" class="d-inline">{{> partials/careerField}}
                                     <input type="hidden" name="id" value="{{id}}">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary">Let go</button>
                                 </form>

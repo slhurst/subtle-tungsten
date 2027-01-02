@@ -296,7 +296,7 @@ class ClubPagesTest {
         assertEquals(400, post("/career/market/filters", "filterName=x&role=NOPE").statusCode());
         assertEquals(400, send(request("/career/market?maxWage=lots")).statusCode());
 
-        post("/career/new", "name=Sam&club=18&seed=43&replace=yes");
+        post("/career/new", "name=Sam&club=18&seed=43");
         assertFalse(get("/career/market").contains("Players found"), "a new career starts without the last search");
     }
 

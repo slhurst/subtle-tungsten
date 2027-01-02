@@ -1,5 +1,5 @@
 {{! Cricket's: the pitch the club asks for at one home fixture, from the groundspeople's extension }}
-{{#askable}}<form action="/career/fixtures/pitch" method="post" class="d-flex gap-2 align-items-center mb-3 small">
+{{#askable}}<form action="/career/fixtures/pitch" method="post" class="d-flex gap-2 align-items-center mb-3 small">{{> partials/careerField}}
     <input type="hidden" name="fixtureId" value="{{line.id}}">
     <label for="pitch-{{line.id}}" class="text-body-secondary">Pitch</label>
     <select class="form-select form-select-sm w-auto" id="pitch-{{line.id}}" name="type">

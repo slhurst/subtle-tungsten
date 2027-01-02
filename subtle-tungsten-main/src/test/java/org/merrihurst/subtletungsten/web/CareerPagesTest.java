@@ -83,8 +83,8 @@ class CareerPagesTest {
         assertEquals(200, started.statusCode(), started.body());
         String withCareer = get("/");
         assertTrue(withCareer.contains("href=\"/resume\"") && withCareer.contains("Kent · Pre-season"), withCareer);
-        assertTrue(withCareer.contains("Your career") && !withCareer.contains("href=\"/career/menu\"")
-                && withCareer.contains("href=\"/career/new\""), "the career has one card, which can start another");
+        assertTrue(withCareer.contains("Your career") && !withCareer.contains("id=\"career\"")
+                && withCareer.contains("href=\"/career/menu\""), "the career has one card, which leads to the rest");
         assertTrue(get("/resume").contains("You are the new manager of"), "Resume carries on with the career");
         assertTrue(started.body().contains("Continue"), started.body());
         assertTrue(started.body().contains("You are the new manager of"));
@@ -161,20 +161,6 @@ class CareerPagesTest {
         assertTrue(scorecard.contains("Batting") || scorecard.contains("abandoned"), scorecard);
         assertEquals(404, send(request("/career/scorecard?fixtureId=999999999")).statusCode());
         assertTrue(get("/career/cup").contains("Round") || get("/career/cup").contains("hasn't"));
-    }
-
-    @Test
-    void startingAnotherCareerNeedsConfirmingBecauseItReplacesTheFirst() throws Exception {
-        get("/");
-        assertFalse(get("/career/new").contains("name=\"replace\""));
-        assertEquals(200, post("/career/new", "name=Sam&club=18&seed=11").statusCode());
-        assertTrue(get("/career/new").contains("name=\"replace\""));
-        String choice = get("/career/menu");
-        assertTrue(choice.contains("href=\"/career\"") && choice.contains("href=\"/career/new\""),
-                "the main menu's way into careers offers carrying on or starting again, not the career itself");
-        assertTrue(choice.contains("Pre-season"), choice);
-        assertEquals(409, post("/career/new", "name=Sam&club=18&seed=12").statusCode());
-        assertEquals(200, post("/career/new", "name=Sam&club=18&seed=12&replace=yes").statusCode());
     }
 
     @Test

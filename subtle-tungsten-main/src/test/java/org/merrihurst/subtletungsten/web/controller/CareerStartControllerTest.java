@@ -10,6 +10,7 @@ import org.merrihurst.career.model.Difficulty;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Region;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -25,7 +26,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -53,9 +53,9 @@ class CareerStartControllerTest {
         request.setCookies(new Cookie(ClientSession.CLIENT_ID_COOKIE, UUID.randomUUID().toString()));
     }
 
-    private HttpStatus start(String replace) {
+    private HttpStatus start() {
         try {
-            controller.start("Sam", "unknown", 1, replace, Difficulty.NORMAL, request, new MockHttpServletResponse());
+            controller.start("Sam", "unknown", 1, Difficulty.NORMAL, request, new MockHttpServletResponse());
             return HttpStatus.OK;
         } catch (ResponseStatusException e) {
             return HttpStatus.valueOf(e.getStatusCode().value());
@@ -80,15 +80,25 @@ class CareerStartControllerTest {
 
     @Test
     void tooManyFoundingAtOnceIsServiceUnavailable() {
-        doThrow(new CareerService.Busy()).when(careers).start(any(), any(), any(), anyLong(), anyBoolean(), any());
-        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, start("no"));
+        doThrow(new CareerService.Busy()).when(careers).start(any(), any(), any(), anyLong(), any());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, start());
     }
 
     @Test
-    void aCareerThatIsntConfirmedAsReplaceableIsAConflict() {
-        doThrow(new CareerService.CareerExists()).when(careers).start(any(), any(), any(), anyLong(), eq(false), any());
-        assertEquals(HttpStatus.CONFLICT, start("no"));
-        assertEquals(HttpStatus.OK, start("yes"));
-        verify(careers).start(any(), eq("Sam"), eq(OptionalInt.empty()), eq(1L), eq(true), eq(Difficulty.NORMAL));
+    void oneMoreThanTheClientMayKeepIsAConflict() {
+        doThrow(new CareerRepository.TooManyCareers()).when(careers).start(any(), any(), any(), anyLong(), any());
+        assertEquals(HttpStatus.CONFLICT, start());
+    }
+
+    @Test
+    void aCareerThatCantBeLeftUnsavedIsServiceUnavailable() {
+        doThrow(new CareerRepository.CurrentUnsaved()).when(careers).start(any(), any(), any(), anyLong(), any());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, start());
+    }
+
+    @Test
+    void theCareerIsStartedAsTheFormAsks() {
+        assertEquals(HttpStatus.OK, start());
+        verify(careers).start(any(), eq("Sam"), eq(OptionalInt.empty()), eq(1L), eq(Difficulty.NORMAL));
     }
 }

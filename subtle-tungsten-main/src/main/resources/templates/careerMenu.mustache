@@ -1,30 +1,55 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Career · Subtle Tungsten</title>
+    <title>Your careers · Subtle Tungsten</title>
     {{> partials/head}}
 </head>
 <body>
 {{> partials/header}}
 <main class="container st-container">
-    <div class="vstack gap-4">
-        <section class="card" aria-labelledby="currentTitle">
-            <div class="card-body p-4 text-center">
-                <h1 id="currentTitle" class="h3 mb-1">{{#club}}{{club}}{{/club}}{{^club}}{{manager}}, without a club{{/club}}</h1>
-                <p class="text-body-secondary mb-4">{{#club}}{{manager}} · {{/club}}{{when}}</p>
-                <a id="continueCareer" class="btn btn-primary btn-lg px-4" href="/career">Continue this career</a>
-                <p class="small text-body-secondary mt-3 mb-0">This career is tied to this browser's cookie.
-                    <a id="downloadCareer" href="/career/download" download>Download a copy</a> to keep it safe.</p>
+    <h1 class="h3 mb-3">Your careers</h1>
+    {{> partials/notice}}
+    {{#match}}
+    <div class="alert alert-info" role="status" id="matchElsewhere">That match is in another of your careers. Carry on with the career to go to it.</div>
+    {{/match}}
+    <div class="vstack gap-3" id="careers">
+        {{#careers}}
+        <section class="card{{#awaited}} border-primary{{/awaited}}" aria-labelledby="career-{{id}}" data-career="{{id}}">
+            <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div>
+                    <h2 class="h5 mb-1" id="career-{{id}}">{{title}}{{#open}} <span class="badge text-bg-primary align-middle">Open</span>{{/open}}</h2>
+                    <p class="mb-1">{{#manager}}{{manager}} · {{/manager}}{{#game}}{{game}} · {{/game}}{{when}}</p>
+                    {{#played}}<p class="small text-body-secondary mb-0">Last played {{played}}</p>{{/played}}
+                    {{^readable}}<p class="small text-body-secondary mb-0">Saved by another version of the game, so this one can't carry it on.</p>{{/readable}}
+                    {{#open}}<p class="small mb-0"><a id="downloadCareer" href="/career/download?career={{id}}" download>Download a copy</a></p>{{/open}}
+                </div>
+                <div class="d-flex flex-column align-items-end gap-2">
+                    {{#readable}}
+                    <form action="/career/open" method="post">
+                        <input type="hidden" name="id" value="{{id}}">
+                        {{#awaited}}<input type="hidden" name="match" value="{{match}}">{{/awaited}}
+                        <button type="submit" class="btn {{#open}}btn-primary{{/open}}{{^open}}btn-outline-primary{{/open}} px-4" aria-describedby="career-{{id}}">Carry on</button>
+                    </form>
+                    {{/readable}}
+                    {{! Asked for in two steps, and the server wants the box ticked, so it's confirmed without scripts too }}
+                    <details class="small text-end">
+                        <summary class="text-body-secondary">Delete…</summary>
+                        <form action="/career/delete" method="post" class="mt-2">
+                            <input type="hidden" name="id" value="{{id}}">
+                            <label class="d-block mb-2"><input type="checkbox" class="form-check-input me-1" name="confirm" value="yes" required>Delete {{title}} and its matches for good</label>
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete career</button>
+                        </form>
+                    </details>
+                </div>
             </div>
         </section>
-        <section class="card" aria-labelledby="newCareerTitle">
-            <div class="card-body p-4 text-center">
-                <h2 id="newCareerTitle" class="h4">Start again</h2>
-                <p class="text-body-secondary mb-4">A new career replaces this one for good, so you'll be asked to confirm it. You can also upload a downloaded career there.</p>
-                <a id="newCareer" class="btn btn-outline-primary btn-lg px-4" href="/career/new">Start a new career</a>
-            </div>
-        </section>
+        {{/careers}}
     </div>
+    <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+        {{#full}}<p class="mb-0" id="careersFull">You have {{most}} careers, which is the most you can keep. Delete one to start or upload another.</p>{{/full}}
+        {{^full}}<a id="newCareer" class="btn btn-outline-primary px-4" href="/career/new">Start or upload another career</a>{{/full}}
+    </div>
+    <p class="small text-body-secondary mt-3">Your careers are tied to this browser's cookie, so download a copy of any you'd hate to lose. Open a career to download it.</p>
 </main>
 </body>
 </html>

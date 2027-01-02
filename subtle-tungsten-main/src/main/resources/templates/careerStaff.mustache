@@ -19,7 +19,7 @@
                 <details class="st-more mb-3"><summary>How the staff budget works</summary>
                 <p class="text-body-secondary small mt-1 mb-0">The League pays every club its level's usual groundstaff spending as a grant, so only spending above it costs the club. A line keeps its share of the usual when the club goes up or down.</p>
                 </details>
-                <form action="/career/staff" method="post" class="vstack gap-3" id="staffForm">
+                <form action="/career/staff" method="post" class="vstack gap-3" id="staffForm">{{> partials/careerField}}
                     {{#lines}}
                     <div class="st-line">
                         <div class="row g-2 align-items-center">
@@ -62,7 +62,7 @@
                     <thead><tr><th>Name</th><th class="text-end">Age</th><th class="text-end">Skill</th><th>Would do</th><th class="text-end">Wants</th><th>&nbsp;</th></tr></thead>
                     <tbody>{{#candidates}}<tr>
                         <td>{{name}}</td><td class="text-end">{{age}}</td><td class="text-end">{{skill}}</td><td class="small">{{effect}}</td><td class="text-end">{{demand}}</td>
-                        <td>{{^embargoed}}<form action="/career/staff/coach" method="post" class="d-flex gap-1">
+                        <td>{{^embargoed}}<form action="/career/staff/coach" method="post" class="d-flex gap-1">{{> partials/careerField}}
                             <input type="hidden" name="id" value="{{id}}">
                             <input type="number" class="form-control form-control-sm" name="wage" value="{{minimum}}" min="0" step="500" aria-label="Wage a year for {{name}}" style="width: 8rem">
                             <select class="form-select form-select-sm" name="seasons" aria-label="Seasons for {{name}}" style="width: 6rem">

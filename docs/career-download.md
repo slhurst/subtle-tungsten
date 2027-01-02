@@ -1,7 +1,7 @@
 # Downloading and uploading a career
 
 A career is kept by the client id in a browser's cookie, so clearing cookies loses it. It can be downloaded as a file
-from the career menu (`/career/menu`) and uploaded on the page that starts a career (`/career/new`), in the same
+from the list of careers (`/career/menu`), once it's the one open, and uploaded on the page that starts a career (`/career/new`), in the same
 browser or another.
 
 ## What's in the file
@@ -27,8 +27,8 @@ part of a career. No client id is in the file.
   with the key that signed it: keep the two together, and copy the key to move careers between servers.
 - Uploads are limited in size (`CareerFile.MAX_BYTES`, and the multipart limits in `application.properties`), and only
   two files are made or read at once.
-- Everything in a file is decoded before anything of the client's changes. A client with a career must confirm that the
-  upload replaces it.
+- Everything in a file is decoded before anything of the client's changes. The upload joins the client's other careers
+  (`docs/several-careers.md`), and is refused if they have as many as they may.
 - The upload is a form post, which another site can't make with the client's cookie.
 
 ## Taking a career in
@@ -36,13 +36,12 @@ part of a career. No client id is in the file.
 `CareerFiles.upload`, under the career's lock and then each match's:
 
 - Each match is given an id the client isn't using (`MatchRepository.adopt`), and the career's fixtures are pointed at
-  it, so none of the client's matches is overwritten. A career the upload replaces leaves its matches behind, as
-  starting another does.
+  it, so none of the client's matches is overwritten, and the token that starting it in this career would have
+  given it, so that it's deleted with the career.
 - The career gets a new `id`, so that matches started, or weeks played ahead, for the career it came from (or for an
   earlier upload of the same file) aren't taken for its own.
 
-A file isn't tied to a browser: whoever has it has a copy of the career, on a server with its key. The matches of a
-career that an upload replaces stay with the client, as when another career is started.
+A file isn't tied to a browser: whoever has it has a copy of the career, on a server with its key.
 
 An old file can be uploaded to go back to it, and a match not yet tossed gets a fair coin rather than the career's.
 The game is for one person, so neither is guarded against.

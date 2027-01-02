@@ -106,7 +106,7 @@ public class MatchSaver {
 
     /**
      * Saves the match as {@code snapshot} describes it, soon. {@code snapshot} is given how much of the match is stored
-     * already, and gives the rows to write to store the rest. It's taken while holding the match's save lock, and the
+     * already, and gives the rows to write to store the rest, or {@code null} if the match has been deleted. It's taken while holding the match's save lock, and the
      * lock is kept until it has been written, so an older snapshot can't overwrite a newer one. A caller mustn't hold
      * the match's or an innings' lock, as {@code snapshot} may take the innings', and with an executor that runs the
      * write at once, does so on the caller's thread.
@@ -116,6 +116,21 @@ public class MatchSaver {
         match.snapshot = snapshot;
         match.changed.set(true);
         schedule(match, matchId);
+    }
+
+    /**
+     * Deletes the match from the store, once a write of it in progress has finished. It must be gone from memory
+     * already, so that the snapshot of any write still waiting finds nothing and doesn't put it back.
+     *
+     * @throws MatchStore.MatchStoreException if it can't be deleted
+     */
+    void delete(UUID clientId, long matchId) {
+        Key key = new Key(clientId, matchId);
+        Saves match = saves.computeIfAbsent(key, _ -> new Saves());
+        synchronized (match) {
+            store.delete(clientId.toString(), matchId);
+        }
+        saves.remove(key, match);
     }
 
     /**
@@ -164,6 +179,11 @@ public class MatchSaver {
     private void write(Saves match, long matchId) {
         try {
             MatchStore.StoredMatch rows = match.snapshot.apply(match.stored);
+            if (rows == null) {
+                // Deleted since the save was asked for, so there's nothing left to save
+                match.failuresInARow.set(0);
+                return;
+            }
             store.write(rows);
             match.stored = rows.after(match.stored);
             match.failuresInARow.set(0);

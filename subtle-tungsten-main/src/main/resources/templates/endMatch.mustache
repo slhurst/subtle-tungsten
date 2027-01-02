@@ -58,7 +58,7 @@
                     match's week on the way so that the hub has the result and the tables. Any other match leads to
                     another, where single matches are offered, or the menu. The header has the main menu either way }}
                 {{#careerMatch}}
-                <form action="/career/afterMatch" method="post">
+                <form action="/career/afterMatch" method="post">{{> partials/careerField}}
                     <input type="hidden" name="matchId" value="{{matchId}}">
                     <button type="submit" id="backToCareer" class="btn {{#superOvers}}{{#offer}}btn-outline-secondary{{/offer}}{{^offer}}btn-primary{{/offer}}{{/superOvers}}{{^superOvers}}btn-primary{{/superOvers}} btn-lg px-4">Back to the career hub</button>
                 </form>

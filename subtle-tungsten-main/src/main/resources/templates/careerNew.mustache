@@ -11,16 +11,20 @@
         <div class="card-body p-4">
             <h1 class="h3 mb-3">Start a career</h1>
             <p class="text-body-secondary">Manage a club through the League's divisions, season after season.</p>
-            {{#hasCareer}}
-            <div class="alert alert-warning" role="alert">
-                You already have a career. Starting another replaces it for good.
-                <a class="alert-link" href="/career">Back to it instead</a>
+            {{#full}}
+            <div class="alert alert-warning" role="alert" id="careersFull">
+                You have {{most}} careers, which is the most you can keep.
+                <a class="alert-link" href="/career/menu">Delete one</a> to start or upload another.
             </div>
-            {{/hasCareer}}
+            {{/full}}
+            {{^full}}{{#hasCareers}}
+            <p id="otherCareers">It joins the careers you have, and becomes the one that's open.
+                <a href="/career/menu">See your careers</a>.</p>
+            {{/hasCareers}}{{/full}}
             {{#outdated}}
             <div class="alert alert-info" role="alert">
                 Your career was saved by an older version of the game, which this one can't carry on. Start another
-                here, or upload a career file saved by this version; either deletes the old career for good.
+                here, or upload a career file saved by this version.
             </div>
             {{/outdated}}
             <form action="/career/new" method="post">
@@ -65,13 +69,7 @@
                         <button type="submit" formaction="/career/new" formmethod="get" formnovalidate
                                 class="btn btn-link btn-sm p-0 align-baseline">show the divisions for it</button>.</div>
                 </div>
-                {{#hasCareer}}
-                <div class="form-check mb-4">
-                    <input class="form-check-input" type="checkbox" id="replace" name="replace" value="yes" required>
-                    <label class="form-check-label" for="replace">Replace my current career</label>
-                </div>
-                {{/hasCareer}}
-                <button type="submit" id="startCareer" class="btn btn-primary btn-lg w-100" data-busy="Founding the world…">Start</button>
+                <button type="submit" id="startCareer" class="btn btn-primary btn-lg w-100" data-busy="Founding the world…"{{#full}} disabled{{/full}}>Start</button>
                 <p class="text-body-secondary small mt-2 mb-0">Making the world takes a few seconds.</p>
             </form>
         </div>
@@ -85,13 +83,7 @@
                     <label for="careerFile" class="form-label">Career file</label>
                     <input type="file" id="careerFile" name="file" class="form-control" accept=".stcareer" required>
                 </div>
-                {{#hasCareer}}
-                <div class="form-check mb-3">
-                    <input class="form-check-input" type="checkbox" id="replaceWithFile" name="replace" value="yes" required>
-                    <label class="form-check-label" for="replaceWithFile">Replace my current career with the file's</label>
-                </div>
-                {{/hasCareer}}
-                <button type="submit" id="uploadCareer" class="btn btn-outline-primary" data-busy="Uploading…">Upload</button>
+                <button type="submit" id="uploadCareer" class="btn btn-outline-primary" data-busy="Uploading…"{{#full}} disabled{{/full}}>Upload</button>
             </form>
         </div>
     </section>

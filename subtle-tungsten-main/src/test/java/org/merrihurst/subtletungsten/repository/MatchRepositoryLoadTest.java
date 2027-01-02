@@ -64,6 +64,11 @@ class MatchRepositoryLoadTest {
         }
 
         @Override
+        public void delete(String clientId, long matchId) {
+            // No test of these deletes a match
+        }
+
+        @Override
         public void write(StoredMatch match) {
             fail("Loading mustn't write");
         }
@@ -289,6 +294,11 @@ class MatchRepositoryLoadTest {
                     throw new MatchStoreException("Disk unreadable", null);
                 }
                 return List.of();
+            }
+
+            @Override
+            public void delete(String clientId, long matchId) {
+                // No test of these deletes a match
             }
 
             @Override

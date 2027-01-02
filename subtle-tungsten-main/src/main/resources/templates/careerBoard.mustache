@@ -33,7 +33,7 @@
                     </li>
                     {{/factors}}
                 </ul>
-                <form action="/career/board/wages" method="post" class="mb-2">
+                <form action="/career/board/wages" method="post" class="mb-2">{{> partials/careerField}}
                     <button type="submit" class="btn btn-sm btn-outline-primary" id="askForWages" title="The board will listen once before the mid-season window and once after, if it's happy enough with you and the club has money in the bank. A rise comes with a higher target.">Ask for a bigger wage budget</button>
                 </form>
                 <details class="st-more"><summary>How the board decides</summary>
@@ -50,7 +50,7 @@
                 <p class="mb-1" id="reputation">Your reputation as a manager: <strong>{{reputationName}}</strong> ({{reputation}} out of 100).</p>
                 <p class="text-body-secondary{{^employed}} mb-0{{/employed}}">Clubs will take you on at: {{jobsOpenTo}}. It grows with promotions, trophies and beating the board's targets, and shrinks with sackings and relegations.</p>
                 {{#employed}}
-                <form action="/career/jobs" method="post" data-confirm="Resign from {{club}}? The board will appoint someone else at once.">
+                <form action="/career/jobs" method="post" data-confirm="Resign from {{club}}? The board will appoint someone else at once.">{{> partials/careerField}}
                     <input type="hidden" name="action" value="resign">
                     <button type="submit" id="resign" class="btn btn-sm btn-outline-danger">Resign from {{club}}</button>
                 </form>
@@ -60,7 +60,7 @@
         <section class="card" aria-labelledby="difficultyTitle">
             <div class="card-body p-4">
                 <h2 id="difficultyTitle" class="h5">Difficulty</h2>
-                <form action="/career/difficulty" method="post" class="d-flex gap-2 mb-2">
+                <form action="/career/difficulty" method="post" class="d-flex gap-2 mb-2">{{> partials/careerField}}
                     <label for="difficulty" class="visually-hidden">Difficulty</label>
                     <select id="difficulty" name="difficulty" class="form-select w-auto">
                         {{#difficulties}}

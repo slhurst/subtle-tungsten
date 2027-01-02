@@ -224,6 +224,25 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
         }
     }
 
+    @Override
+    public void delete(String clientId, long matchId) {
+        try {
+            run(connection -> inTransaction(connection, () -> {
+                for (String table : List.of("stored_over", "stored_innings", "stored_match")) {
+                    try (PreparedStatement statement = connection.prepareStatement(
+                            "DELETE FROM " + table + " WHERE client_id = ? AND match_id = ?")) {
+                        statement.setString(1, clientId);
+                        statement.setLong(2, matchId);
+                        statement.executeUpdate();
+                    }
+                }
+                return null;
+            }));
+        } catch (SQLException e) {
+            throw new MatchStoreException("Can't write to the matches database " + file, e);
+        }
+    }
+
     private static void insert(Connection connection, StoredMatch match) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 INSERT INTO stored_match (client_id, match_id, form_token, format_version, json) VALUES (?, ?, ?, ?, ?)

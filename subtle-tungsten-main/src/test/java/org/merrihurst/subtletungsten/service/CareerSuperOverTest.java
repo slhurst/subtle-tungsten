@@ -121,7 +121,7 @@ class CareerSuperOverTest {
         // So that the ids the matches had are taken
         repository.createMatch(other, superOver.playerTeam(), superOver.opposingTeam(), superOver.type());
 
-        files.upload(other, files.download(client).orElseThrow()::file, false);
+        files.upload(other, files.download(client).orElseThrow()::file);
 
         long restored = careers.get(other).orElseThrow().own().stream().filter(o -> o.fixtureId() == tie.id())
                 .findFirst().orElseThrow().matchId();

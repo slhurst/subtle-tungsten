@@ -28,7 +28,8 @@ import java.util.UUID;
 @ControllerAdvice(assignableTypes = {CareerTicketsController.class, CareerStaffController.class,
         CareerSponsorsController.class, CareerStadiumController.class, CareerFinancesController.class,
         CareerFixturesController.class, CareerHubController.class, CareerManagerController.class,
-        MarketController.class, SquadController.class, SquadPickController.class, AcademyController.class})
+        MarketController.class, SquadController.class, SquadPickController.class, AcademyController.class,
+        CareerListController.class})
 public class CareerNotices {
 
     private static final String PLAYER = "{player}";
@@ -76,7 +77,8 @@ public class CareerNotices {
         ACCEPTED("You are now the manager of {club}."),
         RESIGNED("You resigned from {club}."),
         STARTED("Your career has begun."),
-        UPLOADED("Your career has been uploaded.");
+        UPLOADED("Your career has been uploaded."),
+        DELETED("The career has been deleted.");
 
         private final String message;
 
