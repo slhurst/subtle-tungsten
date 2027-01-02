@@ -174,6 +174,12 @@ html[data-st-look=floodlit] {
         --st-busy-bar: #ffffff;
         --st-sheen: rgba(214, 255, 120, .42);
         --st-confetti: #c6ff3d, #46d7ff, #ffffff, #ff3d81;
+        /* The flourishes glow in the look's colours (the keyframes are at the foot of this file) */
+        --st-glow-four: fl-glow-four;
+        --st-glow-six: fl-glow-six;
+        --st-glow-wicket: fl-glow-wicket;
+        --st-glow-milestone: fl-glow-milestone;
+        --st-glow-result: fl-glow-result;
     }
 
     /* Night: the look's home */
@@ -1965,11 +1971,11 @@ html[data-st-look=floodlit] {
     }
 
     /* A flourish is a sting: the graphic is ringed in the moment's colour, and its word lands on a leaning plate */
-    .scoreboard.flourish-four { box-shadow: 0 0 0 2px var(--fl-cyan), 0 0 30px -4px var(--fl-cyan); animation-name: fl-glow-four; }
-    .scoreboard.flourish-six { box-shadow: 0 0 0 2px var(--fl-lime), 0 0 30px -4px var(--fl-lime); animation-name: fl-glow-six; }
-    .scoreboard.flourish-wicket { box-shadow: 0 0 0 2px var(--fl-magenta), 0 0 30px -4px var(--fl-magenta); animation-name: flourish-shake, fl-glow-wicket; }
-    .scoreboard.flourish-milestone { box-shadow: 0 0 0 2px #fff, 0 0 30px -4px #fff; animation-name: fl-glow-milestone; }
-    .scoreboard.flourish-result { box-shadow: 0 0 0 3px var(--fl-lime), 0 0 36px -2px var(--fl-lime); animation-name: fl-glow-result; }
+    .scoreboard.flourish-four { box-shadow: 0 0 0 2px var(--fl-cyan), 0 0 30px -4px var(--fl-cyan); }
+    .scoreboard.flourish-six { box-shadow: 0 0 0 2px var(--fl-lime), 0 0 30px -4px var(--fl-lime); }
+    .scoreboard.flourish-wicket { box-shadow: 0 0 0 2px var(--fl-magenta), 0 0 30px -4px var(--fl-magenta); }
+    .scoreboard.flourish-milestone { box-shadow: 0 0 0 2px #fff, 0 0 30px -4px #fff; }
+    .scoreboard.flourish-result { box-shadow: 0 0 0 3px var(--fl-lime), 0 0 36px -2px var(--fl-lime); }
 
     .flourish-badge {
         --fl-sting: var(--fl-lime);
