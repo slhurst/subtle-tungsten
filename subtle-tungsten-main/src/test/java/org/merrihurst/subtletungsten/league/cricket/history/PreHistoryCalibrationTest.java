@@ -55,15 +55,13 @@ class PreHistoryCalibrationTest {
     @Test
     void theOddsMatchWhatTheSimulatorPlays() {
         int pairs = Integer.getInteger("calibration.pairs", 30);
-        // Each sample takes only seconds, and with 30 the short formats' 120 fixtures were too few for their
-        // tolerance: an engine change that left the odds alone could still move a share past it by chance
-        int each = Integer.getInteger("calibration.each", 90);
+        // Each sample takes only seconds, and with fewer the fixtures were too few for their tolerance: a change that
+        // left the odds alone, as a sample of 960 showed, could still move a share past it by chance
+        int each = Integer.getInteger("calibration.each", 360);
         for (CompetitionFormat format : CricketFormats.ALL) {
-            // The short formats are quick to play, so they get a bigger sample than the four-day match
-            int fixtures = CricketFormats.FOUR_DAY.equals(format) ? each : each * 4;
             double tolerance = CricketFormats.FOUR_DAY.equals(format) ? 0.2 : 0.1;
             for (int gap : new int[]{0, 8, 16}) {
-                Map<Outcome, Double> measured = play(format, gap, pairs, fixtures);
+                Map<Outcome, Double> measured = play(format, gap, pairs, each);
                 ResultOdds odds = ResultOdds.of(format, MEAN_STRENGTH + gap / 2.0, MEAN_STRENGTH - gap / 2.0, false, false);
                 System.out.printf("CALIBRATION %-8s gap %2d  home win %.2f (%.2f)  away win %.2f (%.2f)  draw %.2f (%.2f)"
                                 + "  tie %.3f (%.3f)  no result %.2f (%.2f)%n", format, gap,

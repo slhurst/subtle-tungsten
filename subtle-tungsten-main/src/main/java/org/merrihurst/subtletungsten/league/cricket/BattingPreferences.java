@@ -15,7 +15,8 @@ import java.util.SplittableRandom;
  * Only those picked to bat, whose batting traits are their own ({@link BattingAttributes#rated()}), have one: a
  * bowler bats in the lower order wherever they'd like to. The role leans on how they bat, so that a batter who
  * defends well and plays seam tends to open and one who hits hard tends to finish, but the leaning is no more than
- * the spread of the draw, so a few play against type.
+ * the spread of the draw, so a few play against type. Nobody picked to bat prefers a place below the middle order's, which
+ * ends at seven: those below are for the bowlers.
  */
 public final class BattingPreferences {
 
@@ -26,10 +27,10 @@ public final class BattingPreferences {
     static final double NOISE = 5;
 
     /**
-     * The rating points a keeper's or an all-rounder's fit for the middle and lower order is raised by, as they
-     * usually bat there, with the top places left to the specialist batters.
+     * The rating points a keeper's or an all-rounder's fit for the middle order is raised by, as they usually
+     * bat there, with the top places left to the specialist batters.
      */
-    static final double LOWER_FOR_ALL_ROUNDERS = 6;
+    static final double MIDDLE_FOR_ALL_ROUNDERS = 6;
 
     /** The mean and spread of a preference's strength, out of {@link BattingPreference#MOST}. */
     static final double STRENGTH = 50;
@@ -51,27 +52,56 @@ public final class BattingPreferences {
             return BattingPreference.NONE;
         }
         SplittableRandom random = new SplittableRandom(id * SALT);
-        int overall = batting.overallRating();
-        boolean allRounder = player.wicketkeeper() || player.bowlingAttributes().rated();
-        double lower = allRounder ? LOWER_FOR_ALL_ROUNDERS : 0;
-        // Each is how far the traits the role asks for stand above the batter's overall rating
-        double[] fit = {
-                (batting.defensiveAbility() + batting.seamAbility()) / 2.0 - overall,
-                (batting.defensiveAbility() + batting.spinAbility() + batting.composure()) / 3.0 - overall,
-                (batting.spinAbility() + batting.aggressiveAbility()) / 2.0 - overall + lower,
-                (batting.aggressiveAbility() + batting.powerAbility()) / 2.0 - overall + lower,
-        };
+        double[] fit = fits(player);
         BattingRole best = BattingRole.OPENER;
         double bestFit = Double.NEGATIVE_INFINITY;
-        for (BattingRole role : BattingRole.values()) {
-            double drawn = fit[role.ordinal()] + random.nextGaussian() * NOISE;
+        for (int role = 0; role < fit.length; role++) {
+            double drawn = fit[role] + random.nextGaussian() * NOISE;
             if (drawn > bestFit) {
-                best = role;
+                best = BattingRole.values()[role];
                 bestFit = drawn;
             }
         }
+        // Once drawn for the lower order, which nobody may prefer now, and still drawn so that those who didn't are as
+        // they were
+        random.nextGaussian();
         int strength = (int) Math.clamp(Math.round(STRENGTH + random.nextGaussian() * STRENGTH_SPREAD), 1,
                 BattingPreference.MOST);
         return new BattingPreference(best, strength);
+    }
+
+    /**
+     * Puts right a player of a career saved when a batter could prefer the lower order: they prefer whichever higher
+     * role their traits suit best instead, as strongly as before. Anyone else is left as they are.
+     *
+     * @return the player, preferring no place below the middle order's
+     */
+    public static Player corrected(Player player) {
+        BattingPreference preference = player.preference();
+        if (preference.role() != BattingRole.LOWER_ORDER) {
+            return player;
+        }
+        double[] fit = fits(player);
+        int best = 0;
+        for (int role = 1; role < fit.length; role++) {
+            best = fit[role] > fit[best] ? role : best;
+        }
+        return player.withPreference(new BattingPreference(BattingRole.values()[best], preference.strength()));
+    }
+
+    /**
+     * @return for each role a batter may prefer, from the openers down, how far the traits it asks for stand above
+     * the batter's overall rating
+     */
+    private static double[] fits(Player player) {
+        BattingAttributes batting = player.battingAttributes();
+        int overall = batting.overallRating();
+        boolean allRounder = player.wicketkeeper() || player.bowlingAttributes().rated();
+        return new double[]{
+                (batting.defensiveAbility() + batting.seamAbility()) / 2.0 - overall,
+                (batting.defensiveAbility() + batting.spinAbility() + batting.composure()) / 3.0 - overall,
+                (batting.spinAbility() + batting.aggressiveAbility()) / 2.0 - overall
+                        + (allRounder ? MIDDLE_FOR_ALL_ROUNDERS : 0),
+        };
     }
 }
