@@ -82,6 +82,72 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
     }
 
     /**
+     * How a ball played for less than a boundary is picked up by whoever fields it. It's fitted to the runs the
+     * batters made off it, as a run out's is to its own: nobody was run out, so the ball is never in a hand long before
+     * the batters are home, and never at the stumps before they are.
+     *
+     * @param stopsMs  when the ball stops if nobody gets to it first, which is later than it was hit to where the
+     *                 runs need it slower
+     * @param atMs     when the fielder picks it up
+     * @param at       where they do
+     * @param shown    whether they do while the moment is still watched. One who is still chasing it when the batters
+     *                 are home and it has stopped is left to it, as every fielder was before any was shown to pick a
+     *                 ball up
+     * @param thrownMs when they throw it in, or -1 if they keep it: a ball with no run to stop, one that could only
+     *                 come in well after the runs, and one that isn't shown being picked up
+     */
+    record Gather(int stopsMs, int atMs, Vec at, boolean shown, int thrownMs) {
+
+        boolean thrown() {
+            return thrownMs >= 0;
+        }
+
+        /**
+         * @param aerial   whether the ball is hit in the air
+         * @param met      where the bat met it
+         * @param stops    where it was hit to
+         * @param stands   where the fielder stands
+         * @param arriveMs when the bat met it
+         * @param running  the batters' running, or {@code null} if they don't run
+         */
+        static Gather of(boolean aerial, Vec met, Vec stops, Vec stands, int arriveMs, Running running) {
+            double metres = met.groundDistanceTo(stops);
+            int ballMs = aerial ? Math.max(SHORTEST_CARRY_MS, ms(Leg.hangTime(metres, PLAYED_LOFT)))
+                    : Math.max(SHORTEST_ROLL_MS, ms(metres / PLAYED_METRES_A_SECOND));
+            int seesMs = arriveMs + REACTION_MS;
+            // The fielder comes in to a ball along the ground and cuts it off where they first can
+            Leg rolls = Leg.roll(arriveMs, arriveMs + ballMs, met, stops);
+            int gatherMs = aerial ? -1 : cutOffMs(rolls, stands, seesMs);
+            Vec fielded = gatherMs < 0 ? stops : rolls.at(gatherMs).atHeight(Vec.BALL_RADIUS);
+            if (gatherMs >= 0 && running != null && heldMs(fielded, gatherMs, running) > HELD_AT_MOST_MS) {
+                // Had it been cut off as early as that they wouldn't have run as many: it got past
+                gatherMs = -1;
+                fielded = stops;
+            }
+            if (gatherMs < 0) {
+                // One in the air, or past them, they get to where it comes down or stops
+                gatherMs = Math.max(arriveMs + ballMs,
+                        seesMs + ms(stands.groundDistanceTo(stops) / CHASE_METRES_A_SECOND));
+                int spareMs = running == null ? 0 : heldMs(stops, gatherMs, running) - HELD_AT_MOST_MS;
+                if (spareMs > 0) {
+                    // Nor would they have run as many with the ball in a hand that soon: it wasn't hit so hard, and
+                    // the fielder was slower to it
+                    gatherMs += spareMs;
+                    ballMs = aerial ? ballMs : Math.min(ballMs * 2, ballMs + spareMs);
+                }
+            }
+            int stopsMs = arriveMs + ballMs;
+            int watchedMs = Math.max(stopsMs + PLAYED_TAIL_MS, running == null ? 0 : running.doneMs() + RUN_SEEN_MS);
+            boolean shown = gatherMs + PICKED_UP_SEEN_MS <= watchedMs;
+            // With no run there is nothing to stop, and a throw that could only come in well after the runs isn't one
+            // anybody waits for
+            int heldMs = shown && running != null ? heldMs(fielded, gatherMs, running) : -LATEST_THROW_MS - 1;
+            int thrownMs = heldMs < -LATEST_THROW_MS ? -1 : gatherMs + PICK_UP_MS + Math.max(0, heldMs);
+            return new Gather(stopsMs, gatherMs, fielded, shown, thrownMs);
+        }
+    }
+
+    /**
      * When things happen, in milliseconds from the start of the script.
      *
      * @param pitchMs when the ball pitches, or -1 if it reaches the batter on the full
@@ -155,6 +221,18 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
     /** How long a ball that was only played is watched for after it's done with, and the batters after their last run. */
     private static final int PLAYED_TAIL_MS = 500;
     private static final int RUN_SEEN_MS = 400;
+
+    /** How long before a played ball stops being watched it has to be picked up, for the picking up to be shown. */
+    private static final int PICKED_UP_SEEN_MS = 300;
+
+    /** The least time a played ball is in the air, or along the ground, and a throw in the air, however short. */
+    private static final int SHORTEST_CARRY_MS = 250;
+    private static final int SHORTEST_ROLL_MS = 400;
+    private static final int SHORTEST_THROW_MS = 250;
+
+    /** How fast a ball that is only played goes along the ground, and how steeply one in the air is hit, in degrees. */
+    private static final double PLAYED_METRES_A_SECOND = 14;
+    private static final double PLAYED_LOFT = 25;
 
     /** As far as a ball that's fielded can have gone, which is short of the rope. */
     private static final int FIELDED_REACH = 96;
@@ -352,8 +430,8 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                 Vec stops = outfield.spot(shot.angle(), Math.min(shot.reach(), FIELDED_REACH))
                         .atHeight(Vec.BALL_RADIUS);
                 double metres = met.groundDistanceTo(stops);
-                int ballMs = shot.aerial() ? Math.max(250, ms(Leg.hangTime(metres, 25)))
-                        : Math.max(400, ms(metres / 14));
+                int ballMs = shot.aerial() ? Math.max(SHORTEST_CARRY_MS, ms(Leg.hangTime(metres, PLAYED_LOFT)))
+                        : Math.max(SHORTEST_ROLL_MS, ms(metres / PLAYED_METRES_A_SECOND));
                 int fielderMs = REACTION_MS
                         + ms(cast.place(runOut.fielder()).groundDistanceTo(stops) / CHASE_METRES_A_SECOND);
                 boolean direct = runOut.breaker() == null;
@@ -363,7 +441,7 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                 // Whoever is at the stumps takes it just behind them
                 Vec taken = new Vec(0.2, 1, end * (Vec.STUMPS_Z + 0.5));
                 Vec target = direct ? bails : taken;
-                int throwMs = Math.max(250, ms(hand.groundDistanceTo(target) / THROW_METRES_A_SECOND));
+                int throwMs = Math.max(SHORTEST_THROW_MS, ms(hand.groundDistanceTo(target) / THROW_METRES_A_SECOND));
                 int handlingMs = PICK_UP_MS + throwMs + (direct ? 0 : BREAK_MS);
                 int startMs = arriveMs + RUN_STARTS_MS;
                 int gatherMs = arriveMs + Math.max(ballMs, fielderMs);
@@ -447,52 +525,27 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                     running = new Running(arriveMs + RUN_STARTS_MS, RUN_MS, played.runs(), -1);
                 }
                 Vec stops = outfield.spot(shot.angle(), shot.reach()).atHeight(Vec.BALL_RADIUS);
-                double metres = met.groundDistanceTo(stops);
-                int ballMs = shot.aerial() ? Math.max(250, ms(Leg.hangTime(metres, 25)))
-                        : Math.max(400, ms(metres / 14));
-                Vec stands = cast.place(played.fielder());
-                int seesMs = arriveMs + REACTION_MS;
-                // The fielder comes in to a ball along the ground and cuts it off where they first can
-                Leg rolls = Leg.roll(arriveMs, arriveMs + ballMs, met, stops);
-                int gatherMs = shot.aerial() ? -1 : cutOffMs(rolls, stands, seesMs);
-                Vec fielded = gatherMs < 0 ? stops : rolls.at(gatherMs).atHeight(Vec.BALL_RADIUS);
-                if (gatherMs >= 0 && running != null && heldMs(fielded, gatherMs, running) > HELD_AT_MOST_MS) {
-                    // Had it been cut off as early as that they wouldn't have run as many: it got past
-                    gatherMs = -1;
-                    fielded = stops;
-                }
-                if (gatherMs < 0) {
-                    // One in the air, or past them, they get to where it comes down or stops
-                    gatherMs = Math.max(arriveMs + ballMs,
-                            seesMs + ms(stands.groundDistanceTo(stops) / CHASE_METRES_A_SECOND));
-                    int spareMs = running == null ? 0 : heldMs(stops, gatherMs, running) - HELD_AT_MOST_MS;
-                    if (spareMs > 0) {
-                        // Nor would they have run as many with the ball in a hand that soon: it wasn't hit so hard, and
-                        // the fielder was slower to it
-                        gatherMs += spareMs;
-                        ballMs = shot.aerial() ? ballMs : Math.min(ballMs * 2, ballMs + spareMs);
-                    }
-                }
-                int stopsMs = arriveMs + ballMs;
-                // The moment is no longer for the fielding: a ball they are still chasing when the batters are home
-                // and it has stopped is left to them, as it was before anybody was shown to pick one up
-                int watchedMs = Math.max(stopsMs + PLAYED_TAIL_MS,
-                        running == null ? 0 : running.doneMs() + RUN_SEEN_MS);
-                boolean shown = gatherMs + 300 <= watchedMs;
-                if (shown && gatherMs < stopsMs) {
+                Gather gather = Gather.of(shot.aerial(), met, stops, cast.place(played.fielder()), arriveMs,
+                        running);
+                int stopsMs = gather.stopsMs();
+                int gatherMs = gather.atMs();
+                if (gather.shown() && gatherMs < stopsMs) {
                     // A roll is still going at half its speed as it ends, which is how a ball is met
-                    legs.add(Leg.roll(arriveMs, gatherMs, met, fielded));
+                    legs.add(Leg.roll(arriveMs, gatherMs, met, gather.at()));
                 } else {
                     legs.add(shot.aerial() ? Leg.flight(arriveMs, stopsMs, met, stops)
                             : Leg.roll(arriveMs, stopsMs, met, stops));
                 }
-                if (shown) {
+                if (gather.shown()) {
                     if (stopsMs < gatherMs) {
                         legs.add(Leg.roll(stopsMs, gatherMs, stops, stops));
                     }
-                    relay = new Relay(gatherMs, thrownIn(legs, fielded, gatherMs, running));
+                    if (gather.thrown()) {
+                        thrownIn(legs, gather);
+                    }
+                    relay = new Relay(gatherMs, gather.thrownMs());
                     eventMs = gatherMs;
-                    ends = fielded.atHeight(0);
+                    ends = gather.at().atHeight(0);
                 } else {
                     eventMs = stopsMs;
                     ends = stops.atHeight(0);
@@ -533,7 +586,7 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
 
     /** How long a throw in from there is in the air. */
     private static int throwMs(Vec fielded) {
-        return Math.max(250,
+        return Math.max(SHORTEST_THROW_MS,
                 ms(fielded.atHeight(THROWN_FROM_M).groundDistanceTo(takenFrom(fielded)) / THROW_METRES_A_SECOND));
     }
 
@@ -546,30 +599,19 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
     }
 
     /**
-     * Adds the throwing in of a ball that has been fielded, when there were runs to stop: up into the hand, and in to
-     * the keeper's stumps. Nobody was run out, so it never gets there before the batters have made their ground, and a
-     * fielder who has it early holds on to it until it can't. One that could only come in well after the runs isn't
-     * shown, and nor is a ball with no run to it thrown anywhere.
-     *
-     * @return when it's thrown, or -1 if the fielder keeps it
+     * Adds the throwing in of a ball that has been fielded and isn't kept: up into the hand, held there for as long as
+     * it has to be, and in to the keeper's stumps.
      */
-    private static int thrownIn(List<Leg> legs, Vec fielded, int gatherMs, Running running) {
-        if (running == null) {
-            return -1;
-        }
-        int heldMs = heldMs(fielded, gatherMs, running);
-        if (heldMs < -LATEST_THROW_MS) {
-            return -1;
-        }
+    private static void thrownIn(List<Leg> legs, Gather gather) {
+        Vec fielded = gather.at();
         Vec hand = fielded.atHeight(THROWN_FROM_M);
-        int inHandMs = gatherMs + PICK_UP_MS;
-        int thrownMs = inHandMs + Math.max(0, heldMs);
-        legs.add(Leg.flight(gatherMs, inHandMs, fielded, hand));
+        int inHandMs = gather.atMs() + PICK_UP_MS;
+        int thrownMs = gather.thrownMs();
+        legs.add(Leg.flight(gather.atMs(), inHandMs, fielded, hand));
         if (thrownMs > inHandMs) {
             legs.add(Leg.roll(inHandMs, thrownMs, hand, hand));
         }
         legs.add(Leg.flight(thrownMs, thrownMs + throwMs(fielded), hand, takenFrom(fielded)));
-        return thrownMs;
     }
 
     /**

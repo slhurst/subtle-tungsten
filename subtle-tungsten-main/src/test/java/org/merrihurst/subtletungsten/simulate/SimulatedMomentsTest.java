@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Cue;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CueKind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Judgement;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Keyframe;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Track;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Tracking;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Verdict;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
@@ -76,6 +77,11 @@ class SimulatedMomentsTest {
      */
     private static final double LEAST_TRACKED = 0.8;
 
+    /** How many balls were shown picked up, and how many of those thrown in or kept. */
+    private int gathered;
+    private int thrownIn;
+    private int kept;
+
     private int scripted;
     private int strained;
     private int wickets;
@@ -102,6 +108,9 @@ class SimulatedMomentsTest {
             assertTrue(dismissals.getOrDefault(type, 0) > 0, "no " + type + " among " + dismissals);
         }
         assertTrue(chances > 0, "no chance went down");
+        // And the fielding of a ball that was only played: thrown in after a run, and kept when there was none
+        assertTrue(thrownIn > 100 && kept > 100, gathered + " balls were picked up, " + thrownIn + " thrown in and "
+                + kept + " kept");
         assertTrue(strained <= scripted * MOST_STRAINED, strained + " of " + scripted + " scripts were strained; " + dismissals + ", " + chances + " chances");
     }
 
@@ -141,6 +150,7 @@ class SimulatedMomentsTest {
                         MomentBall.DEFAULT_BOUNDARY_M, matchId, inningsNumber, over + 1, i + 1);
                 Optional<MomentDirector.Staged> staged = MomentDirector.stage(moment);
                 checkWatched(moment);
+                staged.ifPresent(it -> checkFielding(it.script()));
                 boolean wicket = ball.wicket() && !UNSCRIPTED.contains(ball.wicketType());
                 if (ball.wicket() && !wicket) {
                     assertTrue(staged.isEmpty(), ball.wicketType() + " has no script");
@@ -300,6 +310,66 @@ class SimulatedMomentsTest {
         if (ball.wicket()) {
             assertTrue(script.cues().stream().anyMatch(cue -> cue.kind() == CueKind.CELEBRATE));
         }
+    }
+
+    /**
+     * Whatever the ball, nobody's track goes back in time, and a ball that is picked up is picked up where it is by
+     * somebody who is there, thrown only after that, and taken at the stumps by somebody who is there, all before the
+     * script ends.
+     */
+    private void checkFielding(MomentScript script) {
+        for (Track track : script.tracks()) {
+            List<Keyframe> keys = track.keyframes();
+            for (int i = 1; i < keys.size(); i++) {
+                assertTrue(keys.get(i).t() > keys.get(i - 1).t(), track.actor() + " goes from " + keys.get(i - 1)
+                        + " to " + keys.get(i));
+            }
+        }
+        int endMs = script.shots().stream().mapToInt(shot -> shot.toMs()).max().orElseThrow();
+        List<Keyframe> path = script.tracks().getFirst().keyframes();
+        Optional<Cue> gather = cue(script, CueKind.GATHER);
+        Optional<Cue> thrown = cue(script, CueKind.THROW);
+        Optional<Cue> taken = cue(script, CueKind.TAKE);
+        assertTrue(gather.isPresent() || thrown.isEmpty(), "thrown without being picked up");
+        assertTrue(thrown.isPresent() || taken.isEmpty(), "taken without being thrown");
+        if (gather.isEmpty()) {
+            return;
+        }
+        gathered++;
+        Cue picked = gather.get();
+        assertTrue(picked.t() <= endMs, "picked up at " + picked.t() + " of " + endMs);
+        Keyframe ball = path.stream().filter(k -> k.t() >= picked.t()).findFirst().orElseThrow();
+        assertTrue(ball.y() < 0.1, "picked up from " + ball);
+        Keyframe fielder = placeAt(script, picked.actor(), picked.t());
+        assertTrue(Math.hypot(fielder.x() - ball.x(), fielder.z() - ball.z()) < 0.6, picked.actor() + " at " + fielder
+                + " picks the ball up from " + ball);
+        if (thrown.isEmpty()) {
+            // A run out is thrown in, so one that's kept is a ball that was only played
+            kept++;
+            assertTrue(path.getLast().t() <= picked.t(), "a ball that's kept goes nowhere after " + picked.t());
+            return;
+        }
+        assertEquals(picked.actor(), thrown.get().actor());
+        assertTrue(thrown.get().t() > picked.t() && thrown.get().t() <= endMs, "picked up at " + picked.t()
+                + " and thrown at " + thrown.get().t() + " of " + endMs);
+        if (taken.isEmpty()) {
+            return;
+        }
+        thrownIn++;
+        Cue take = taken.get();
+        assertTrue(take.t() > thrown.get().t() && take.t() <= endMs, "thrown at " + thrown.get().t()
+                + " and taken at " + take.t() + " of " + endMs);
+        assertEquals(take.t(), path.getLast().t(), "the ball is the keeper's from then on");
+        Keyframe keeper = placeAt(script, take.actor(), take.t());
+        assertTrue(Math.hypot(keeper.x() - path.getLast().x(), keeper.z() - path.getLast().z()) < 0.6,
+                take.actor() + " at " + keeper + " takes the ball at " + path.getLast());
+        // Nobody was run out, so the batters were home first
+        Keyframe striker = placeAt(script, "striker", take.t());
+        assertTrue(Math.abs(striker.z()) >= CREASE_Z - 0.35, "the striker is at " + striker + " as it's taken");
+    }
+
+    private static Optional<Cue> cue(MomentScript script, CueKind kind) {
+        return script.cues().stream().filter(cue -> cue.kind() == kind).findFirst();
     }
 
     /** The wicket broken is the one the batter out was running to, and they're short of its crease. */
