@@ -76,9 +76,10 @@
         }).catch(function () {
             // The change has still been made, only without the picture of it
         });
-        transition.finished.finally(function () {
+        var done = function () {
             root.classList.remove("st-switching");
-        });
+        };
+        transition.finished.then(done, done);
     }
 
     ["toggleTheme", "setLook"].forEach(function (name) {
