@@ -161,7 +161,8 @@ final class Weekly {
         for (CareerHooks hook : career.sport().hooks()) {
             career = hook.afterFixtures(career, fixtures, full);
         }
-        career = DressingRooms.afterFixtures(career, repository, events, fixtures, full, start.squads().desk().picks());
+        career = DressingRooms.afterFixtures(career, repository, events, fixtures, full, start.squads().desk().picks(),
+                start.own());
 
         // The women play before the steps, so that the week's money has their crowds
         career = WomensSeason.play(career, repository, events, choices, womensDecided);
