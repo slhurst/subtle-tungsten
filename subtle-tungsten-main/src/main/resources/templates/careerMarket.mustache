@@ -26,9 +26,9 @@
                 <div class="border-bottom py-2 approach">
                     <p class="mb-1"><strong>{{club}}</strong> bid <strong>{{fee}}</strong> for <a href="/career/squad/player?id={{playerId}}">{{player}}</a> (worth about {{value}}).</p>
                     <div class="d-flex gap-2 flex-wrap align-items-center">
-                        <form action="/career/market/approach" method="post"><input type="hidden" name="id" value="{{playerId}}"><input type="hidden" name="action" value="accept"><button type="submit" class="btn btn-sm btn-primary">Accept</button></form>
-                        <form action="/career/market/approach" method="post"><input type="hidden" name="id" value="{{playerId}}"><input type="hidden" name="action" value="decline"><button type="submit" class="btn btn-sm btn-outline-secondary">Turn it down</button></form>
-                        <form action="/career/market/approach" method="post" class="d-flex gap-2"><input type="hidden" name="id" value="{{playerId}}"><input type="hidden" name="action" value="counter"><input class="form-control form-control-sm st-money" type="number" min="0" step="100" name="fee" value="{{counterAmount}}" aria-label="Fee to ask for"><button type="submit" class="btn btn-sm btn-outline-primary">Ask for more</button></form>
+                        <form action="/career/market/approach" method="post">{{> partials/careerField}}<input type="hidden" name="id" value="{{playerId}}"><input type="hidden" name="action" value="accept"><button type="submit" class="btn btn-sm btn-primary">Accept</button></form>
+                        <form action="/career/market/approach" method="post">{{> partials/careerField}}<input type="hidden" name="id" value="{{playerId}}"><input type="hidden" name="action" value="decline"><button type="submit" class="btn btn-sm btn-outline-secondary">Turn it down</button></form>
+                        <form action="/career/market/approach" method="post" class="d-flex gap-2">{{> partials/careerField}}<input type="hidden" name="id" value="{{playerId}}"><input type="hidden" name="action" value="counter"><input class="form-control form-control-sm st-money" type="number" min="0" step="100" name="fee" value="{{counterAmount}}" aria-label="Fee to ask for"><button type="submit" class="btn btn-sm btn-outline-primary">Ask for more</button></form>
                     </div>
                 </div>
                 {{/approaches}}
@@ -44,7 +44,7 @@
                 <div class="d-flex gap-2 flex-wrap align-items-center mb-3" id="savedFilters">
                     <span>Saved filters:</span>
                     {{#saved}}
-                    <form action="/career/market/filters/delete" method="post" class="btn-group">
+                    <form action="/career/market/filters/delete" method="post" class="btn-group">{{> partials/careerField}}
                         <input type="hidden" name="filterName" value="{{name}}">
                         <a class="btn btn-sm btn-outline-primary" href="/career/market?{{{query}}}">{{name}}</a>
                         <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Delete the filter {{name}}" title="Delete">&times;</button>
@@ -76,7 +76,7 @@
                 </form>
                 {{#full}}<p class="text-danger" id="filtersFull">You have as many saved filters as you can keep. Delete one first.</p>{{/full}}
                 {{#showing}}
-                <form action="/career/market/filters" method="post" class="d-flex gap-2 flex-wrap mb-3" id="saveFilter">
+                <form action="/career/market/filters" method="post" class="d-flex gap-2 flex-wrap mb-3" id="saveFilter">{{> partials/careerField}}
                     {{#fields}}<input type="hidden" name="{{name}}" value="{{value}}">{{/fields}}
                     <input class="form-control form-control-sm st-name" name="filterName" required maxlength="40" placeholder="Name this filter" aria-label="Name of the filter">
                     <button type="submit" class="btn btn-sm btn-outline-primary">Save filter</button>
@@ -110,7 +110,7 @@
                     {{#loans}}
                     <li class="d-flex justify-content-between align-items-center mb-2">
                         <span>{{player}}: {{direction}} {{club}} until week {{untilWeek}}, {{wageShare}}% of their wage paid by the borrower{{#recallable}}, recallable{{/recallable}}</span>
-                        {{#canRecall}}<form action="/career/squad/recall" method="post"><input type="hidden" name="id" value="{{playerId}}"><button type="submit" class="btn btn-sm btn-outline-primary">Recall</button></form>{{/canRecall}}
+                        {{#canRecall}}<form action="/career/squad/recall" method="post">{{> partials/careerField}}<input type="hidden" name="id" value="{{playerId}}"><button type="submit" class="btn btn-sm btn-outline-primary">Recall</button></form>{{/canRecall}}
                     </li>
                     {{/loans}}
                 </ul>

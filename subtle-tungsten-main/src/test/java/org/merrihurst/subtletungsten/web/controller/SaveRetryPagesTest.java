@@ -47,6 +47,11 @@ class SaveRetryPagesTest {
         }
 
         @Override
+        public void delete(String clientId, long matchId) {
+            // No test of these deletes a match
+        }
+
+        @Override
         public void write(StoredMatch match) {
             if (failing) {
                 throw new MatchStoreException("Disk full", null);

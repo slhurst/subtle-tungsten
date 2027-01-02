@@ -36,6 +36,8 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.persistence.MatchMapper;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -48,6 +50,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * What the user can do in their matches once they're under way, from the HTML pages and over STOMP: play the innings
@@ -66,6 +69,8 @@ import java.util.function.Supplier;
  */
 @Service
 public class MatchService {
+
+    private static final Logger logger = LoggerFactory.getLogger(MatchService.class);
 
     private final MatchRepository matchRepository;
     private final InningsCalculator inningsCalculator;
@@ -623,19 +628,41 @@ public class MatchService {
      * @return every row of the match as it is now, to put in a file, or empty if the client has no such match
      */
     public Optional<MatchStore.StoredMatch> export(UUID clientId, long matchId) {
-        return matchRepository.getMatch(clientId, matchId) == null ? Optional.empty()
-                : Optional.of(snapshot(clientId, matchId, MatchStore.Progress.NOTHING));
+        return Optional.ofNullable(snapshot(clientId, matchId, MatchStore.Progress.NOTHING));
     }
 
     /**
      * Gives the client a match from a file, under an id none of theirs has, and saves it.
      *
+     * @param token identifies what the match is to the client, as a career's fixture's does, or {@code null}
      * @return its id
      */
-    public long restore(UUID clientId, Match match) {
-        long id = matchRepository.adopt(clientId, match).id();
+    public long restore(UUID clientId, Match match, UUID token) {
+        long id = matchRepository.adopt(clientId, match, token).id();
         save(clientId, id);
         return id;
+    }
+
+    /**
+     * Deletes the client's matches that have one of these ids or were started with one of these tokens, and the super
+     * overs that settled them. Never call it while holding a match's or an innings' lock.
+     */
+    public void delete(UUID clientId, Set<Long> ids, Set<UUID> tokens) {
+        List<Match> all = matchRepository.getMatches(clientId);
+        Set<Long> going = all.stream().map(Match::id).filter(id -> {
+            UUID token = matchRepository.formToken(clientId, id);
+            return ids.contains(id) || token != null && tokens.contains(token);
+        }).collect(Collectors.toSet());
+        all.stream().filter(m -> going.contains(m.id())
+                || m.isSuperOver() && going.contains(m.superOver().matchId())).forEach(match -> {
+                    matchRepository.remove(clientId, match.id());
+                    try {
+                        matchSaver.delete(clientId, match.id());
+                    } catch (MatchStore.MatchStoreException e) {
+                        // The rest can still go. This one is listed again once the client's matches are next loaded
+                        logger.warn("Couldn't delete match {}", match.id(), e);
+                    }
+                });
     }
 
     /**
@@ -656,10 +683,13 @@ public class MatchService {
 
     /**
      * @param stored how much of the match is stored already
-     * @return the rows to write to store the match as it is now. Call it while holding the match's save lock
+     * @return the rows to write to store the match as it is now, or {@code null} if it has been deleted. Call it while holding the match's save lock
      */
     private MatchStore.StoredMatch snapshot(UUID clientId, long matchId, MatchStore.Progress stored) {
         Match match = matchRepository.getMatch(clientId, matchId);
+        if (match == null) {
+            return null;
+        }
         UUID formToken = matchRepository.formToken(clientId, matchId);
         String token = formToken == null ? null : formToken.toString();
         // Only the latest innings can still change

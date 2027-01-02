@@ -43,7 +43,7 @@
                 <h2 id="offerTitle" class="h5">{{#free}}Sign them{{/free}}{{^free}}Make an offer{{/free}}</h2>
                 <p class="small text-body-secondary">{{window}}.</p>
                 <p class="small text-body-secondary" id="haggling">They may sign for a little less than they ask, but make too many low offers in a week and they'll stop haggling.</p>
-                <form action="/career/market/offer" method="post" class="row g-2 align-items-end" id="offerForm">
+                <form action="/career/market/offer" method="post" class="row g-2 align-items-end" id="offerForm">{{> partials/careerField}}
                     <input type="hidden" name="id" value="{{id}}">
                     {{^free}}<div class="col-auto"><label class="form-label" for="fee">Fee</label><input class="form-control" type="number" min="0" step="100" id="fee" name="fee" value="{{fee}}"></div>{{/free}}
                     <div class="col-auto"><label class="form-label" for="wage">Wage a year</label><input class="form-control" type="number" min="0" step="100" id="wage" name="wage" value="{{wage}}"></div>
@@ -58,7 +58,7 @@
         <section class="card" aria-labelledby="loanTitle">
             <div class="card-body p-4">
                 <h2 id="loanTitle" class="h5">Borrow them</h2>
-                <form action="/career/market/borrow" method="post" class="row g-2 align-items-end" id="borrowForm">
+                <form action="/career/market/borrow" method="post" class="row g-2 align-items-end" id="borrowForm">{{> partials/careerField}}
                     <input type="hidden" name="id" value="{{id}}">
                     <div class="col-auto"><label class="form-label" for="wageShare">Your share of the player's wage (%)</label><input class="form-control" type="number" min="0" max="100" id="wageShare" name="wageShare" value="100"></div>
                     <div class="col-auto"><label class="form-label" for="loanFee">Loan fee</label><input class="form-control" type="number" min="0" step="100" id="loanFee" name="fee" value="0"></div>

@@ -9,6 +9,7 @@ import org.merrihurst.career.UserEvents;
 import org.merrihurst.career.model.Difficulty;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.FixtureResult;
+import org.merrihurst.career.store.CareerStore.StoredCareer;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.league.cricket.FixtureStakes;
 import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
@@ -22,15 +23,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
 /**
- * What a client does with their career: start one, continue it, and play or simulate their own fixtures. Each call is
- * one change to the client's career under its lock, and is saved before it returns.
+ * What a client does with their careers: start, open or delete one, and with the one they have open, continue it and
+ * play or simulate their own fixtures. Each call is one change to the client's careers under their lock, and is saved
+ * before it returns.
  */
 @Component
 public class CareerService {
@@ -47,15 +53,6 @@ public class CareerService {
     public static final class Busy extends RuntimeException {
         public Busy() {
             super("Too many careers are being started at the moment; try again in a few seconds");
-        }
-    }
-
-    /**
-     * Thrown when the client has a career and hasn't agreed to replace it.
-     */
-    public static final class CareerExists extends RuntimeException {
-        public CareerExists() {
-            super("You already have a career; confirm that starting another replaces it");
         }
     }
 
@@ -83,27 +80,25 @@ public class CareerService {
     }
 
     /**
-     * Starts a career, replacing the client's own if they have one and {@code replace} says they may. A few seconds'
-     * work, done before the client's lock is taken, but whether there's a career to replace is settled under it, so
-     * that requests racing to start can't both succeed.
+     * Starts a career beside any the client has, and makes it the one they're playing. A few seconds' work, done before
+     * the client's lock is taken, but whether there's room for it is settled under it, so that requests racing to start
+     * can't leave the client with too many.
      *
      * @param club the club to manage, or empty to start as an unknown manager with a National League club
-     * @throws CareerExists if the client has a career and {@code replace} is false
-     * @throws Busy         if too many are being founded already
+     * @throws CareerRepository.TooManyCareers if the client has as many as they may
+     * @throws CareerRepository.CurrentUnsaved if the career they're playing can't be saved, so can't be left
+     * @throws Busy                            if too many are being founded already
      */
-    public void start(UUID clientId, String userName, OptionalInt club, long seed, boolean replace) {
-        start(clientId, userName, club, seed, replace, Difficulty.NORMAL);
+    public void start(UUID clientId, String userName, OptionalInt club, long seed) {
+        start(clientId, userName, club, seed, Difficulty.NORMAL);
     }
 
     /**
-     * As {@link #start(UUID, String, OptionalInt, long, boolean)}, with the computer as hard to beat as
+     * As {@link #start(UUID, String, OptionalInt, long)}, with the computer as hard to beat as
      * {@code difficulty} says. The world founded is the same at every difficulty.
      */
-    public void start(UUID clientId, String userName, OptionalInt club, long seed, boolean replace,
-                      Difficulty difficulty) {
-        if (!replace && careers.has(clientId)) {
-            throw new CareerExists();
-        }
+    public void start(UUID clientId, String userName, OptionalInt club, long seed, Difficulty difficulty) {
+        careers.requireRoom(clientId);
         if (!founding.tryAcquire()) {
             throw new Busy();
         }
@@ -113,9 +108,54 @@ public class CareerService {
         } finally {
             founding.release();
         }
-        if (!careers.start(clientId, founded.withDifficulty(difficulty).withId(UUID.randomUUID()), replace)) {
-            throw new CareerExists();
-        }
+        careers.start(clientId, founded.withDifficulty(difficulty).withId(UUID.randomUUID()));
+    }
+
+    /**
+     * @return the client's careers, the one they're playing first and then the last played
+     */
+    public List<StoredCareer> careers(UUID clientId) {
+        return careers.careers(clientId);
+    }
+
+    /**
+     * Makes another of the client's careers the one they're playing, leaving the last as it is.
+     *
+     * @return whether the client has it
+     * @throws CareerRepository.Unopenable     if another version of the app saved it
+     * @throws CareerRepository.CurrentUnsaved if the career they're playing can't be saved, so can't be left
+     */
+    public boolean open(UUID clientId, UUID careerId) {
+        return careers.open(clientId, careerId);
+    }
+
+    /**
+     * Deletes one of the client's careers for good, with every match that was played in it. Their other careers'
+     * matches, and those of their own outside a career, are left alone: a career's are told by the ids its fixtures
+     * have and by the tokens they were started with ({@link #tokenFor}), which no other match has. A career that can't
+     * be read, as another version saved it, can't say what its tokens were, so only the matches it was listed with go.
+     *
+     * @return whether the client had it
+     */
+    public boolean delete(UUID clientId, UUID careerId) {
+        return careers.delete(clientId, careerId, deleted -> {
+            Set<Long> playing = new HashSet<>(deleted.matches());
+            Set<UUID> tokens = new HashSet<>();
+            deleted.career().ifPresent(career -> Stream.concat(deleted.fixtures().stream(),
+                    career.own().stream().map(OwnFixture::fixtureId)).forEach(fixture -> {
+                        tokens.add(tokenFor(career, fixture));
+                        tokens.add(reserveDay(tokenFor(career, fixture)));
+                    }));
+            matches.delete(clientId, playing, tokens);
+        });
+    }
+
+    /**
+     * @return the career the match is being played for, if it's one of the client's that they don't have open. Its
+     * pages would otherwise show it as a match outside any career
+     */
+    public Optional<StoredCareer> playsElsewhere(UUID clientId, long matchId) {
+        return careers.elsewhere(clientId, settledBy(clientId, matchId));
     }
 
     /**
@@ -236,27 +276,24 @@ public class CareerService {
             if (existing.isPresent()) {
                 return Change.unchanged(existing.get().matchId());
             }
-            // A career saved before careers had ids gets one now
-            Career identified = career.id() == null ? career.withId(UUID.randomUUID()) : career;
-            OwnMatches.OwnMatch prepared = own.prepare(identified, fixtureId);
-            UUID token = tokenFor(identified, fixtureId);
-            if (engine.isReserveDay(identified, fixtureId)) {
-                // The reserve day is another match
-                token = UUID.nameUUIDFromBytes((token + " reserve day").getBytes(StandardCharsets.UTF_8));
+            OwnMatches.OwnMatch prepared = own.prepare(career, fixtureId);
+            UUID token = tokenFor(career, fixtureId);
+            if (engine.isReserveDay(career, fixtureId)) {
+                token = reserveDay(token);
             }
             Match match = setup.createLeagueMatch(clientId, token, prepared.playerTeam(), prepared.opposition(),
                     prepared.type(), prepared.weather(), prepared.surface(), prepared.coin(), prepared.fitness(),
-                    prepared.ground(), identified.userCategory(), prepared.reserves());
+                    prepared.ground(), career.userCategory(), prepared.reserves());
             // Before anyone can toss for it: the client isn't told of the match until this call, under the career's
             // lock, returns
-            setup.setDifficulty(clientId, match.id(), identified.difficulty());
+            setup.setDifficulty(clientId, match.id(), career.difficulty());
             if (prepared.dayNight()) {
                 setup.makeDayNight(clientId, match.id());
             }
             if (prepared.fixture().isCup()) {
                 setup.setTieBreak(clientId, match.id(), TieBreak.Rule.MUST_BE_SETTLED);
             }
-            return Change.of(engine.linked(identified, prepared.link(), match.id()), match.id());
+            return Change.of(engine.linked(career, prepared.link(), match.id()), match.id());
         });
         return started;
     }
@@ -278,6 +315,13 @@ public class CareerService {
         // The career's own id, as another career of the same seed has the same fixture ids
         return UUID.nameUUIDFromBytes(("career " + career.seed() + " " + career.id() + " fixture " + fixtureId)
                 .getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * @return what identifies a fixture's match on its reserve day, which is another match
+     */
+    private static UUID reserveDay(UUID token) {
+        return UUID.nameUUIDFromBytes((token + " reserve day").getBytes(StandardCharsets.UTF_8));
     }
 
     /**

@@ -27,7 +27,7 @@
                 <p>{{#chosen}}You set these prices, and they stay until you change them.{{/chosen}}
                     {{^chosen}}The club moves them with the crowds until you set them yourself.{{/chosen}}
                     {{#recentFill}}Your latest crowds filled {{recentFill}}% of the ground.{{/recentFill}}</p>
-                <form action="/career/tickets" method="post" class="row g-2 align-items-end mb-2">
+                <form action="/career/tickets" method="post" class="row g-2 align-items-end mb-2">{{> partials/careerField}}
                     {{#formats}}
                     <div class="col-auto">
                         <label for="{{field}}" class="form-label">{{label}} (£{{cheapest}} to £{{dearest}})</label>
@@ -36,12 +36,12 @@
                     {{/formats}}
                     <div class="col-auto"><button type="submit" class="btn btn-primary" id="setPrice">Set the prices</button></div>
                 </form>
-                <form action="/career/tickets" method="post" class="mb-2">
+                <form action="/career/tickets" method="post" class="mb-2">{{> partials/careerField}}
                     {{#formats}}<input type="hidden" name="{{field}}" value="{{best}}">{{/formats}}
                     <button type="submit" class="btn btn-sm btn-outline-primary" id="useBest">Use the suggested prices ({{#formats}}{{label}} {{bestText}}{{^-last}}, {{/-last}}{{/formats}})</button>
                 </form>
                 {{#chosen}}
-                <form action="/career/tickets/reset" method="post"><button type="submit" class="btn btn-sm btn-outline-secondary">Let the club set them</button></form>
+                <form action="/career/tickets/reset" method="post">{{> partials/careerField}}<button type="submit" class="btn btn-sm btn-outline-secondary">Let the club set them</button></form>
                 {{/chosen}}
             </div>
         </section>

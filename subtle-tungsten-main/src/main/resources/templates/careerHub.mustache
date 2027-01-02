@@ -69,11 +69,11 @@
                 {{#picked}}
                 <p class="mb-2" id="sidePicked">Your side is picked. <a href="/career/squad/pick?fixtureId={{id}}" id="pickSide">Change it</a></p>
                 <div class="d-flex gap-2 flex-wrap">
-                    <form action="/career/play" method="post">
+                    <form action="/career/play" method="post">{{> partials/careerField}}
                         <input type="hidden" name="fixtureId" value="{{id}}">
                         <button type="submit" id="playFixture" class="btn btn-primary" aria-keyshortcuts="N" data-busy="Setting up the match…">Play it</button>
                     </form>
-                    <form action="/career/simulate" method="post">
+                    <form action="/career/simulate" method="post">{{> partials/careerField}}
                         <input type="hidden" name="fixtureId" value="{{id}}">
                         <button type="submit" id="simulateFixture" class="btn btn-outline-primary" data-busy="Simulating…">Have it simulated</button>
                     </form>
@@ -85,14 +85,14 @@
                 {{^superOver}}<p class="mb-3">You are playing <strong>{{awaitingDescription}}</strong>. The world waits for it to finish.</p>{{/superOver}}
                 <div class="d-flex gap-2 flex-wrap">
                     <a class="btn btn-primary" id="openFixtureMatch" aria-keyshortcuts="N" href="/match?matchId={{awaitingMatchId}}">Back to the match</a>
-                    <form action="/career/simulate" method="post">
+                    <form action="/career/simulate" method="post">{{> partials/careerField}}
                         <input type="hidden" name="fixtureId" value="{{awaitingFixtureId}}">
                         <button type="submit" class="btn btn-outline-secondary" data-busy="Simulating…">{{#superOver}}Simulate the super over{{/superOver}}{{^superOver}}Give it up and simulate it{{/superOver}}</button>
                     </form>
                 </div>
                 {{/awaiting}}
                 {{^ownFixture}}{{^awaiting}}
-                <form action="/career/continue" method="post">
+                <form action="/career/continue" method="post">{{> partials/careerField}}
                     <button type="submit" id="continueCareer" class="btn btn-primary btn-lg" aria-keyshortcuts="N" data-busy="Playing on…">Continue</button>
                 </form>
                 <p class="text-body-secondary small mt-2 mb-0">Plays on through the weeks to your next fixture, the end of a transfer window, the end of the season or the next pre-season.</p>
@@ -151,7 +151,7 @@
                     {{#offers}}
                     <li class="d-flex justify-content-between align-items-center mb-2">
                         <span>{{club}} ({{division}})</span>
-                        <form action="/career/job" method="post">
+                        <form action="/career/job" method="post">{{> partials/careerField}}
                             <input type="hidden" name="action" value="accept">
                             <input type="hidden" name="clubId" value="{{clubId}}">
                             <button type="submit" class="btn btn-sm btn-primary" data-busy="Taking the job…">Accept</button>
@@ -168,7 +168,7 @@
                         <span>{{club}} ({{division}})</span>
                         {{#applied}}<span class="text-body-secondary small">Applied</span>{{/applied}}
                         {{^applied}}
-                        <form action="/career/job" method="post">
+                        <form action="/career/job" method="post">{{> partials/careerField}}
                             <input type="hidden" name="action" value="apply">
                             <input type="hidden" name="clubId" value="{{clubId}}">
                             <button type="submit" class="btn btn-sm btn-outline-primary">Apply</button>

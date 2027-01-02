@@ -330,13 +330,15 @@ ball calculator profiles.
   `MatchRepository.update`), then the innings'. Saving takes the match's save lock (in `MatchSaver`), then the innings',
   so never save while holding the match's or an innings' lock. `InningsView` is a snapshot, safe to read after the lock
   is released.
-- **Careers.** `CareerRepository` is the only place that locks a career, one lock per client, and a `CareerService`
+- **Careers.** A client has up to five careers, one of them open, which is all that's in memory and what every
+  `CareerRepository` call but those on the list is about. A form on a career's page must include
+  `partials/careerField`, or it's refused once the client has two (`web.CareerShown`, `docs/several-careers.md`).
+  `CareerRepository` is the only place that locks careers, one lock per client for all of theirs, and a `CareerService`
   call reads the client's matches while holding it. So the lock order is the career's, then the match's (via
   `MatchRepository.update`), and never take a career's lock while holding a match's. Saving happens under the career's
   lock. Don't keep a `Career` beyond a request, as with matches below: after an eviction it's no longer the one being
   saved. A `Career` is immutable, so a change returns a new one. Nothing derived from it (minds included) is saved:
-  rebuild it from the career. Founding a career is capped at `CareerService.MAX_FOUNDING` at once, and replacing one
-  needs the user's confirmation. When Continue stops at the user's fixture, `CareerService` plays the rest of that
+  rebuild it from the career. Founding a career is capped at `CareerService.MAX_FOUNDING` at once. When Continue stops at the user's fixture, `CareerService` plays the rest of that
   week in the same call, under the career's lock (`CareerEngine.decidedAhead`), so nothing runs in the background
   and every page shows all that has been played. `docs/background-weeks.md` has the design.
 - **Matches in memory.** `MatchRepository` loads a client's matches the first time it sees the client, and

@@ -22,6 +22,10 @@ public interface MatchStore {
         @Override
         public void write(StoredMatch match) {
         }
+
+        @Override
+        public void delete(String clientId, long matchId) {
+        }
     };
 
     /**
@@ -110,6 +114,13 @@ public interface MatchStore {
      * @throws MatchStoreException if it can't be written
      */
     void write(StoredMatch match);
+
+    /**
+     * Forgets the match, its inningses and its overs, if it's stored.
+     *
+     * @throws MatchStoreException if it can't be written, in which case all of it is kept
+     */
+    void delete(String clientId, long matchId);
 
     /**
      * Thrown when the store can't be used.

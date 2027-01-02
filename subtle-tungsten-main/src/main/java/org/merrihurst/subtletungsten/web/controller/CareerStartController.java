@@ -5,14 +5,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.career.Beginning;
 import org.merrihurst.career.Beginnings;
-import org.merrihurst.career.Career;
 import org.merrihurst.career.model.Difficulty;
 import org.merrihurst.subtletungsten.service.CareerService;
-import org.merrihurst.career.Clubs;
 import org.merrihurst.career.world.ClubIds;
 import org.merrihurst.career.model.Club;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Ground;
+import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
@@ -28,14 +27,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
  * The page that starts a career: a name, a club (or none, to start as an unknown with a National League club) and a
- * seed. Starting one replaces any career the browser has, but only once the user has confirmed that. The main menu
- * leads to the choice between carrying on with that career and starting another, rather than straight into it.
+ * seed. It joins any careers the browser has, which their own page lists ({@link CareerListController}).
  */
 @Controller
 public class CareerStartController {
@@ -67,36 +64,13 @@ public class CareerStartController {
     /**
      * The form, for a seed whose history decides which division each club starts in.
      *
-     * @param hasCareer whether starting one would replace a career the client already has
-     * @param outdated  whether the client's career was saved by an older version of the app, which can't carry it on
+     * @param hasCareers whether the client has careers already, which this joins
+     * @param full       whether the client has as many as they may, so that one must be deleted first
+     * @param most       how many that is
+     * @param outdated   whether all the client has were saved by an older version of the app, which can't carry them on
      */
-    record StartPage(List<ClubOption> clubs, List<ClubOption> womensSides, long seed, boolean hasCareer,
-                     boolean outdated) {
-    }
-
-    /**
-     * The choice between the client's career and a new one.
-     *
-     * @param club the user's club, or {@code null} if they're without one
-     */
-    record ChoicePage(String manager, String club, String when) {
-    }
-
-    /**
-     * Offers carrying on with the career or starting another, so that the main menu's way into careers doesn't
-     * leave a user who wants a new one only the career's own pages. Without a career there's nothing to choose
-     * between, so it's the start page.
-     */
-    @GetMapping("/career/menu")
-    public ModelAndView choice(HttpServletRequest request, HttpServletResponse response) {
-        Optional<Career> found = careers.career(clientSession.clientId(request, response));
-        if (found.isEmpty()) {
-            return new ModelAndView(CareerPages.START);
-        }
-        Career career = found.get();
-        String club = career.userClub().isPresent()
-                ? new Clubs(clubs, career).club(career.userClub().getAsInt()).name() : null;
-        return PageModel.view("careerMenu", new ChoicePage(career.userName(), club, CareerPages.when(career)));
+    record StartPage(List<ClubOption> clubs, List<ClubOption> womensSides, long seed, boolean hasCareers,
+                     boolean full, int most, boolean outdated) {
     }
 
     @GetMapping("/career/new")
@@ -121,8 +95,10 @@ public class CareerStartController {
                 })
                 .sorted(Comparator.comparing(ClubOption::name))
                 .toList();
-        return PageModel.view("careerNew", new StartPage(options, womensSides, seed,
-                careers.career(clientId).isPresent(), careers.outdated(clientId)));
+        int had = careers.careers(clientId).size();
+        return PageModel.view("careerNew", new StartPage(options, womensSides, seed, had > 0,
+                had >= CareerRepository.MAX_CAREERS, CareerRepository.MAX_CAREERS,
+                had > 0 && careers.outdated(clientId)));
     }
 
     /**
@@ -154,7 +130,6 @@ public class CareerStartController {
     public ModelAndView start(@RequestParam("name") String name,
                               @RequestParam(name = "club", defaultValue = "unknown") String club,
                               @RequestParam(name = "seed", defaultValue = "1") long seed,
-                              @RequestParam(name = "replace", defaultValue = "no") String replace,
                               @RequestParam(name = "difficulty", defaultValue = "NORMAL") Difficulty difficulty,
                               HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
@@ -165,10 +140,10 @@ public class CareerStartController {
         }
         OptionalInt chosen = chosen(club);
         try {
-            careers.start(clientId, manager, chosen, seed, "yes".equals(replace), difficulty);
-        } catch (CareerService.CareerExists e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
-        } catch (CareerService.Busy e) {
+            careers.start(clientId, manager, chosen, seed, difficulty);
+        } catch (CareerRepository.TooManyCareers e) {
+            throw Refusals.conflict(e);
+        } catch (CareerService.Busy | CareerRepository.CurrentUnsaved e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), e);
         }
         return new ModelAndView(CareerNotices.Done.STARTED.redirect("/career"));

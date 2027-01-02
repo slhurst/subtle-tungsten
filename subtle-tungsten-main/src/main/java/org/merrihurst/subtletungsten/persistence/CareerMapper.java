@@ -1,10 +1,12 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.career.Career;
+import org.merrihurst.career.OwnFixture;
 import org.merrihurst.career.finance.LedgerCategory;
 import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.career.sport.Sport;
 import org.merrihurst.career.store.CareerStore.CareerStoreException;
+import org.merrihurst.career.store.CareerStore.StoredCareer;
 import org.merrihurst.career.store.CareerStore.StoredResult;
 import org.merrihurst.career.store.CareerStore.StoredSnapshot;
 import org.merrihurst.subtletungsten.league.cricket.CricketSport;
@@ -21,6 +23,8 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
+import java.util.OptionalInt;
+import java.util.UUID;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -133,6 +137,16 @@ public final class CareerMapper {
         tree.put("sport", career.sport().name());
         return new StoredSnapshot(career.season(), career.week(), career.week() == 0, FORMAT_VERSION,
                 compress(JSON.writeValueAsString(tree)));
+    }
+
+    /**
+     * @return the career as its client's list has it
+     */
+    public static StoredCareer describe(Career career, UUID id, String key, long lastPlayed) {
+        OptionalInt club = career.userClub();
+        return new StoredCareer(id, key, career.userName(), club.isPresent() ? club.getAsInt() : null, lastPlayed,
+                career.season(), career.week(), FORMAT_VERSION, career.own().stream()
+                .filter(own -> !own.isSimulated() && !own.awaitsReserveDay()).map(OwnFixture::matchId).toList());
     }
 
     /**

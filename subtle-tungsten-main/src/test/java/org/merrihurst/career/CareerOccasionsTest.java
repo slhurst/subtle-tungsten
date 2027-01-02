@@ -69,15 +69,30 @@ class CareerOccasionsTest {
         boolean unreadable;
 
         @Override
-        public Optional<StoredSnapshot> latest(String clientId) {
+        public List<StoredCareer> careers(String clientId) {
             if (unreadable) {
                 throw new CareerStoreException("can't read");
             }
+            return List.of();
+        }
+
+        @Override
+        public void opened(String clientId, UUID careerId, long lastPlayed) {
+            // Nothing is kept
+        }
+
+        @Override
+        public Optional<StoredSnapshot> latest(String key) {
             return Optional.empty();
         }
 
         @Override
-        public void save(String clientId, StoredSnapshot snapshot, List<StoredResult> toAdd) {
+        public List<Long> fixtures(String key) {
+            return List.of();
+        }
+
+        @Override
+        public void save(String clientId, StoredCareer career, StoredSnapshot snapshot, List<StoredResult> toAdd) {
             // Nothing is kept
         }
 
@@ -97,7 +112,7 @@ class CareerOccasionsTest {
         }
 
         @Override
-        public void delete(String clientId) {
+        public void delete(String clientId, StoredCareer career) {
             // There's nothing to delete
         }
     }
@@ -108,7 +123,7 @@ class CareerOccasionsTest {
     private final UUID client = UUID.randomUUID();
 
     /** The founded career in its first week, when the user has a fixture to play. */
-    private final Career weekOne = Worlds.ENGINE.advance(Worlds.founded(), UserEvents.NONE).career();
+    private final Career weekOne = Worlds.ENGINE.advance(Worlds.founded().withId(UUID.randomUUID()), UserEvents.NONE).career();
 
     /** The career with the fixture being played in match {@value #MATCH_ID}, and the match. */
     private record Played(Career career, Fixture fixture, Match match) {

@@ -93,7 +93,7 @@
             <div class="card-body p-4">
                 <h2 id="contractTitle" class="h5">Contract</h2>
                 <p class="small text-body-secondary" id="haggling">The form starts at what they ask, or at their counter to your last offer. They may sign for a little less, but make too many low offers in a week and they'll stop haggling.</p>
-                <form action="/career/squad/renew" method="post" class="row g-2 align-items-end mb-3" id="renewForm">
+                <form action="/career/squad/renew" method="post" class="row g-2 align-items-end mb-3" id="renewForm">{{> partials/careerField}}
                     <input type="hidden" name="id" value="{{player.id}}">
                     <div class="col-auto"><label class="form-label" for="wage">Wage a year</label><input class="form-control" type="number" min="0" step="100" id="wage" name="wage" value="{{offerWage}}"></div>
                     <div class="col-auto"><label class="form-label" for="seasons">Seasons</label><input class="form-control" type="number" min="1" max="5" id="seasons" name="seasons" value="{{offerSeasons}}"></div>
@@ -101,7 +101,7 @@
                     <div class="col-auto"><button type="submit" class="btn btn-primary" id="renew">Offer a new contract</button></div>
                 </form>
                 {{^onLoan}}
-                <form action="/career/squad/release" method="post" class="mb-3" data-confirm="Release {{name}} for {{severance}}? They leave the club at once.">
+                <form action="/career/squad/release" method="post" class="mb-3" data-confirm="Release {{name}} for {{severance}}? They leave the club at once.">{{> partials/careerField}}
                     <input type="hidden" name="id" value="{{player.id}}">
                     <p class="small text-body-secondary mb-2" id="severance">Releasing them now costs {{severance}} in severance{{#cannotAfford}}, more than the club has, so they can't be released{{/cannotAfford}}.</p>
                     <button type="submit" class="btn btn-sm btn-outline-danger" id="release"{{#cannotAfford}} disabled{{/cannotAfford}}>Release {{name}} for {{severance}}</button>
@@ -110,7 +110,7 @@
                 {{#onLoan}}
                 <p>On loan at {{loanClub}} until week {{loanUntil}}.</p>
                 {{#recallable}}
-                <form action="/career/squad/recall" method="post">
+                <form action="/career/squad/recall" method="post">{{> partials/careerField}}
                     <input type="hidden" name="id" value="{{player.id}}">
                     <button type="submit" class="btn btn-sm btn-outline-primary" id="recall">Recall</button>
                 </form>
@@ -120,7 +120,7 @@
                 {{! Wanted now and then, so it opens when asked for }}
                 <details class="st-more" id="lendOut">
                 <summary>Lend them out</summary>
-                <form action="/career/squad/lend" method="post" class="row g-2 align-items-end mt-0" id="lendForm">
+                <form action="/career/squad/lend" method="post" class="row g-2 align-items-end mt-0" id="lendForm">{{> partials/careerField}}
                     <input type="hidden" name="id" value="{{player.id}}">
                     <div class="col-auto"><label class="form-label" for="club">To</label><select class="form-select" id="club" name="club">{{#lendTo}}<option value="{{id}}">{{label}}</option>{{/lendTo}}</select></div>
                     <div class="col-auto"><label class="form-label" for="wageShare">Borrower pays (% of wage)</label><input class="form-control" type="number" min="0" max="100" id="wageShare" name="wageShare" value="100"></div>

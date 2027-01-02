@@ -25,9 +25,9 @@
                     {{#perk}}<p class="small text-success mb-1">{{.}}</p>{{/perk}}
                     <p class="small text-body-secondary mb-2">Bonuses: {{bonuses}}. Clauses: {{clauses}}.</p>
                     <div class="d-flex gap-2 flex-wrap">
-                        <form action="/career/sponsors/accept" method="post"><input type="hidden" name="offer" value="{{key}}"><button type="submit" class="btn btn-sm btn-primary">Accept</button></form>
-                        {{#canNegotiate}}<form action="/career/sponsors/negotiate" method="post"><input type="hidden" name="offer" value="{{key}}"><button type="submit" class="btn btn-sm btn-outline-primary">Ask for more</button></form>{{/canNegotiate}}
-                        <form action="/career/sponsors/decline" method="post"><input type="hidden" name="offer" value="{{key}}"><button type="submit" class="btn btn-sm btn-outline-secondary">Turn down every offer for this</button></form>
+                        <form action="/career/sponsors/accept" method="post">{{> partials/careerField}}<input type="hidden" name="offer" value="{{key}}"><button type="submit" class="btn btn-sm btn-primary">Accept</button></form>
+                        {{#canNegotiate}}<form action="/career/sponsors/negotiate" method="post">{{> partials/careerField}}<input type="hidden" name="offer" value="{{key}}"><button type="submit" class="btn btn-sm btn-outline-primary">Ask for more</button></form>{{/canNegotiate}}
+                        <form action="/career/sponsors/decline" method="post">{{> partials/careerField}}<input type="hidden" name="offer" value="{{key}}"><button type="submit" class="btn btn-sm btn-outline-secondary">Turn down every offer for this</button></form>
                     </div>
                 </div>
                 {{/offers}}

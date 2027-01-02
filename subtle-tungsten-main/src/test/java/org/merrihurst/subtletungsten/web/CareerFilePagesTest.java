@@ -83,16 +83,12 @@ class CareerFilePagesTest {
             return http.send(request("/career/download").build(), HttpResponse.BodyHandlers.ofByteArray());
         }
 
-        HttpResponse<String> upload(byte[] file, boolean replace) throws IOException, InterruptedException {
+        HttpResponse<String> upload(byte[] file) throws IOException, InterruptedException {
             String boundary = "boundary" + UUID.randomUUID();
             ByteArrayOutputStream body = new ByteArrayOutputStream();
             body.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"c.stcareer\""
                     + "\r\nContent-Type: application/octet-stream\r\n\r\n").getBytes(StandardCharsets.UTF_8));
             body.write(file);
-            if (replace) {
-                body.write(("\r\n--" + boundary + "\r\nContent-Disposition: form-data; name=\"replace\"\r\n\r\nyes")
-                        .getBytes(StandardCharsets.UTF_8));
-            }
             body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
             return http.send(request("/career/upload")
                     .header("Content-Type", "multipart/form-data; boundary=" + boundary)
@@ -148,7 +144,7 @@ class CareerFilePagesTest {
         first.post("/playOut", "matchId=" + playing.matchId());
         Match played = matches.getMatch(first.id(), playing.matchId());
 
-        assertTrue(first.get("/career/menu").contains("href=\"/career/download\""));
+        assertTrue(first.get("/career/menu").contains("href=\"/career/download?career=" + career(first).id() + "\""));
         HttpResponse<byte[]> download = first.download();
         assertEquals(200, download.statusCode());
         assertTrue(download.headers().firstValue("Content-Disposition").orElseThrow().contains(".stcareer"));
@@ -164,15 +160,13 @@ class CareerFilePagesTest {
         Match kept = matches.getMatch(second.id(), inPlay(second).matchId());
         assertEquals(playing.matchId(), kept.id());
 
-        HttpResponse<String> unconfirmed = second.upload(file, false);
-        assertEquals(409, unconfirmed.statusCode(), unconfirmed.body());
         byte[] changed = file.clone();
         changed[changed.length - 1] ^= 1;
-        assertEquals(400, second.upload(changed, true).statusCode());
-        assertEquals(400, second.upload("not a career".getBytes(StandardCharsets.UTF_8), true).statusCode());
+        assertEquals(400, second.upload(changed).statusCode());
+        assertEquals(400, second.upload("not a career".getBytes(StandardCharsets.UTF_8)).statusCode());
         assertEquals(had.id(), career(second).id(), "a refused upload changes nothing");
 
-        HttpResponse<String> uploaded = second.upload(file, true);
+        HttpResponse<String> uploaded = second.upload(file);
         assertEquals(200, uploaded.statusCode(), uploaded.body());
         assertTrue(uploaded.body().contains("Your career has been uploaded."), uploaded.body());
 
@@ -190,6 +184,8 @@ class CareerFilePagesTest {
         assertEquals(played.playerTeam(), match.playerTeam());
         assertEquals(played.getLatestInnings().getOvers().size(), match.getLatestInnings().getOvers().size());
         assertEquals(kept, matches.getMatch(second.id(), kept.id()));
+        assertEquals(List.of(taken.id(), had.id()), careers.careers(second.id()).stream()
+                .map(CareerStore.StoredCareer::id).toList(), "the upload joins the career that was there");
         assertEquals(first.get("/career").contains("Back to the match"),
                 second.get("/career").contains("Back to the match"));
         assertEquals(original, career(first), "the browser it came from is left alone");
@@ -210,7 +206,7 @@ class CareerFilePagesTest {
         Browser browser = new Browser();
         browser.get("/");
 
-        HttpResponse<String> refused = browser.upload(file, false);
+        HttpResponse<String> refused = browser.upload(file);
 
         assertEquals(400, refused.statusCode(), refused.body());
         assertTrue(refused.body().contains("saved by an older version of the game"), refused.body());
@@ -226,7 +222,7 @@ class CareerFilePagesTest {
         Browser browser = new Browser();
         browser.get("/");
 
-        HttpResponse<String> refused = browser.upload(file, false);
+        HttpResponse<String> refused = browser.upload(file);
 
         assertEquals(400, refused.statusCode(), refused.body());
         assertTrue(refused.body().contains("saved by an older version of the game"), refused.body());
@@ -236,7 +232,10 @@ class CareerFilePagesTest {
     @Test
     void aStoredCareerFromAnOlderVersionIsRefusedAndANewOneOffered() throws Exception {
         UUID client = UUID.randomUUID();
-        store.save(client.toString(), olderSnapshot(), List.of());
+        CareerStore.StoredSnapshot older = olderSnapshot();
+        UUID id = UUID.randomUUID();
+        store.save(client.toString(), new CareerStore.StoredCareer(id, id.toString(), "Sam", 18, 1, older.season(),
+                older.week(), older.formatVersion(), List.of()), older, List.of());
         Browser browser = new Browser();
         browser.as(client);
 
@@ -253,7 +252,7 @@ class CareerFilePagesTest {
     void anUploadOverTheLimitIsRefusedAsTooBig() throws Exception {
         Browser browser = new Browser();
         browser.get("/");
-        HttpResponse<String> refused = browser.upload(new byte[CareerFile.MAX_BYTES + 2 * 1024 * 1024], false);
+        HttpResponse<String> refused = browser.upload(new byte[CareerFile.MAX_BYTES + 2 * 1024 * 1024]);
         assertEquals(413, refused.statusCode(), refused.body());
         assertTrue(refused.body().contains("too big to be a career"), refused.body());
     }
@@ -272,7 +271,7 @@ class CareerFilePagesTest {
 
         Browser second = new Browser();
         second.get("/");
-        assertEquals(200, second.upload(first.download().body(), false).statusCode());
+        assertEquals(200, second.upload(first.download().body()).statusCode());
         assertTrue(first.get("/career/scorecard?fixtureId=" + id).contains("id=\"scorecardSummary\""), "before");
         String card = second.get("/career/scorecard?fixtureId=" + id);
         assertTrue(card.contains("id=\"scorecardSummary\""), card);

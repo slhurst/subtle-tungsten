@@ -219,8 +219,8 @@ straight on to the next stop with its result on the hub.
 A fixture you play has the form your players carry, the home ground's pitch, and the weather and coin that its
 simulation would have had.
 There are pages for the tables, the fixtures and results, and the Challenge Cup. A manager without a club can apply
-for jobs and accept offers. Starting a career when you have one asks you to confirm that it replaces it, and the
-server founds only a couple at once. Bids and picks belong to the club they were made at, so they go when you move on, and
+for jobs and accept offers. You can keep up to five careers, listed from the main menu's "Your careers", where you carry
+on with any of them or delete one ([how it works](docs/several-careers.md)). The server founds only a couple at once. Bids and picks belong to the club they were made at, so they go when you move on, and
 clubs make no bids for your players in a window's last week, when you couldn't answer. A season on your CV belongs to
 the stint you held it in, even if you returned to the club the same year.
 
@@ -264,10 +264,10 @@ role they're short of, so the players whose contracts have just run out are your
 
 Careers are saved in `~/.subtle-tungsten/careers.db` (`subtletungsten.careers-db`), the last four weeks and the start
 of each of the last ten seasons, so a restart picks up where you were. A career saved, or downloaded, by an older version
-of the app can't be carried on: the app says so on the page that starts a career, and starting or uploading another
-replaces it.
+of the app can't be carried on: the app says so on the page that starts a career, and it's listed with
+your others until you delete it.
 
-A browser's career can be downloaded from the career menu, and uploaded on the page that starts a career, so that
+A browser's open career can be downloaded from the list of careers, and uploaded on the page that starts a career, so that
 clearing cookies needn't lose it. The file is signed with `career-files.key`, kept beside the careers database, and only
 uploads to a server with that key ([how it works](docs/career-download.md)).
 

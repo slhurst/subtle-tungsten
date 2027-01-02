@@ -84,7 +84,7 @@ and what's true of the pages in any of them: how they're built, navigated and la
 - The squad sorts by its headings, shows each player's style as a scorecard abbreviates it (the sport's `StatBook.style`:
   cricket's batting hand and bowling, "RHB RFM", spelt out on hover and in the key), and its badges and
   abbreviations are explained.
-- The main menu has one card for a career under way.
+- The main menu has one card for the career that's open, which also leads to the list of them.
 - The match page's scripts are deferred, so the scoreboard the server drew is shown before they run.
 - The match page's action card holds all of an over's decisions: batting, how each batter plays is under Bowl next
   over. Send in and Review sit lower than that button, so that a repeated click on it can't press them.

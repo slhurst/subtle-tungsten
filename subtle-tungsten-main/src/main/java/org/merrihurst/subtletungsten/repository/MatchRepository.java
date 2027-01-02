@@ -184,13 +184,31 @@ public class MatchRepository {
      * Takes in a match from elsewhere, e.g. a career file, under an id of the client's that nothing else has, so that
      * it never takes the place of one of theirs. Saving it is up to the caller.
      *
+     * @param token identifies what the match is to the client, as a form's does, or {@code null} if nothing need
      * @return the match as the client now has it
      */
-    public Match adopt(UUID clientId, Match match) {
+    public Match adopt(UUID clientId, Match match, UUID token) {
         ClientMatches clientMatches = forClient(clientId);
         Match adopted = match.withId(clientMatches.idCreator.incrementAndGet());
+        if (token != null) {
+            clientMatches.formsById.put(adopted.id(), token);
+            clientMatches.idsByForm.put(token, adopted.id());
+        }
         clientMatches.matchesById.put(adopted.id(), adopted);
         return adopted;
+    }
+
+    /**
+     * Forgets a match, if the client has it. Deleting it from the store is up to the caller.
+     */
+    public void remove(UUID clientId, long matchId) {
+        ClientMatches clientMatches = forClient(clientId);
+        clientMatches.matchesById.remove(matchId);
+        clientMatches.coinsById.remove(matchId);
+        UUID token = clientMatches.formsById.remove(matchId);
+        if (token != null) {
+            clientMatches.idsByForm.remove(token, matchId);
+        }
     }
 
     /**

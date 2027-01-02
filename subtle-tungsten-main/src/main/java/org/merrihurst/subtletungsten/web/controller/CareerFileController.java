@@ -3,7 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.service.CareerFiles;
-import org.merrihurst.subtletungsten.service.CareerService;
+import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.merrihurst.subtletungsten.persistence.CareerFile;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.CacheControl;
@@ -26,8 +26,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 
 /**
- * Downloads the browser's career as a file, and takes an uploaded one as the browser's career, so that a career can
- * outlive the cookie it's kept by. A browser with a career must confirm that an upload replaces it.
+ * Downloads the career the browser has open as a file, and takes an uploaded one as another of its careers, so that a career can
+ * outlive the cookie it's kept by. An upload joins any careers the browser has.
  */
 @Controller
 public class CareerFileController {
@@ -65,19 +65,18 @@ public class CareerFileController {
      */
     @PostMapping("/career/upload")
     public String upload(@RequestParam("file") MultipartFile file,
-                         @RequestParam(name = "replace", defaultValue = "no") String replace,
                          HttpServletRequest request, HttpServletResponse response) {
         var clientId = clientSession.clientId(request, response);
         if (file.getSize() > CareerFile.MAX_BYTES) {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, TOO_BIG);
         }
         try {
-            files.upload(clientId, () -> bytes(file), "yes".equals(replace));
+            files.upload(clientId, () -> bytes(file));
         } catch (CareerFile.Unreadable e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
-        } catch (CareerService.CareerExists e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
-        } catch (CareerFiles.Busy e) {
+        } catch (CareerRepository.TooManyCareers e) {
+            throw Refusals.conflict(e);
+        } catch (CareerFiles.Busy | CareerRepository.CurrentUnsaved e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), e);
         }
         return CareerNotices.Done.UPLOADED.redirect("/career");
