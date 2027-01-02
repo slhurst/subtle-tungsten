@@ -29,13 +29,20 @@ A look is only CSS, so what it needs from a page is a hook every other look draw
 - `.st-tab-line` (under the shown page's tab) and `.st-pill` (behind the shown group) are elements of their own, so
   that they can slide from one tab to the next as the page changes.
 - `.st-result` is the end page's result, with `data-st-won` when the user's side won.
+- On the hub, `.st-hub-head` is the heading with the club's name, and `.st-sub` the words beside a figure in "At a
+  glance", so that a look can set the figure large.
+- A mark only one look shows is hidden by that look's stylesheet everywhere else: Pavilion's crest on the hub
+  (`.pv-only`), and the mown stripes its ground is filled with (`#pvMown`, a pattern in `partials/ground.mustache`
+  that nothing else refers to).
 
 ## Motion
 
 `static/motion.css` and `static/motion.js` are shared by every look but Classic: the root element has
 `data-st-motion` where things may move. The looks tune the motion through custom properties (`--st-ease-out`,
 `--st-ease-spring`, `--st-dur-1` to `--st-dur-3`, `--st-confetti` and the rest at the top of `motion.css`), but what
-moves and when is the same in all of them.
+moves and when is the same in all of them. `motion.css` is loaded before the looks, so a look's value wins without
+having to out-specify it. The scoreboard's glow at a flourish is named the same way (`--st-glow-four` and the rest,
+keyframes of `atmosphere.css` unless a look names its own, or `none`: Almanack is print, and doesn't glow).
 
 - **Between pages:** a cross-document view transition (`@view-transition`, written by the head's script so that it
   can depend on the look). The header and the row of tabs stay still, the tab's line and the group's pill slide, and
