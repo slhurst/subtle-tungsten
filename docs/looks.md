@@ -53,9 +53,9 @@ keyframes of `atmosphere.css` unless a look names its own, or `none`: Almanack i
   ball pops into its row, commentary slides in, a four sends a sheen across the scoreboard and a wicket a flash, a six
   and a milestone throw confetti, fielders walk to a new field, and the button play was waiting on rings when it's
   ready.
-- **Elsewhere:** confetti cannons for a win of the user's and for a celebration on the hub (once), a chart's line
-  drawn from its start, the toss's coin, dialogs and folded parts opening, and a change of theme or look opening out
-  from its button.
+- **Elsewhere:** confetti cannons for a win of the user's and for a celebration on the hub (once, which a look
+  with nothing moving leaves for one that does), a chart's line drawn from its start, the toss's coin, dialogs and
+  folded parts opening, and a change of theme or look opening out from its button.
 
 Two rules keep it safe:
 

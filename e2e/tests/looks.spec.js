@@ -45,3 +45,53 @@ test("the development page of 3D moments keeps to the classic look, whatever is 
     // Its pictures are compared with saved ones, which a look would change
     await expect(page.locator("html")).toHaveAttribute("data-st-look", "classic");
 });
+
+// Chooses a look from the header's list, which a look that moves puts on a moment after the click (motion.js opens
+// it out from the button), so the page isn't left before it's worn
+async function choose(page, look) {
+    await page.locator(".st-look-toggle").click();
+    await page.locator(`.st-look-choice[data-look=${look}]`).click();
+    await expect(page.locator("html")).toHaveAttribute("data-st-look", look);
+}
+
+test("a celebration on the hub is greeted with confetti once, and only in a look that moves", async ({ page }) => {
+    // The hub has something to celebrate only after a season that won it, so another page is given one here
+    await page.route("**/teams", async (route) => {
+        const response = await route.fetch();
+        const body = (await response.text()).replace("</body>", '<p class="season-moment" data-key="e2e"></p></body>');
+        await route.fulfill({ response, body });
+    });
+    await page.addInitScript(function () {
+        window.thrown = 0;
+        new MutationObserver(function (changes) {
+            changes.forEach(function (change) {
+                change.addedNodes.forEach(function (node) {
+                    if (node.nodeType === 1 && node.matches(".st-confetti")) {
+                        window.thrown++;
+                    }
+                });
+            });
+        }).observe(document, { childList: true, subtree: true });
+    });
+    // The confetti is thrown a little after the page opens, so the clock is the test's to move on past that
+    await page.clock.install();
+    const thrown = async function () {
+        await page.clock.runFor(2000);
+        return page.evaluate(() => window.thrown);
+    };
+
+    await test.step("the classic look doesn't greet it, and leaves it to be greeted", async () => {
+        await page.goto("/");
+        await choose(page, "classic");
+        await page.goto("/teams");
+        expect(await thrown()).toBe(0);
+    });
+
+    await test.step("a look that moves greets it from both corners, the first time", async () => {
+        await choose(page, "pavilion");
+        await page.reload();
+        expect(await thrown()).toBe(2);
+        await page.reload();
+        expect(await thrown()).toBe(0);
+    });
+});

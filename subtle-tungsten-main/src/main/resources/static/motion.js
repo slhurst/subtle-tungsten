@@ -370,9 +370,14 @@
         }).observe(button, { attributes: true, attributeFilter: ["disabled"] });
     }
 
-    // What the club is celebrating on the hub (seasonMoments.js) is greeted once, however often the hub is opened
+    // What the club is celebrating on the hub (seasonMoments.js) is greeted once, however often the hub is opened.
+    // It's remembered as greeted only when it has been, so one seen where nothing moves is still greeted in a look
+    // that does
 
     function cheer(celebrations) {
+        if (!moving()) {
+            return;
+        }
         var keys = Array.prototype.map.call(celebrations, function (item) {
             return item.getAttribute("data-key");
         });
@@ -387,14 +392,18 @@
         })) {
             return;
         }
-        try {
-            // Only the latest few, so the list never grows long
-            localStorage.setItem("st-cheered", JSON.stringify(cheered.concat(keys).slice(-20)));
-        } catch (e) {
-            // Greeted again next time
-        }
         setTimeout(function () {
+            // The look may have been changed for the classic one while the page came up
+            if (!moving()) {
+                return;
+            }
             cannons(110);
+            try {
+                // Only the latest few, so the list never grows long
+                localStorage.setItem("st-cheered", JSON.stringify(cheered.concat(keys).slice(-20)));
+            } catch (e) {
+                // Greeted again next time
+            }
         }, 600);
     }
 
