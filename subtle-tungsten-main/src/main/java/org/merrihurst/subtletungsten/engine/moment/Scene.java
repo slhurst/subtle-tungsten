@@ -57,9 +57,10 @@ sealed interface Scene {
     /**
      * The ball itself and whatever the batter did with it: left, missed, or played for less than a boundary.
      *
-     * @param runs how many the batters ran
+     * @param runs    how many the batters ran
+     * @param fielder who fields it, or {@code null} for a ball the bat sent nowhere
      */
-    record Played(int runs) implements Scene {
+    record Played(int runs, String fielder) implements Scene {
     }
 
     /**
@@ -173,7 +174,13 @@ sealed interface Scene {
         if (runs == 4) {
             return shot.reach() >= 100 ? Optional.of(new Boundary(false)) : Optional.empty();
         }
-        return Optional.of(new Played(shot.nowhere() ? 0 : Math.min(result.runsRun(), MOST_RUNS)));
+        if (shot.nowhere()) {
+            return Optional.of(new Played(0, null));
+        }
+        // The fielder the shot went to fields it, or whoever is nearest to where it was going
+        String fielder = shot.fielder() != null && cast.has(shot.fielder().name()) ? shot.fielder().name()
+                : cast.fieldersNearest(outfield.spot(shot.angle(), shot.reach())).getFirst();
+        return Optional.of(new Played(Math.min(result.runsRun(), MOST_RUNS), fielder));
     }
 
     /**

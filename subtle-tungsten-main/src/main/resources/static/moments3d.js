@@ -301,6 +301,8 @@ export function createStage(container) {
     const ballShadow = shadow(.09);
     scene.add(ballShadow);
     const TRAIL = 22;
+    // How long a ball that is thrown takes to get from the hand to where the script has it
+    const LEAVES_HAND_MS = 150;
     const trail = new THREE.Line(new THREE.BufferGeometry().setAttribute("position",
             new THREE.BufferAttribute(new Float32Array(TRAIL * 3), 3)),
             new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55 }));
@@ -600,9 +602,19 @@ export function createStage(container) {
         let where = tracking ? tracked : trackBall;
         const taken = playing.taken;
         const catcher = taken ? figures[taken.actor] || fielders[playing.fielders.indexOf(taken.actor)] : null;
-        if (where && catcher && t > taken.t) {
+        let inHand = !!(where && catcher && t > taken.t);
+        if (inHand) {
             // Once it's caught the ball is in the catcher's hand, wherever that goes
             where = between(where, ballInHand(catcher), smooth(taken.t, taken.t + 120, t));
+        }
+        const held = playing.held;
+        const holder = held && !tracking ? figures[held.actor] || fielders[playing.fielders.indexOf(held.actor)] : null;
+        if (where && holder && t > held.from && t < held.to + LEAVES_HAND_MS) {
+            // And one that is picked up is in the fielder's hand until they throw it, if they do, which it leaves for
+            // where the script has it thrown from
+            const left = held.to < Infinity ? smooth(held.to, held.to + LEAVES_HAND_MS, t) : 0;
+            where = between(where, ballInHand(holder), smooth(held.from, held.from + 120, t) * (1 - left));
+            inHand = true;
         }
         // What the cameras follow, which isn't the ball until it's let go
         const followed = where || (playing.ball ? playing.ball.keys[0] : { x: 0, y: 1, z: 0 });
@@ -623,7 +635,7 @@ export function createStage(container) {
             const positions = trail.geometry.attributes.position;
             let last = where;
             for (let i = 0; i < TRAIL; i++) {
-                const earlier = i && !(catcher && t > taken.t) ? ballAt(playing, t - i * 12) || last : last;
+                const earlier = i && !inHand ? ballAt(playing, t - i * 12) || last : last;
                 positions.setXYZ(i, earlier.x, Math.max(earlier.y, BALL_RADIUS * ballSize), earlier.z);
                 last = earlier;
             }

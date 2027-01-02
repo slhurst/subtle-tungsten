@@ -81,7 +81,8 @@ export const CAMERAS = {
         if (!view.caught) {
             return CAMERAS.FOLLOW_BALL(view, ball);
         }
-        return { from: view.caught.from, at: [view.caught.x, 1.35, view.caught.z], fov: 30 };
+        const at = [view.caught.x, 1.35, view.caught.z];
+        return { from: lerp3(view.caught.from, at, lerp(-STARTS_BACK, CATCH_ENDS_IN, view.through)), at: at, fov: 30 };
     },
     // Close on the umpire giving a decision or a signal, from in front, with the raised finger in the picture
     UMPIRE: function (view, ball) {
@@ -101,6 +102,10 @@ export const CAMERAS = {
         const fov = Math.max(clamp(1200 / far, 12, 40), 2 * Math.atan(.6 * ball.y / far) * 180 / Math.PI);
         return { from: from, at: [ball.x, ball.y * .55, ball.z], fov: fov };
     },
+    // The camera that follows the play: from a gantry behind the striker, away from where the ball ends up, so that
+    // the ball goes away from it towards the rope and the crowd. It starts on the whole pitch, goes out with the ball,
+    // a little ahead of it, closing in on whoever is there to field it, and comes back to the pitch with a throw, so
+    // that the batters it is racing are in the picture as it gets there
     WIDE: function (view, ball) {
         if (view.season) {
             // From over the middle of the ground, taking in the side and the stand they are in front of
@@ -112,11 +117,20 @@ export const CAMERAS = {
                 at: [to.x + season.out[0] * 8, 6, to.z + season.out[1] * 8], fov: 33
             };
         }
-        return {
-            from: [view.striker.x - view.away[0] * 38 - view.away[1] * 16, 26,
-                view.striker.z - view.away[1] * 38 + view.away[0] * 16],
-            at: [ball.x * .75, 0, ball.z * .75], fov: 34
-        };
+        const lead = view.lead || ball;
+        // A ball that has been fielded and is only held is of no more interest, and the batters still running are
+        const out = smooth(PLAY_NEAR_M, PLAY_FAR_M, fromThePitch(lead)) * (view.settles ? 1 : 1 - view.rest);
+        const from = [view.striker.x - view.away[0] * GANTRY_BACK_M - view.away[1] * GANTRY_ASIDE_M, GANTRY_HEIGHT_M,
+            view.striker.z - view.away[1] * GANTRY_BACK_M + view.away[0] * GANTRY_ASIDE_M];
+        // A ball in the air is looked at from under it, so that whoever is waiting for it stays in the picture
+        const at = lerp3([0, 1, 0], [lead.x, 1 + lead.y * .45, lead.z], out);
+        const far = Math.hypot(at[0] - from[0], at[1] - from[1], at[2] - from[2]);
+        // Both ends of the pitch while the ball is near it, then only the ball and those about it, and never so close
+        // that the ball is out of the top of the picture or the grass under it out of the bottom
+        const pitch = lensFor(from, at, PITCH_ENDS);
+        const across = lerp(PLAY_ACROSS_M, REST_ACROSS_M, view.settles ? view.rest : 0);
+        const play = Math.max(across / 1.6, (ball.y - at[1]) / IN_THE_AIR + .8, at[1] / IN_THE_AIR) / far;
+        return { from: from, at: at, fov: 2 * Math.atan(lerp(pitch, play, out)) * 180 / Math.PI };
     },
     // The ball-tracking picture: from high behind the bowler's stumps as the ball sets off, coming down to just
     // above the height of the stumps (0.71m), and nearly in line with them, as it gets to the striker. From that
@@ -131,6 +145,95 @@ export const CAMERAS = {
         };
     }
 };
+
+// Where the camera that follows the play is: how far behind the striker, how far to one side and how high, in metres
+const GANTRY_BACK_M = 34;
+const GANTRY_ASIDE_M = 12;
+const GANTRY_HEIGHT_M = 8;
+// How far that camera takes in to each side of the ball once it is well away from the pitch, in metres, and how far
+// from the pitch that is: nearer than the first it takes in the whole pitch, and between the two some of each
+const PLAY_ACROSS_M = 8;
+// And once a ball that settles things where it stops has come to rest, in a catcher's hands or at the rope, which it
+// closes in on
+const REST_ACROSS_M = 5;
+const PLAY_NEAR_M = 4;
+const PLAY_FAR_M = 26;
+// How far up or down the picture from its middle a ball in the air, or the grass under it, may be, as a part of the way
+const IN_THE_AIR = .8;
+// The ends of the pitch with a batter's ground beyond each, at the grass and at the height of a head, which is what a
+// picture of the pitch has to take in, and the margin it leaves round them as a part of the picture
+const PITCH_ENDS = [-1, 1].flatMap(function (end) {
+    return [[0, 0, end * (STUMPS_Z + 1.5)], [0, 1.9, end * (STUMPS_Z + 1.5)]];
+});
+const PITCH_MARGIN = 1.18;
+
+// The lens that takes in some places from a camera looking at another: the tangent of half the angle it sees from top
+// to bottom. The stage keeps at least the width a 16:10 picture has, so what it must see from side to side counts for
+// that much less
+function lensFor(from, at, places) {
+    const ahead = unit3([at[0] - from[0], at[1] - from[1], at[2] - from[2]], [0, 0, 1]);
+    const right = unit3([-ahead[2], 0, ahead[0]], [1, 0, 0]);
+    const up = [right[1] * ahead[2] - right[2] * ahead[1], right[2] * ahead[0] - right[0] * ahead[2],
+        right[0] * ahead[1] - right[1] * ahead[0]];
+    return places.reduce(function (most, place) {
+        const to = [place[0] - from[0], place[1] - from[1], place[2] - from[2]];
+        const depth = Math.max(1, to[0] * ahead[0] + to[1] * ahead[1] + to[2] * ahead[2]);
+        const across = Math.abs(to[0] * right[0] + to[1] * right[1] + to[2] * right[2]) / depth / 1.6;
+        const above = Math.abs(to[0] * up[0] + to[1] * up[1] + to[2] * up[2]) / depth;
+        return Math.max(most, across * PITCH_MARGIN, above * PITCH_MARGIN);
+    }, 0);
+}
+
+// How far a place is from the pitch, in metres along the ground: nothing for one between the wickets
+function fromThePitch(place) {
+    return Math.hypot(place.x, Math.max(0, Math.abs(place.z) - STUMPS_Z));
+}
+
+// How long the camera that follows the play looks ahead of the ball, and how long behind it, in milliseconds, and in
+// how many steps
+const LEADS_MS = 560;
+const TRAILS_MS = 160;
+const LEAD_STEPS = 9;
+
+// Where a camera that follows a ball looks at a time: where the ball is on average over a little while, most of it
+// still to come. So it leads the ball, as somebody following it with a camera does, it turns a corner with a bounce,
+// a catch or a throw rather than at it, and it starts and stops gently, since a ball is at its first place before its
+// track starts and at its last once that ends
+export function leading(ball, t) {
+    const sum = { x: 0, y: 0, z: 0 };
+    for (let i = 0; i < LEAD_STEPS; i++) {
+        const at = along(ball, t - TRAILS_MS + (LEADS_MS + TRAILS_MS) * i / (LEAD_STEPS - 1));
+        sum.x += at.x / LEAD_STEPS;
+        sum.y += at.y / LEAD_STEPS;
+        sum.z += at.z / LEAD_STEPS;
+    }
+    return sum;
+}
+
+// How long a ball has to have been still for its camera to take it to be at rest, in milliseconds, how much of that
+// while it has to have been still for the camera to begin to, and how slowly it may be moving along the ground and
+// still be still, in metres a second
+const RESTS_MS = 1300;
+const RESTS_FROM = .3;
+const STILL_M_S = .5;
+
+// How nearly a ball has come to rest at a time, from not at all to wholly: by how much of the while before it the ball
+// was still. So a ball that stops is at rest a little later and by degrees, as whoever is following it comes to see
+// that it has, and one that is picked up and thrown at once never is
+export function resting(ball, t) {
+    const keys = ball.keys;
+    const from = t - RESTS_MS;
+    // Once its track has ended it is wherever it was left
+    let still = Math.max(0, t - Math.max(from, keys[keys.length - 1].t));
+    for (let i = 1; i < keys.length; i++) {
+        const a = keys[i - 1];
+        const b = keys[i];
+        if (b.t > from && a.t < t && Math.hypot(b.x - a.x, b.z - a.z) * 1000 < STILL_M_S * (b.t - a.t)) {
+            still += Math.min(t, b.t) - Math.max(from, a.t);
+        }
+    }
+    return smooth(RESTS_FROM, 1, still / RESTS_MS);
+}
 
 // How long after the bat the players in the middle still have to be in the picture from behind the arm. By later they
 // may be running off to celebrate
@@ -199,6 +302,10 @@ function takingIn(from, places) {
 // How much further off than its place a camera that moves in starts, and how much nearer it ends, as parts of the way
 const STARTS_BACK = .07;
 const ENDS_IN = .09;
+
+// A catch's camera comes in further than the others do, so that the catcher is most of the picture by the time the ball
+// gets there
+const CATCH_ENDS_IN = .24;
 
 // A camera's place as it moves slowly in on what it's looking at, by how far through the shot it is
 function closingIn(view, from, at) {
@@ -364,7 +471,9 @@ export function viewOf(playing, shot, t) {
         };
     }
     return {
-        season: season, through: through, behindArm: function () {
+        season: season, through: through, lead: playing.ball ? leading(playing.ball, t) : null,
+        rest: playing.ball ? resting(playing.ball, t) : 0, settles: !!(playing.cues.CATCH || playing.cues.ROPE),
+        behindArm: function () {
             return framedBehindTheArm(playing, t);
         },
         rope: playing.ground.boundaryM, off: playing.cast.strikerLeftHanded ? -1 : 1, striker: striker,

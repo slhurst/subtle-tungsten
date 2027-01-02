@@ -1,26 +1,34 @@
 // Who does what on the 3D stage (moments3d.js), and when: each figure posed from its track and the script's cues.
 
-import { STUMPS_Z, CREASE_Z, clamp, smooth, lerp, lerp3, add3, turn } from "./sums.js";
-import { along, moving, ballAt } from "./script.js";
-import { BODY, onBody, strike, seenBy, fromFigure } from "./figures.js";
-import { STAND, pose, mix, swung, keyed, running, walking, READY, CLOSE, CROUCHED, OFFICIATING, APPEALING, T_SIGN,
-    T_SIGN_WITH_BAT, FINGER_UP, ARMS_CROSSED, reviewing, DESPAIRING, HOLDING_UP, THROWN, STRETCHING, cheering,
-    catching, STANCE, BACKLIFT, CARRYING, SALUTING, ACKNOWLEDGING, switched, switchedAcross,
-    turningRound, stroke, struck, hurting } from "./poses.js";
+import { STUMPS_Z, CREASE_Z, clamp, smooth, settle, bump, lerp, lerp3, add3, unit3, turn } from "./sums.js";
+import { along, eased, moving, moveOf, ballAt } from "./script.js";
+import { BODY, onBody, strike, seenBy, fromFigure, holdHelmet } from "./figures.js";
+import { STAND, pose, mix, mixParts, flow, stepping, swung, keyed, running, walking, sidestepping, READY, CLOSE,
+    CROUCHED,
+    OFFICIATING, APPEALING, T_SIGN, T_SIGN_WITH_BAT, FINGER_UP, ARMS_CROSSED, reviewing, DESPAIRING, HOLDING_UP,
+    THROWN, stooping, BALL_IN_HAND, DRAWN_BACK, STRETCHING, cheering, catching, caughtFrom, STANCE, BACKLIFT, AT_EASE,
+    CARRYING, SALUTING, ACKNOWLEDGING, switched, switchedAcross, turningRound, stroke, struck, hurting }
+    from "./poses.js";
 
 // ---- Who does what, and when ----
 
-// Stands a figure where its track has it, facing the way it is going, or the given way when it's standing. It
-// gives back how the figure is moving
-export function place(figure, track, t, rest, turnsAt) {
-    const where = along(track, t);
+// Stands a figure where its track has it, eased into and out of each change of pace, facing the way it is going, or
+// the given way when it's standing. One who turns less than all the way to where they are going (turns) goes there
+// sideways or backwards by as much. It gives back how the figure is moving
+export function place(figure, track, t, rest, turnsAt, turns) {
+    const where = eased(track, t);
     const motion = moving(track, t);
-    const going = smooth(turnsAt, turnsAt + 1.6, motion.speed);
+    const going = smooth(turnsAt, turnsAt + 1.6, motion.speed) * (turns === undefined ? 1 : turns);
     figure.heading = going > 0 ? rest + turn(rest, Math.atan2(motion.x, motion.z)) * going : rest;
     figure.root.position.set(where.x, where.y, where.z);
     figure.root.rotation.y = figure.heading;
     figure.root.scale.set(figure.mirror * figure.size, figure.size, figure.size);
-    return { where: where, speed: motion.speed, gone: where.gone };
+    // The way it is going as the figure sees it, to its left and in front of it
+    const cos = Math.cos(figure.heading);
+    const sin = Math.sin(figure.heading);
+    const speed = motion.speed || 1;
+    return { where: where, speed: motion.speed, gone: where.gone,
+        way: [(motion.x * cos - motion.z * sin) * figure.mirror / speed, (motion.x * sin + motion.z * cos) / speed] };
 }
 
 // Where a figure is in movements that everyone makes in their own time, as an angle, from the script's seed
@@ -50,12 +58,31 @@ export function finish(figure, made) {
     strike(figure, made);
 }
 
-// How far into celebrating a figure is, which those further from the middle start a little later, or less than
-// nothing before it starts
+// How long the fielders nearest a wicket take to know that it has fallen, when nobody has to ask
+const REACTS_MS = 100;
+
+// When the fielding side begins to celebrate a wicket, and where it fell. One that needs no answer from an umpire, a
+// catch or a wicket broken that nobody appeals for, is known as it falls, which is before the script has anybody run
+// in. Any other is celebrated when the script says, which is once the umpire has answered
+function rejoiced(playing) {
+    const cues = playing.cues;
+    const fell = cues.CATCH || cues.STUMPS;
+    if (fell && playing.ball && !cues.APPEAL && !cues.REVIEW && !cues.VERDICT && fell.t < cues.CELEBRATE.t) {
+        return { t: fell.t + REACTS_MS, at: along(playing.ball, fell.t) };
+    }
+    return { t: cues.CELEBRATE.t + 150, at: { x: 0, z: STUMPS_Z } };
+}
+
+// How far into celebrating a figure is, which those further from what they are celebrating start a little later, or
+// less than nothing before it starts
 function celebrating(playing, t, where, fieldingSide) {
     const cue = playing.cues.CELEBRATE;
     if (!cue || playing.wicket !== fieldingSide) {
         return -1;
+    }
+    if (fieldingSide) {
+        const from = rejoiced(playing);
+        return t - from.t - Math.hypot(where.x - from.at.x, where.z - from.at.z) * 4;
     }
     return t - cue.t - 150 - Math.hypot(where.x, where.z - STUMPS_Z) * 8;
 }
@@ -108,32 +135,126 @@ function askingFor(playing, t, beat) {
     });
 }
 
-// A pose with the going to a catch laid over it, when the time for that has come
-function reaching(figure, playing, cue, made, t) {
-    const going = smooth(cue.t - 420, cue.t - 40, t);
-    // A catch that is dropped is let go of at once
-    const held = cue.kind === "DROP" ? 1 - smooth(cue.t + 100, cue.t + 500, t) : 1;
-    return going * held > 0 ? mix(made, catching(figure, playing, cue), going * held) : made;
+// How long before a catch the hands set off for it at the earliest, how soon after the ball is hit a catcher close in
+// can have seen it, how late the hands may be left, and how near to where the ball comes down a catcher who has to run
+// there must be before the hands go up, in metres
+const REACHES_MS = 800;
+const SEES_IT_MS = 140;
+const LATEST_MS = 240;
+const UNDER_IT_M = 1.3;
+
+// When a catcher's hands set off for the ball: once they have seen it and are under it, and in good time for one they
+// have been waiting for, but never too late to get there
+function reachesAt(playing, cue) {
+    const hit = playing.cues.BAT;
+    const track = playing.tracks[cue.actor];
+    const taken = along(playing.ball, cue.t);
+    const latest = cue.t - LATEST_MS;
+    for (let when = Math.max(cue.t - REACHES_MS, hit ? hit.t + SEES_IT_MS : -Infinity); when < latest; when += 40) {
+        const here = along(track, when);
+        if (Math.hypot(here.x - taken.x, here.z - taken.z) < UNDER_IT_M) {
+            return when;
+        }
+    }
+    return latest;
 }
 
-// A pose with the celebrating of a wicket laid over it. The catcher keeps hold of the ball, and holds it up
-function cheered(playing, made, t, where, cue, speed, beat) {
-    const since = celebrating(playing, t, where, true);
+// A pose with the going to a catch laid over it, when the time for that has come: the hands first and the body after
+// them, and once it's taken, the giving with it
+function reaching(figure, playing, cue, made, t, speed) {
+    const from = reachesAt(playing, cue);
+    // A catch that is dropped is let go of at once
+    const held = cue.kind === "DROP" ? 1 - smooth(cue.t + 100, cue.t + 500, t) : 1;
+    if (t <= from || held <= 0) {
+        return made;
+    }
+    const taking = catching(figure, playing, cue);
+    // How far they have stepped back to make room for a ball that comes down on top of them
+    const back = clamp(taking.hip[2], -.4, 0) * (1 - diving(figure, playing, cue));
+    if (cue.kind === "CATCH" && t > cue.t) {
+        // They hold it where they took it, and one who runs off with the ball runs as anyone does
+        const holding = stoodBack(HOLDING, back);
+        const run = smooth(1.2, 2.4, speed);
+        return given(figure, playing, cue, taking, run > 0 ? mix(holding, made, run) : holding, t - cue.t);
+    }
+    // The hands go first, unless the body has to get out of their way
+    return mix(made, flow(made, taking, from, cue.t - 20, t, back > -.1), held);
+}
+
+// A pose stood so far back from where it's made
+function stoodBack(made, back) {
+    const moved = function (place) {
+        return [place[0], place[1], place[2] + back];
+    };
+    return Object.assign({}, made, { hip: moved(made.hip), handL: moved(made.handL), handR: moved(made.handR),
+        footL: moved(made.footL), footR: moved(made.footR) });
+}
+
+// How far a catcher's hands give with the ball, in metres, and how long one who has dived takes to get up with it
+const GIVES_M = .24;
+const GETS_UP_MS = 450;
+
+// How much of a dive a catch is, from none to all of one, by how far from the catcher the ball is taken
+function diving(figure, playing, cue) {
+    const ball = caughtFrom(figure, playing, cue, cue.t);
+    return smooth(.9, 1.8, Math.hypot(ball[0], ball[2]));
+}
+
+// A catch so long after it's taken, on its way to how the catcher holds it. Nobody stops a ball dead: the hands go on
+// the way it was going, quickly at first, the knees take some of it, and then it's brought in to the chest. One taken
+// at full stretch is held where it was caught for a moment before the catcher gets up with it
+function given(figure, playing, cue, taking, holding, since) {
+    const at = caughtFrom(figure, playing, cue, cue.t);
+    const before = caughtFrom(figure, playing, cue, cue.t - 60);
+    const way = unit3(add3(at, before, -1), [0, -1, 0]);
+    const dive = diving(figure, playing, cue);
+    const ride = GIVES_M * (1 - dive) * (1 - Math.exp(-since / 90));
+    const hands = add3(at, way, ride);
+    const rode = Object.assign({}, taking, {
+        handR: hands, handL: add3(hands, [.09, -.02, 0]),
+        hip: add3(taking.hip, [way[0] * ride * .4, -.06 * (1 - dive) * bump(0, 140, 420, since), way[2] * ride * .4])
+    });
+    const late = GETS_UP_MS * dive;
+    return flow(rode, holding, 110 + late, 440 + late * 2, since, false);
+}
+
+// A ball that has been caught, held in both hands at the chest
+const HOLDING = pose({
+    hip: [0, .88, 0], lean: .1, nod: -.12, handL: [.07, 1.1, .3], handR: [-.03, 1.12, .3],
+    footL: [.17, BODY.ankle, .06], footR: [-.17, BODY.ankle, -.08]
+});
+
+// How long a catcher holds on to the ball before they celebrate it
+const HOLDS_ON_MS = 120;
+
+// A pose with a fist in the air, punched in time with the run, which is how somebody celebrates who is running: the
+// legs and the other arm go on running. Whoever has the ball has it in that hand
+function punching(made, since, beat, withBall) {
+    const right = withBall || Math.sin(beat * 3) > 0;
+    const punch = .12 * Math.sin(since / 1000 * 9 + beat);
+    const fist = [right ? -.3 : .3, 1.82 + punch, .12 + punch * .5];
+    return Object.assign({}, made, right ? { handR: fist } : { handL: fist }, { lean: made.lean - .06, nod: .15 });
+}
+
+// A pose with the celebrating of a wicket laid over it: a leap where they stand, or a fist in the air if they are on
+// the run. The catcher keeps hold of the ball, and holds it up
+function cheered(figure, playing, made, t, where, cue, speed, beat) {
+    const caught = cue && cue.kind === "CATCH";
+    const since = celebrating(playing, t, where, true)
+            - (caught ? HOLDS_ON_MS + GETS_UP_MS * 2 * diving(figure, playing, cue) : 0);
     if (since <= 0) {
         return made;
     }
-    let up = cheering(since, beat);
-    if (cue && cue.kind === "CATCH") {
-        up.handR = [-.3, 2 + .05 * Math.sin(since / 1000 * 7), .1];
+    const up = cheering(since, beat);
+    if (caught) {
+        up.handR = lerp3(up.handR, [-.3, 2 + .05 * Math.sin(since / 1000 * 7), .1], smooth(150, 500, since));
     }
-    if (speed > 1.5) {
-        // Running in to the others with arms up: the legs are still running
-        up = Object.assign({}, made, { handL: up.handL, handR: up.handR });
-    }
-    return mix(made, up, smooth(0, 300, since));
+    // Running in to the others, the legs are still running
+    const run = smooth(1.2, 2.4, speed);
+    return mix(made, run > 0 ? mix(up, punching(made, since, beat, caught), run) : up, smooth(0, 180, since));
 }
 
-// A pose with the hands gone to a ball that is within reach, low or high
+// A pose with the hands gone to a ball that is within reach, low or high, as a throw is taken at the stumps
 function gathering(figure, made, ball) {
     const chest = fromFigure(figure, [0, .9, .2]);
     const reach = 1 - smooth(.9, 1.8, Math.hypot(ball.x - chest.x, ball.y - chest.y, ball.z - chest.z));
@@ -148,12 +269,61 @@ function gathering(figure, made, ball) {
     }), reach);
 }
 
-// A pose with the fielding of a ball that is thrown in laid over it: down to it, up with it, and the arm through
-function throwing(figure, playing, cue, made, t, ball) {
-    if (t <= cue.t) {
-        return ball ? gathering(figure, made, ball) : made;
+// How long before a ball is picked up a fielder goes down for it, how long they take to come up with it, how long the
+// arm takes to be drawn back for a throw, and how long after one the arm is through and the fielder is themselves again
+const GOES_DOWN_MS = 340;
+const COMES_UP_MS = 380;
+const DRAWS_BACK_MS = 280;
+const ARM_THROUGH_MS = 110;
+const THROWN_FOR_MS = [350, 800];
+
+// Whether a fielder is the one who picks the ball up, and the script's holding of it if so
+function heldBy(playing, actor) {
+    return playing.held && playing.held.actor === actor && playing.ball ? playing.held : null;
+}
+
+// Which way a fielder who picks the ball up faces, given where they would otherwise: at the ball as they go down to
+// it, and once they are up with it, at where they throw it
+function facingTheBall(playing, held, here, rest, t) {
+    const ball = along(playing.ball, held.from);
+    const down = smooth(held.from - GOES_DOWN_MS - 250, held.from - GOES_DOWN_MS, t);
+    let facing = rest + turn(rest, towards(here, ball)) * down;
+    if (held.to < Infinity) {
+        const keys = playing.ball.keys;
+        facing += turn(facing, towards(here, keys[keys.length - 1]))
+                * smooth(held.from + 60, held.from + COMES_UP_MS, t);
+    } else {
+        facing += turn(facing, rest) * smooth(held.from + COMES_UP_MS, held.from + COMES_UP_MS + 500, t);
     }
-    return mix(made, THROWN, smooth(cue.t, cue.t + 110, t) * (1 - smooth(cue.t + 350, cue.t + 800, t)));
+    return facing;
+}
+
+// A pose with the fielding of a ball laid over it: down to it as it comes, up with it in the hand, and for one that is
+// thrown in, the arm drawn back and then through
+function fielding(figure, playing, held, made, t) {
+    const down = held.from - GOES_DOWN_MS;
+    if (t <= down) {
+        return made;
+    }
+    const stoop = stooping(caughtFrom(figure, playing, { actor: held.actor, t: held.from }, held.from));
+    if (t <= held.from) {
+        return flow(made, stoop, down, held.from, t, false);
+    }
+    const up = held.from + COMES_UP_MS;
+    if (held.to === Infinity) {
+        // Nothing to throw it in for: they stand up with it, and are as they would be but for the hand it's in
+        const kept = mixParts(made, BALL_IN_HAND, .5, 1, 0);
+        return flow(stoop, kept, held.from, up + 120, t, false);
+    }
+    if (t <= held.to) {
+        // One thrown as soon as it's picked up goes straight from the grass to behind the shoulder
+        const back = held.to - 30;
+        const keys = back - DRAWS_BACK_MS > up ? [[held.from, stoop], [up, BALL_IN_HAND],
+            [back - DRAWS_BACK_MS, BALL_IN_HAND], [back, DRAWN_BACK]] : [[held.from, stoop], [back, DRAWN_BACK]];
+        return keyed(keys, t);
+    }
+    const through = flow(DRAWN_BACK, THROWN, held.to - 30, held.to + ARM_THROUGH_MS, t, true);
+    return mix(through, made, smooth(held.to + THROWN_FOR_MS[0], held.to + THROWN_FOR_MS[1], t));
 }
 
 // The umpire the script's appeal is made to: the one who answers it, or the one at the bowler's end
@@ -208,6 +378,9 @@ function looking(pose, as) {
     return Object.assign({}, pose, { look: clamp(as.look + as.twist, -HEAD_TURN, HEAD_TURN) - pose.twist });
 }
 
+// How long a bowler with a fifth wicket celebrates it as any other before holding the ball up
+const BOUNCES_FIRST_MS = 750;
+
 // The bowler runs in as the track has it, and bowls so that the hand comes over as the script lets the ball go
 export function poseBowler(figure, playing, t) {
     const track = playing.tracks.bowler;
@@ -228,6 +401,11 @@ export function poseBowler(figure, playing, t) {
     const tends = tending(playing, t);
     if (tends > 0 && playing.tracks.striker) {
         rest = turn(0, towards(here, along(playing.tracks.striker, t))) * tends;
+    }
+    const glad = celebrating(playing, t, here, true);
+    if (glad > 0 && playing.cues.CATCH && playing.cues.CATCH.actor !== "bowler" && appeal <= 0) {
+        // A catch is celebrated towards whoever took it
+        rest = turn(0, towards(here, along(playing.ball, playing.cues.CATCH.t))) * smooth(0, 700, glad);
     }
     const motion = place(figure, track, t, rest, .8);
     const run = smooth(.5, 4.5, motion.speed);
@@ -292,7 +470,7 @@ export function poseBowler(figure, playing, t) {
     // A bowler can catch one off their own bowling
     const cue = playing.ball ? catchOf(playing, "bowler") : null;
     if (cue) {
-        made = reaching(figure, playing, cue, made, t);
+        made = reaching(figure, playing, cue, made, t, motion.speed);
         if (cue.kind === "DROP") {
             made = mix(made, DESPAIRING, smooth(cue.t + 600, cue.t + 1000, t));
         }
@@ -303,10 +481,10 @@ export function poseBowler(figure, playing, t) {
     if (appeal > 0) {
         made = mix(made, askingFor(playing, t, beat), appeal);
     }
-    made = cheered(playing, mix(made, T_SIGN, asking), t, motion.where, cue, motion.speed, beat);
+    made = cheered(figure, playing, mix(made, T_SIGN, asking), t, motion.where, cue, motion.speed, beat);
     if (playing.party === "MILESTONE") {
-        // Five wickets: the ball is held up while the others come in
-        const since = celebrating(playing, t, motion.where, true);
+        // Five wickets: once the bowler has come down, the ball is held up while the others come in
+        const since = glad - BOUNCES_FIRST_MS;
         const held = Object.assign({}, HOLDING_UP, {
             handR: add3(HOLDING_UP.handR, [0, .06 * Math.sin(since / 1000 * 7), 0]),
             lift: .1 * Math.abs(Math.sin(since / 1000 * 3.5)),
@@ -392,7 +570,7 @@ function walkingOff(track, leaves, made, t) {
     if (leaves === null || t <= leaves) {
         return made;
     }
-    const gone = along(track, t).gone - track.gone[track.gone.length - 2];
+    const gone = eased(track, t).gone - track.gone[track.gone.length - 2];
     return mix(made, walking(made, gone / WALKING_STRIDE * 2 * Math.PI), smooth(leaves, leaves + 300, t));
 }
 
@@ -435,6 +613,45 @@ function saluting(milestone, since) {
     const seconds = since / 1000;
     return Object.assign({}, made, { twist: .45 * Math.sin(seconds * 1.5), bat: waved(made.bat, since),
         handR: add3(made.handR, [0, milestone ? .05 * Math.sin(seconds * 3.5) : 0, 0]) });
+}
+
+// How long it takes a batter's hand to get to their helmet to take it off
+const TO_HELMET_MS = 400;
+
+// A pose with a milestone's salute laid over it, so long after it starts. The bat goes up in one hand as the other goes
+// to the helmet, with the head bowed to it, and then the helmet comes off and is held up too, with the head lifted to
+// the crowd
+function acknowledged(made, since) {
+    const up = saluting(true, since);
+    const head = onBody(made, 0, BODY.head);
+    const atHelmet = [head[0] - .13, head[1] + .04, head[2] + .04];
+    const away = settle(TO_HELMET_MS + 40, TO_HELMET_MS + 600, since, .08);
+    const reached = smooth(0, TO_HELMET_MS, since);
+    return Object.assign({}, flow(made, up, 100, 800, since, true), {
+        handR: since < TO_HELMET_MS + 40 ? lerp3(made.handR, atHelmet, reached) : lerp3(atHelmet, up.handR, away),
+        // The elbow goes out to the side to get the hand up there
+        elbowR: lerp3(made.elbowR, [-1, .1, -.1], reached * (1 - .7 * clamp(away))),
+        nod: -.24 * bump(60, TO_HELMET_MS, TO_HELMET_MS + 420, since)
+                + .12 * smooth(TO_HELMET_MS + 250, TO_HELMET_MS + 750, since)
+    });
+}
+
+// How long a stroke is held once the ball is met, and how long the batter takes to stand up out of it
+const STROKE_HELD_MS = 720;
+const STANDS_UP_MS = 800;
+
+// A pose with the head turned to the umpire who is being asked, which is where a batter looks who is standing there
+// with an appeal going up
+function awaiting(figure, playing, made, t, speed) {
+    const cue = playing.cues.APPEAL;
+    const asked = cue ? appealing(playing, t) * smooth(cue.t + 150, cue.t + 550, t) * (1 - smooth(.8, 2, speed)) : 0;
+    if (asked <= 0) {
+        return made;
+    }
+    const umpire = appealedTo(playing, t);
+    const place = seenBy(figure, { x: umpire.x, y: 1.6, z: umpire.z });
+    const way = clamp(turn(0, Math.atan2(place[0], place[2]) - made.twist), -HEAD_TURN, HEAD_TURN);
+    return Object.assign({}, made, { look: lerp(made.look, way, asked) });
 }
 
 // The striker stands in the stance, picks the bat up as the ball is let go, and plays the stroke the script names
@@ -490,13 +707,17 @@ export function poseStriker(figure, playing, t) {
                 smooth(cue.t, cue.t + 340, t));
         made = Object.assign({}, body, { bat: swung(made.bat, ends[0].bat, ends[1].bat, t - cue.t) });
         chest = ends[1].twist;
+        // Nobody holds a stroke for long: they stand up out of it to see what has come of it
+        made = stepping(made, AT_EASE, cue.t + STROKE_HELD_MS, cue.t + STROKE_HELD_MS + STANDS_UP_MS, t);
     }
     const beat = beatOf(playing, "striker");
     // One whose own wicket is broken looks round at that instead of at the ball
     const cheer = celebrating(playing, t, motion.where, false);
     const watches = playing.cues.STUMPS && dismissedAt(playing) !== null ? 0
             : staying(leaves, t) * (1 - asking) * (1 - smooth(0, 450, cheer)) * (1 - tending(playing, t));
-    made = beaten(watching(figure, playing, made, t, watches, motion.speed, chest), playing, t);
+    made = awaiting(figure, playing, watching(figure, playing, made, t, watches, motion.speed, chest), t,
+            motion.speed);
+    made = beaten(made, playing, t);
     // Once the striker has run, the stroke is over and the bat is carried
     made = mix(made, looking(CARRYING, made), smooth(3, 5, motion.gone));
     made = walkingOff(track, leaves, made, t);
@@ -508,18 +729,13 @@ export function poseStriker(figure, playing, t) {
     made = mix(made, STRETCHING, stretching(playing.tracks.striker, t));
     const milestone = playing.party === "MILESTONE";
     if (cheer > 0) {
-        const up = playing.party === "WIN" ? Object.assign(cheering(cheer, beat), { bat: waved(SALUTING.bat, cheer) })
-                : saluting(milestone, cheer);
-        made = mix(made, up, smooth(0, 450, cheer));
+        made = playing.party === "WIN" ? mix(made, Object.assign(cheering(cheer, beat),
+                { bat: waved(SALUTING.bat, cheer) }), smooth(0, 450, cheer))
+                : milestone ? acknowledged(made, cheer) : flow(made, saluting(false, cheer), 0, 560, cheer, true);
     }
     finish(figure, alive(hurt(made, playing, t), beat, t));
     // For a milestone the helmet comes off, and is held up in the other hand
-    const off = milestone && cheer > 250;
-    figure.helmet.visible = !off;
-    figure.helmetOff.visible = off;
-    if (off) {
-        figure.helmetOff.position.set(figure.handR[0], figure.handR[1] + .1, figure.handR[2]);
-    }
+    holdHelmet(figure, milestone ? smooth(TO_HELMET_MS + 40, TO_HELMET_MS + 420, cheer) : 0);
 }
 
 export function poseNonStriker(figure, playing, t) {
@@ -552,6 +768,11 @@ function towards(from, to) {
 }
 
 // How far a keeper turns, in radians, to watch a ball: feet, shoulders and head in turn
+// How far a fielder goes without turning to face the way they are going at all, and how far before they turn all the
+// way, in metres
+const SIDESTEPS_M = [1.5, 3.5];
+// How far a fielder who is stepping across goes for each pair of steps, in metres
+const SIDESTEP_M = .8;
 const KEEPER_FEET_TURN = .3;
 const KEEPER_SHOULDERS_TURN = .5;
 const KEEPER_HEAD_TURN = 1.2;
@@ -565,13 +786,18 @@ export function poseFielder(figure, playing, actor, t, ball) {
     const striker = playing.tracks.striker ? along(playing.tracks.striker, t) : { x: 0, z: CREASE_Z };
     let rest = towards(here, striker);
     const hit = playing.cues.BAT;
+    const glad = celebrating(playing, t, here, true);
     let watched = 0;
+    let up = 0;
     if (ball && hit) {
         // Not a ball that is on top of the fielder, which has no way to look
         // Nor one that has hurt the striker, who is who everybody looks at then
+        // Nor one that has taken a wicket, which nobody watches any more
         const watching = smooth(hit.t, hit.t + 400, t) * smooth(.6, 2.5, Math.hypot(ball.x - here.x, ball.z - here.z))
-                * (1 - tending(playing, t));
+                * (1 - tending(playing, t)) * (1 - smooth(0, 400, glad));
         watched = turn(rest, towards(here, ball)) * watching;
+        // A ball in the air is looked up at
+        up = Math.atan2(ball.y - 1.6, Math.hypot(ball.x - here.x, ball.z - here.z)) * watching;
     }
     // A keeper stays square to the stumps in their crouch, and watches a ball go past to the slips over their
     // shoulder: the feet turn a little, the shoulders more and the head the rest
@@ -579,23 +805,40 @@ export function poseFielder(figure, playing, actor, t, ball) {
     const shoulders = clamp(watched - feet, -KEEPER_SHOULDERS_TURN, KEEPER_SHOULDERS_TURN);
     const head = clamp(watched - feet - shoulders, -KEEPER_HEAD_TURN, KEEPER_HEAD_TURN);
     rest += feet;
+    if (glad > 0 && playing.tracks.bowler) {
+        // A wicket is celebrated towards the bowler, whom the script has everybody run in to
+        rest += turn(rest, towards(here, along(playing.tracks.bowler, t))) * smooth(0, 600, glad);
+    }
     const appeal = appealing(playing, t);
     const near = 1 - smooth(11, 16, Math.hypot(here.x - striker.x, here.z - striker.z));
     if (appeal > 0) {
         // The keeper and the close catchers appeal to the umpire whose answer it is
         rest += turn(rest, towards(here, appealedTo(playing, t))) * appeal * (keeper ? 1 : near);
     }
-    const motion = place(figure, track, t, rest, .8);
+    const held = heldBy(playing, actor);
+    if (held) {
+        rest = facingTheBall(playing, held, here, rest, t);
+    }
+    // A step or two is taken without turning away from the ball, as a keeper goes across to an edge: only for a run
+    // does a fielder turn to where they are going
+    const runs = smooth(SIDESTEPS_M[0], SIDESTEPS_M[1], moveOf(track, t));
+    const motion = place(figure, track, t, rest, .8, runs);
     let made = mix(READY, CLOSE, near);
     if (keeper) {
         const rises = playing.cues.PITCH ? playing.cues.PITCH.t : playing.released + 200;
         made = mix(CROUCHED, CLOSE, smooth(rises - 100, rises + 250, t));
     }
-    if (shoulders || head) {
-        made = Object.assign({}, made, { twist: made.twist + shoulders, look: made.look + head });
+    if (shoulders || head || up) {
+        made = Object.assign({}, made, { twist: made.twist + shoulders, look: made.look + head,
+            nod: made.nod + clamp(up, -.3, 1) });
     }
-    const run = smooth(.6, 5, motion.speed);
+    // And it's taken as they stand, with the feet stepping across, where a run has a runner's stride
+    const run = smooth(.6, 5, motion.speed) * runs;
     made = mix(made, running(motion.gone / 2.5 * 2 * Math.PI, run), smooth(0, .35, run));
+    if (runs < 1 && t >= playing.released) {
+        made = sidestepping(made, motion.gone / SIDESTEP_M * 2 * Math.PI, motion.way,
+                smooth(.3, 1.2, motion.speed) * (1 - runs));
+    }
 
     if (t < playing.released) {
         // Walking in with the bowler, both hands kept ready where a walk would swing one
@@ -606,14 +849,13 @@ export function poseFielder(figure, playing, actor, t, ball) {
     }
 
     const cue = playing.ball ? catchOf(playing, actor) : null;
-    const thrown = playing.cues.THROW;
     if (cue) {
-        made = reaching(figure, playing, cue, made, t);
+        made = reaching(figure, playing, cue, made, t, motion.speed);
         if (cue.kind === "DROP") {
             made = mix(made, DESPAIRING, smooth(cue.t + 600, cue.t + 1000, t));
         }
-    } else if (thrown && thrown.actor === actor) {
-        made = throwing(figure, playing, thrown, made, t, ball);
+    } else if (held) {
+        made = fielding(figure, playing, held, made, t);
     } else if (keeper && ball) {
         // The keeper's gloves go to a ball that comes within reach
         const chest = fromFigure(figure, [0, 1, .2]);
@@ -630,7 +872,7 @@ export function poseFielder(figure, playing, actor, t, ball) {
     if (appeal > 0) {
         made = mix(made, askingFor(playing, t, beat), appeal * (keeper ? 1 : near));
     }
-    finish(figure, alive(cheered(playing, made, t, motion.where, cue, motion.speed, beat), beat, t));
+    finish(figure, alive(cheered(figure, playing, made, t, motion.where, cue, motion.speed, beat), beat, t));
 }
 
 // An umpire's signal at so long after it starts, or null for one that has no pose of its own: six with both arms up,
@@ -644,6 +886,26 @@ function signalling(detail, since) {
             elbowR: [-1, .1, 0] });
     }
     return null;
+}
+
+// How long an umpire's finger takes to go up, and where the hand goes by on its way: out in front, as the forearm
+// comes up before the arm straightens
+const FINGER_MS = 520;
+const FINGER_BY = [-.24, 1.4, .56];
+
+// A pose with an umpire's giving a batter out laid over it, so long after the finger starts up, which it's less than
+// nothing before. They bow their head a moment as they make their mind up, the hand comes up in front of them and on up
+// over the shoulder, and the head comes up with it
+function givingOut(made, since) {
+    const up = smooth(0, FINGER_MS, since);
+    const from = made.handR;
+    const to = FINGER_UP.handR;
+    const hand = [0, 1, 2].map(function (i) {
+        return (1 - up) * (1 - up) * from[i] + 2 * up * (1 - up) * FINGER_BY[i] + up * up * to[i];
+    });
+    return Object.assign({}, mixParts(made, FINGER_UP, up, up, up), { handR: hand,
+        nod: made.nod - .16 * bump(-320, -40, 300, since) + .07 * smooth(200, FINGER_MS + 100, since),
+        lean: made.lean + .05 * bump(-200, 120, FINGER_MS + 200, since) });
 }
 
 // How long an umpire holds an arm out for a no-ball
@@ -667,14 +929,13 @@ export function poseUmpire(figure, playing, actor, t) {
     if (finger && (finger.actor || "umpire") === actor) {
         // The finger comes down when the decision is sent to be looked at again
         const review = playing.cues.REVIEW;
-        made = mix(made, FINGER_UP, smooth(finger.t, finger.t + 380, t)
-                * (review ? 1 - smooth(review.t, review.t + 400, t) : 1));
+        made = mix(made, givingOut(made, t - finger.t), review ? 1 - smooth(review.t, review.t + 400, t) : 1);
     }
     const verdict = playing.cues.VERDICT;
     if (verdict && (verdict.actor || "umpire") === actor) {
         const since = t - verdict.t;
         if (verdict.detail === "OUT") {
-            made = mix(made, FINGER_UP, smooth(0, 380, since));
+            made = givingOut(made, since);
         } else if (finger) {
             // Out on the field and not out now: the decision is taken back
             made = mix(made, ARMS_CROSSED, smooth(0, 350, since));

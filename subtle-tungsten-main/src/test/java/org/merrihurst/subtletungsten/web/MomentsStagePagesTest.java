@@ -1,12 +1,16 @@
 package org.merrihurst.subtletungsten.web;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -41,6 +45,29 @@ class MomentsStagePagesTest {
         for (Resource part : parts) {
             String code = part.getContentAsString(StandardCharsets.UTF_8);
             assertFalse(code.contains("/webjars/three"), part.getFilename() + " finds three.js by its path");
+        }
+    }
+
+    /**
+     * The script's shape is the contract with the stage, and nothing compiles the two together: a cue, a camera, a
+     * signal or a blow renamed here, or added and never drawn, would only be ignored there. So the stage has to name
+     * every one. A stroke it doesn't name is played as a forward one, so those aren't asked for.
+     */
+    @Test
+    void theStageNamesEverythingAScriptMayAskOfIt() throws IOException {
+        StringBuilder stage = new StringBuilder(read("static/moments3d.js"));
+        for (Resource part : new PathMatchingResourcePatternResolver()
+                .getResources("classpath:static/moments3d/*.js")) {
+            stage.append(part.getContentAsString(StandardCharsets.UTF_8));
+        }
+        List<Enum<?>> asked = new ArrayList<>();
+        asked.addAll(List.of(MomentScript.CueKind.values()));
+        asked.addAll(List.of(MomentScript.CameraKind.values()));
+        asked.addAll(List.of(MomentScript.Signal.values()));
+        asked.addAll(List.of(MomentScript.Blow.values()));
+        for (Enum<?> one : asked) {
+            assertTrue(Pattern.compile("\\b" + one.name() + "\\b").matcher(stage).find(),
+                    "the stage never names the " + one.getDeclaringClass().getSimpleName() + " " + one.name());
         }
     }
 

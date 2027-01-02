@@ -24,14 +24,17 @@ CI runs them in their own job (`javascript` in `.github/workflows/maven.yml`); M
   holding up for a moment, and how a ball is described.
 - `commentary.js`: adding, rewording and trimming the feed, and what a screen reader is told.
 - `insight.js`: the partnership, conditions, last overs, fall of wickets, and the charts' series and axis steps.
-- `moments3d/script.js`: when a match's crowd gets up. It's the one part of the 3D stage tested here, as it needs no
-  three.js.
+- `moments3d/script.js`: when a match's crowd gets up, and that a figure is eased into and out of each change of pace
+  on its track. It's imported as it is, as it needs no three.js.
 - `atmosphere.js`: which sounds a 3D moment's cues make, and that a ball heard there isn't sounded again.
 - `ground.js`: the arrow for the wind.
-- `moments3d/cameras.js`: that each camera of the 3D stage has who it's of in its picture, and nobody in the way. It's an
-  ES module with no need of three.js, so the test imports it.
+- `moments3d/cameras.js`: that each camera of the 3D stage has who it's of in its picture, and nobody in the way, and
+  that the one that follows the play keeps the ball in the picture, goes back to the batters while the ball is only
+  held, closes in on a catch and never turns faster than a camera can. It's an ES module with no need of three.js, so
+  the test imports it.
 - `moments3d/sums.js`: the turn that takes a bat from how one pose holds it to how another does, the short way
-  round, and half a turn. Imported as the cameras are.
+  round, and half a turn, the easing that goes past where it's going and settles, and the keeping of a hand out of
+  the figure's own trunk and head. Imported as the cameras are.
 - `winChance.js`: when the chances are asked for, the readout, legend, table and turning point, the plotted lines, and
   redrawing on a resize.
 - `playOvers.js`: the line under the controls, and when a run of overs plays on, stops or leaves a decision to the

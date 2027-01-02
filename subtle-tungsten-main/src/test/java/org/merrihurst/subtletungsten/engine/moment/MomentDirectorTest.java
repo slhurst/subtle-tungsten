@@ -755,12 +755,94 @@ class MomentDirectorTest {
 
     @Test
     void ballPlayedToAFielderIsMetByThem() {
-        MomentScript script = script(result(1, null, null, CHANNEL, new Shot(-55, 38, false, Position.MIDWICKET)),
-                QUICK);
-        assertEquals(last(script, "MIDWICKET").x(), last(script, "ball").x(), MILLIMETRE);
-        assertEquals(last(script, "MIDWICKET").z(), last(script, "ball").z(), MILLIMETRE);
-        assertEquals(Vec.BALL_RADIUS, last(script, "ball").y(), MILLIMETRE);
+        MomentScript script = script(single(), QUICK);
+        Cue gathered = cue(script, CueKind.GATHER);
+        assertEquals("MIDWICKET", gathered.actor());
+        Keyframe ball = ballAt(script, CueKind.GATHER);
+        assertEquals(last(script, "MIDWICKET").t(), gathered.t());
+        // It's in front of them, a stride away
+        assertEquals(0.4, Math.hypot(last(script, "MIDWICKET").x() - ball.x(), last(script, "MIDWICKET").z() - ball.z()),
+                MILLIMETRE);
+        assertEquals(Vec.BALL_RADIUS, ball.y(), MILLIMETRE);
         assertEquals(2, script.shots().size());
+        // They come in to it once they have seen it, no faster than anybody runs, and get to it before it would
+        // have got to them
+        List<Keyframe> fielder = track(script, "MIDWICKET").keyframes();
+        Keyframe from = fielder.get(fielder.size() - 2);
+        assertTrue(from.t() > cue(script, CueKind.BAT).t(), "they set off after it's hit");
+        double metres = Math.hypot(ball.x() - from.x(), ball.z() - from.z());
+        assertTrue(metres > 2, "they come " + metres + "m in to it");
+        assertTrue(metres / (gathered.t() - from.t()) * 1_000 <= 6.51);
+        assertTrue(fromMiddle(ball) < fromMiddle(from), "it's met on its way to them");
+    }
+
+    @Test
+    void ballPlayedForARunIsThrownInToTheKeeperOnceTheBattersAreHome() {
+        MomentScript script = script(single(), QUICK);
+        Cue gathered = cue(script, CueKind.GATHER);
+        Cue thrown = cue(script, CueKind.THROW);
+        assertEquals(gathered.actor(), thrown.actor());
+        assertTrue(thrown.t() > gathered.t(), "it's picked up before it's thrown");
+        // Until it's thrown it is where it was picked up
+        assertEquals(ballAt(script, CueKind.GATHER).x(), ballAt(script, CueKind.THROW).x(), MILLIMETRE);
+        assertEquals(ballAt(script, CueKind.GATHER).z(), ballAt(script, CueKind.THROW).z(), MILLIMETRE);
+        Keyframe taken = last(script, "ball");
+        assertEquals(0, taken.x(), 0.5);
+        assertTrue(taken.z() > STUMPS_Z && taken.z() < STUMPS_Z + 1, "it comes in to the keeper's stumps");
+        assertTrue(taken.y() > 0.5, "into the gloves, and not along the ground");
+        Keyframe keeper = last(script, "keeper");
+        assertTrue(keeper.t() <= taken.t(), "the keeper is there for it");
+        // And has it from then on
+        assertEquals("keeper", cue(script, CueKind.TAKE).actor());
+        assertEquals(taken.t(), cue(script, CueKind.TAKE).t());
+        assertEquals(0.4, Math.hypot(keeper.x() - taken.x(), keeper.z() - taken.z()), MILLIMETRE,
+                "in front of them, and not where they stand");
+        assertTrue(taken.x() < keeper.x(), "on the side it came from");
+        // Nobody was run out, so the batters are home before it is
+        assertTrue(last(script, "striker").t() < taken.t());
+        assertTrue(last(script, "nonStriker").t() < taken.t());
+        assertTrue(taken.t() <= script.durationMs());
+        assertFalse(has(script, CueKind.STUMPS));
+    }
+
+    @Test
+    void ballRunForTwoIsNotInAHandLongBeforeItIsThrownIn() {
+        // Past cover, who could have cut it off a second after it was hit
+        MomentScript script = script(result(2, null, null, CHANNEL, new Shot(60, 70, false, null)), QUICK);
+        Cue gathered = cue(script, CueKind.GATHER);
+        Cue thrown = cue(script, CueKind.THROW);
+        assertTrue(thrown.t() - gathered.t() <= 350 + 900, "held for " + (thrown.t() - gathered.t()) + "ms");
+        Keyframe fielder = last(script, gathered.actor());
+        Keyframe ball = ballAt(script, CueKind.GATHER);
+        assertEquals(0.4, Math.hypot(fielder.x() - ball.x(), fielder.z() - ball.z()), MILLIMETRE);
+        assertTrue(fromMiddle(ball) > 35, "it's fetched from where it stopped, " + fromMiddle(ball) + "m out");
+        assertTrue(last(script, "striker").t() < last(script, "ball").t(), "the batters are home before it is");
+    }
+
+    @Test
+    void ballPlayedForNoRunIsPickedUpAndKept() {
+        MomentScript script = script(result(0, null, null, CHANNEL, new Shot(-55, 38, false, Position.MIDWICKET)),
+                QUICK);
+        assertEquals("MIDWICKET", cue(script, CueKind.GATHER).actor());
+        assertFalse(has(script, CueKind.THROW));
+        assertFalse(has(script, CueKind.TAKE));
+        assertEquals(cue(script, CueKind.GATHER).t(), last(script, "ball").t());
+        assertEquals(1, track(script, "keeper").keyframes().size(), "the keeper has nothing to come up for");
+    }
+
+    @Test
+    void ballThatNobodyGetsToWhileItIsWatchedIsStillBeingChasedAtTheEnd() {
+        // Straight past the bowler and a long way beyond mid-off and mid-on, with only a single to run
+        MomentScript script = script(result(1, null, null, CHANNEL, new Shot(0, 90, false, null)), QUICK);
+        assertFalse(has(script, CueKind.GATHER));
+        assertFalse(has(script, CueKind.THROW));
+        assertEquals(Vec.BALL_RADIUS, last(script, "ball").y(), MILLIMETRE);
+        Track chaser = script.tracks().stream().filter(t -> !List.of("ball", "bowler", "striker", "nonStriker")
+                .contains(t.actor()) && t.keyframes().getLast().t() > cue(script, CueKind.BAT).t()).findFirst()
+                .orElseThrow();
+        Keyframe got = chaser.keyframes().getLast();
+        assertTrue(Math.hypot(got.x() - last(script, "ball").x(), got.z() - last(script, "ball").z()) > 1,
+                "they haven't got to it");
     }
 
     @Test
@@ -1059,10 +1141,12 @@ class MomentDirectorTest {
                     Cue thrown = cue(script, CueKind.THROW);
                     assertEquals("MIDWICKET", thrown.actor());
                     assertTrue(thrown.t() < stumps.t());
+                    assertEquals("MIDWICKET", cue(script, CueKind.GATHER).actor());
+                    assertTrue(cue(script, CueKind.GATHER).t() < thrown.t());
                     Keyframe fielder = last(script, "MIDWICKET");
                     assertTrue(fielder.t() < thrown.t());
-                    assertEquals(fielder.x(), ballAt(script, CueKind.THROW).x(), MILLIMETRE);
-                    assertEquals(fielder.z(), ballAt(script, CueKind.THROW).z(), MILLIMETRE);
+                    assertEquals(0.4, Math.hypot(fielder.x() - ballAt(script, CueKind.THROW).x(),
+                            fielder.z() - ballAt(script, CueKind.THROW).z()), MILLIMETRE);
                     if (stumps.actor() == null) {
                         assertTrue(last(script, "ball").t() > stumps.t(), "a direct hit runs on off the stumps");
                     } else {
