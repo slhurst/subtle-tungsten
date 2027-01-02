@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.merrihurst.career.Career;
+import org.merrihurst.career.OwnFixture;
 import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.career.Worlds;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
@@ -47,6 +48,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -436,6 +438,20 @@ class CareerMapperTest {
         StoredSnapshot snapshot = CareerMapper.encode(Worlds.founded());
         assertFalse(json(snapshot).contains("\"splits\""));
         assertEquals(Splits.EMPTY, CareerMapper.decode(snapshot).extension(Splits.EXTENSION));
+    }
+
+    @Test
+    void whoCouldHaveBeenPickedForAFixtureReadsBackAndASaveFromBeforeItWasKeptReadsWithout() throws Exception {
+        OwnFixture fixture = OwnFixture.simulated(7).withReady(Set.of(42));
+        StoredSnapshot saved = CareerMapper.encode(Worlds.founded().withOwn(List.of(fixture)));
+        assertEquals(List.of(fixture), CareerMapper.decode(saved).own());
+
+        String json = json(saved);
+        String before = json.replace(",\"ready\":[42]", "");
+        assertNotEquals(json, before);
+        StoredSnapshot older = new StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(),
+                saved.formatVersion(), gzip(before));
+        assertEquals(List.of(OwnFixture.simulated(7)), CareerMapper.decode(older).own());
     }
 
     @Test
