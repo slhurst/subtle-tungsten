@@ -102,8 +102,8 @@ public class SquadPickController {
     }
 
     /**
-     * The choices a team sheet shows: a side as it was picked, or whatever the user sent, which needn't be a side at all.
-     * Two may have the same place, and the captain may not be playing, which a {@link Selection} can't hold, so that a
+     * The choices a team sheet shows: a side as it was picked, or whatever the user sent, which needn't be a side at
+     * all. Two may have the same place, and the captain may not be playing, which a {@link Selection} can't hold, so that a
      * refused sheet comes back as it was sent.
      *
      * @param places  each player's place by their id: a batting place from 1, or a reserve's; those left out have none
@@ -286,8 +286,8 @@ public class SquadPickController {
                     boolean lastSideKnown, boolean refused, List<String> changes, boolean anyChanges, String note,
                     String lapsed, boolean playable, int maxOverseas, Outlook outlook, String message, String derby,
                     String clubCaptain, Integer clubCaptainId, String formatBattingHeading, String formatBattingTitle,
-                    String formatBowlingHeading, String formatBowlingTitle, String warnings, boolean standIn, int size, String shortHanded,
-                    String conceded, List<StatBook.Style> styleKey) {
+                    String formatBowlingHeading, String formatBowlingTitle, String warnings, boolean standIn,
+                    int size, String shortHanded, String conceded, List<StatBook.Style> styleKey) {
     }
 
     /**
