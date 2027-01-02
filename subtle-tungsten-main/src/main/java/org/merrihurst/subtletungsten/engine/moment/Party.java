@@ -41,7 +41,7 @@ record Party(boolean batting, boolean win, int atMs, int endMs) {
         int done = flight.running() == null ? timeline.eventMs()
                 : Math.max(timeline.eventMs(), flight.running().doneMs());
         int atMs = wicket ? wicketCelebratedMs : done + DAWNS_MS;
-        return Optional.of(new Party(batting, win, atMs, 
+        return Optional.of(new Party(batting, win, atMs,
                 Math.max(timeline.endMs(), atMs + (batting && win ? WON_HOLD_MS : HOLD_MS))));
     }
 
