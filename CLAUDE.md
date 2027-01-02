@@ -71,9 +71,10 @@ ball calculator profiles.
   `engine.mind.Captaincy` turns their management and composure into rating points for the side (`Delivery.leadership`)
   and their tactics into calls `RulebookCaptain` misses. A side with no captain, as every one outside a career, plays
   exactly as before. `docs/captaincy.md` has the design.
-- A career's batter may prefer a place in the order (`Player.preference`, a `BattingPreference` of a `BattingRole`
-  and a strength, derived by `league.cricket.BattingPreferences`): `MatchMinds` finds where each came in, and the
-  fit (`PlayerMind.roleFit`, `Delivery.roleFit`) is added to their ratings as form is. Everyone outside a career has
+- A career's batter may prefer a place in the order (`Player.preference`, a `BattingPreference` of a `BattingRole` and a
+  strength, derived by `league.cricket.BattingPreferences`, never for a place below seven): `MatchMinds` finds where
+  each came in, and the fit (`PlayerMind.roleFit`, `Delivery.roleFit`) is added to their ratings as form is. The
+  selectors arrange their XI by it (`league.cricket.PreferredOrder`). Everyone outside a career has
   `BattingPreference.NONE`, which plays exactly as before. `docs/batting-roles.md` has the design.
 - A bowler's finer detail (`model.players.BowlingDetail`: a seamer's swing, seam and bounce, a spinner's flight and
   variation, and anyone's composure) is held as gaps from the ratings each is measured against, which
@@ -272,8 +273,8 @@ ball calculator profiles.
 - **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.
 - **JavaScript tests:** `node --test 'subtle-tungsten-main/src/test/js/*.test.js'` tests `replay.js`,
   `commentary.js`, `insight.js`, `winChance.js`, `playOvers.js`, `shortcuts.js`, `careerShortcuts.js`,
-  `fieldEditor.js`, `teamSheet.js`, `moments3d/cameras.js` and `moments3d/sums.js` with no packages; CI runs it apart from
-  Maven. `docs/js-tests.md` has how.
+  `fieldEditor.js`, `teamSheet.js`, and of `moments3d/` `cameras.js`, `sums.js`, `script.js`, `poses.js` and
+  `skeleton.js` with no packages, so none of those may import three.js; CI runs it apart from Maven. `docs/js-tests.md` has how.
 - **Coverage gates:** JaCoCo fails `verify` below 90% lines or 85% branches per module. `career-core`'s is checked by
   `subtle-tungsten-main` with both modules' tests, so building the main module alone needs `-am`. Use `clean verify` for accurate
   numbers, because JaCoCo adds to the data from earlier runs. The root `pom.xml` lists what's excluded.

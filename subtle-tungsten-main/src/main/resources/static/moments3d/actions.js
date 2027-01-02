@@ -2,13 +2,12 @@
 
 import { STUMPS_Z, CREASE_Z, clamp, smooth, settle, bump, lerp, lerp3, add3, unit3, turn } from "./sums.js";
 import { along, eased, moving, moveOf, ballAt } from "./script.js";
-import { BODY, onBody, strike, seenBy, fromFigure, holdHelmet } from "./figures.js";
-import { STAND, pose, mix, mixParts, flow, stepping, swung, keyed, running, walking, sidestepping, READY, CLOSE,
-    CROUCHED,
+import { BODY, onBody, seenBy } from "./skeleton.js";
+import { strike, fromFigure, holdHelmet } from "./figures.js";
+import { STAND, pose, mix, mixParts, flow, keyed, running, walking, sidestepping, READY, CLOSE, CROUCHED,
     OFFICIATING, APPEALING, T_SIGN, T_SIGN_WITH_BAT, FINGER_UP, ARMS_CROSSED, reviewing, DESPAIRING, HOLDING_UP,
-    THROWN, stooping, BALL_IN_HAND, DRAWN_BACK, STRETCHING, cheering, catching, caughtFrom, STANCE, BACKLIFT, AT_EASE,
-    CARRYING, SALUTING, ACKNOWLEDGING, switched, switchedAcross, turningRound, stroke, struck, hurting }
-    from "./poses.js";
+    THROWN, stooping, BALL_IN_HAND, DRAWN_BACK, STRETCHING, cheering, catching, caughtFrom, batting, CARRYING,
+    SALUTING, ACKNOWLEDGING, hurting } from "./poses.js";
 
 // ---- Who does what, and when ----
 
@@ -636,10 +635,6 @@ function acknowledged(made, since) {
     });
 }
 
-// How long a stroke is held once the ball is met, and how long the batter takes to stand up out of it
-const STROKE_HELD_MS = 720;
-const STANDS_UP_MS = 800;
-
 // A pose with the head turned to the umpire who is being asked, which is where a batter looks who is standing there
 // with an appeal going up
 function awaiting(figure, playing, made, t, speed) {
@@ -682,40 +677,17 @@ export function poseStriker(figure, playing, t) {
     const striding = track.furthest > .7 || leaves !== null && t >= leaves ? 0 : 1 - smooth(.7, 1.4, stepped);
     figure.root.position.x = lerp(motion.where.x, track.keys[0].x, striding);
     figure.root.position.z = lerp(motion.where.z, track.keys[0].z, striding);
-    let made = mix(STANCE, BACKLIFT, smooth(playing.released - 150, playing.released + 260, t));
     const cue = playing.cues.BAT;
-    let chest = 0;
-    if (cue && playing.ball) {
-        const met = seenBy(figure, along(playing.ball, cue.t));
-        if (cue.detail === "SWITCH_HIT") {
-            // They jump round as the bowler lets it go, and pick the bat up as a left-hander
-            const across = switchedAcross(met);
-            made = keyed([[playing.released - 260, STANCE], [playing.released - 90, turningRound(across)],
-                [playing.released + 80, switched(STANCE, across)],
-                [playing.released + 260, switched(BACKLIFT, across)]], t);
-        } else if (cue.detail === "REVERSE_SWEEP") {
-            // The hands change places as the bat is picked up
-            const changed = smooth(playing.released - 100, playing.released + 260, t);
-            made = Object.assign({}, made, { bat: Object.assign({}, made.bat, { changed: changed }) });
-        }
-        // A ball that hits the batter finds them, not the bat, unless it's the gloves it hits, on the bat they play
-        const blow = playing.cues.BLOW;
-        const ends = blow && blow.detail !== "HAND" ? struck(blow.detail, met)
-                : stroke(cue.detail, met, beatsInsideEdge(playing), !!blow);
-        // The feet and the body are where the stroke has them before the bat comes down, which is one swing of its own
-        const body = mix(mix(made, ends[0], smooth(cue.t - 400, cue.t - 60, t)), ends[1],
-                smooth(cue.t, cue.t + 340, t));
-        made = Object.assign({}, body, { bat: swung(made.bat, ends[0].bat, ends[1].bat, t - cue.t) });
-        chest = ends[1].twist;
-        // Nobody holds a stroke for long: they stand up out of it to see what has come of it
-        made = stepping(made, AT_EASE, cue.t + STROKE_HELD_MS, cue.t + STROKE_HELD_MS + STANDS_UP_MS, t);
-    }
+    const stroke = cue && playing.ball ? { t: cue.t, kind: cue.detail, ball: seenBy(figure, along(playing.ball, cue.t)),
+        inside: beatsInsideEdge(playing), blow: playing.cues.BLOW ? playing.cues.BLOW.detail : null } : null;
+    const batted = batting(playing.released, stroke, t);
+    let made = batted.pose;
     const beat = beatOf(playing, "striker");
     // One whose own wicket is broken looks round at that instead of at the ball
     const cheer = celebrating(playing, t, motion.where, false);
     const watches = playing.cues.STUMPS && dismissedAt(playing) !== null ? 0
             : staying(leaves, t) * (1 - asking) * (1 - smooth(0, 450, cheer)) * (1 - tending(playing, t));
-    made = awaiting(figure, playing, watching(figure, playing, made, t, watches, motion.speed, chest), t,
+    made = awaiting(figure, playing, watching(figure, playing, made, t, watches, motion.speed, batted.chest), t,
             motion.speed);
     made = beaten(made, playing, t);
     // Once the striker has run, the stroke is over and the bat is carried
