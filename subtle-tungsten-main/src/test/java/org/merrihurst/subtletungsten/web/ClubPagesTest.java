@@ -346,9 +346,9 @@ class ClubPagesTest {
         assertEquals(200, refused.statusCode());
         assertTrue(refused.body().contains("id=\"message\"") && refused.body().contains("is club captain"),
                 refused.body());
-        // The club captain is shown leading the side, and with them chosen the side saves
-        assertTrue(refused.body().contains("name=\"captain\" value=\"" + clubCaptain + "\" checked"),
-                "the sheet starts from the club captain");
+        // The sheet is as the user sent it, and with the club captain chosen the side saves
+        assertTrue(refused.body().contains("name=\"captain\" value=\"" + captain + "\" checked"),
+                "the sheet keeps the captain chosen");
         String saved = post("/career/squad/pick", form.replace("&captain=" + captain,
                 "&captain=" + clubCaptain)).body();
         assertTrue(saved.contains("Your side is saved"), saved);

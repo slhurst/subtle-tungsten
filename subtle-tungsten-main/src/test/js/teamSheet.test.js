@@ -54,6 +54,25 @@ describe("the team sheet's summary", () => {
         assert.match(sheet.describeSheet(summary, 2), /Keeper: none · Captain: the selectors' choice .*To fix: /);
     });
 
+    test("a club captain in the XI must be the captain", () => {
+        const rows = side();
+        rows[4].clubCaptain = true;
+        assert.deepEqual(plain(sheet.summariseSheet(rows, 2)).problems,
+            ["P5 is club captain, so must captain if they play"]);
+        rows[4].place = "";
+        rows[12].place = "5";
+        assert.deepEqual(plain(sheet.summariseSheet(rows, 2)).problems, [], "another captains when they don't play");
+    });
+
+    test("a captain left out is pointed out as well as the club captain", () => {
+        const rows = side();
+        rows[1].place = "";
+        rows[12].place = "2";
+        rows[4].clubCaptain = true;
+        assert.deepEqual(plain(sheet.summariseSheet(rows, 2)).problems, ["P2 captains but isn't in the XI",
+            "P5 is club captain, so must captain if they play"]);
+    });
+
     test("more overseas players than the limit are counted", () => {
         const rows = side();
         rows.slice(0, 3).forEach((row) => { row.overseas = true; });
