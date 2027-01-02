@@ -72,9 +72,10 @@ Two rules keep it safe:
   look then sets to nothing for someone who has asked for less (Pavilion's and Floodlit's). The browser tests hold
   each look to it (`e2e/tests/looks.spec.js`).
 
-A browser test that measures where something is waits for the page's animations to finish first
-(`e2e/tests/batting.spec.js`), and one that chooses a look waits for it to be worn before leaving the page, as a
-look that moves puts the next one on a moment after the click.
+The browser tests open the pages in Classic, all but the looks' own (`browser-tests.md` has why). One that
+measures where something is waits for the page's animations to finish first (`e2e/tests/batting.spec.js`), and one
+that chooses a look waits for it to be worn before leaving the page, as a look that moves puts the next one on a
+moment after the click.
 
 ## Choosing between them
 

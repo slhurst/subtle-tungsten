@@ -1,57 +1,22 @@
 // The header's choice of look, which is kept by the browser and decides whether anything on the page moves
-const { test, expect, startT20 } = require("./fixtures");
+const { test, expect: promptly, startT20, playAnOver } = require("./fixtures");
 
-test("the look chosen in the header is worn by the next page too", async ({ page }) => {
-    const root = page.locator("html");
-    await page.goto("/");
-    // A new visitor gets the first look, which moves
-    await expect(root).toHaveAttribute("data-st-look", "pavilion");
-    await expect(root).toHaveAttribute("data-st-motion", "");
+// Whatever moves is drawn in software here, and a busy machine can be seconds in drawing it, so nothing in these
+// tests is given up on as soon as it is elsewhere
+const expect = promptly.configure({ timeout: 30000 });
 
-    await test.step("each look can be chosen from the list", async () => {
-        await page.locator(".st-look-toggle").click();
-        await expect(page.locator("#stLooks")).toBeVisible();
-        for (const look of ["floodlit", "almanack", "pavilion"]) {
-            await page.locator(`.st-look-choice[data-look=${look}]`).click();
-            await expect(root).toHaveAttribute("data-st-look", look);
-        }
-    });
-
-    await test.step("the classic look is the pages as they were, with nothing moving", async () => {
-        await page.locator(".st-look-choice[data-look=classic]").click();
-        await expect(root).toHaveAttribute("data-st-look", "classic");
-        await expect(root).not.toHaveAttribute("data-st-motion");
-        await expect(page.locator(".st-brand-emoji")).toBeVisible();
-        await expect(page.locator(".st-brand-mark")).toBeHidden();
-    });
-
-    await test.step("the choice outlasts the page", async () => {
-        await page.goto("/teams");
-        await expect(root).toHaveAttribute("data-st-look", "classic");
-        await page.locator(".st-look-toggle").click();
-        await page.locator(".st-look-choice[data-look=floodlit]").click();
-        await page.reload();
-        await expect(root).toHaveAttribute("data-st-look", "floodlit");
-        await expect(root).toHaveAttribute("data-st-motion", "");
-        await expect(page.locator(".st-brand-mark")).toBeVisible();
-    });
-});
-
-test("the development page of 3D moments keeps to the classic look, whatever is chosen", async ({ page }) => {
-    await page.goto("/");
-    await page.locator(".st-look-toggle").click();
-    await page.locator(".st-look-choice[data-look=almanack]").click();
-    await page.goto("/dev/moments");
-    // Its pictures are compared with saved ones, which a look would change
-    await expect(page.locator("html")).toHaveAttribute("data-st-look", "classic");
-});
+// The other tests open the pages in the classic look (playwright.config.js). These are a new visitor's, who has
+// chosen none and so gets the first
+test.use({ storageState: { cookies: [], origins: [] } });
 
 // Chooses a look from the header's list, which a look that moves puts on a moment after the click (motion.js opens
-// it out from the button), so the page isn't left before it's worn
+// it out from the button), so the page isn't left before it's worn. The list stays open over the page until it's shut
 async function choose(page, look) {
     await page.locator(".st-look-toggle").click();
     await page.locator(`.st-look-choice[data-look=${look}]`).click();
     await expect(page.locator("html")).toHaveAttribute("data-st-look", look);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#stLooks")).toBeHidden();
 }
 
 // Notes, from before a page is drawn, the name of every animation and transition that starts on it
@@ -84,6 +49,56 @@ function cannonsFired(page) {
     });
 }
 
+test("the look chosen in the header is worn by the next page too", async ({ page }) => {
+    const root = page.locator("html");
+    await noteWhatMoves(page);
+    await page.goto("/");
+    // A new visitor gets the first look, which moves
+    await expect(root).toHaveAttribute("data-st-look", "pavilion");
+    await expect(root).toHaveAttribute("data-st-motion", "");
+
+    await test.step("each look can be chosen from the list", async () => {
+        await page.locator(".st-look-toggle").click();
+        await expect(page.locator("#stLooks")).toBeVisible();
+        for (const look of ["floodlit", "almanack", "pavilion"]) {
+            await page.locator(`.st-look-choice[data-look=${look}]`).click();
+            await expect(root).toHaveAttribute("data-st-look", look);
+        }
+    });
+
+    await test.step("the classic look is the pages as they were, with nothing moving", async () => {
+        await page.locator(".st-look-choice[data-look=classic]").click();
+        await expect(root).toHaveAttribute("data-st-look", "classic");
+        await expect(root).not.toHaveAttribute("data-st-motion");
+        await expect(page.locator(".st-brand-emoji")).toBeVisible();
+        await expect(page.locator(".st-brand-mark")).toBeHidden();
+        // Nothing comes up as the page loads, and there's no confetti to throw
+        await page.reload();
+        expect(await whatMoved(page)).toEqual([]);
+        expect(await cannonsFired(page)).toBe(0);
+    });
+
+    await test.step("the choice outlasts the page", async () => {
+        await page.goto("/teams");
+        await expect(root).toHaveAttribute("data-st-look", "classic");
+        await page.locator(".st-look-toggle").click();
+        await page.locator(".st-look-choice[data-look=floodlit]").click();
+        await page.reload();
+        await expect(root).toHaveAttribute("data-st-look", "floodlit");
+        await expect(root).toHaveAttribute("data-st-motion", "");
+        await expect(page.locator(".st-brand-mark")).toBeVisible();
+    });
+});
+
+test("the development page of 3D moments keeps to the classic look, whatever is chosen", async ({ page }) => {
+    await page.goto("/");
+    await page.locator(".st-look-toggle").click();
+    await page.locator(".st-look-choice[data-look=almanack]").click();
+    await page.goto("/dev/moments");
+    // Its pictures are compared with saved ones, which a look would change
+    await expect(page.locator("html")).toHaveAttribute("data-st-look", "classic");
+});
+
 for (const look of ["pavilion", "floodlit", "almanack"]) {
     test(`nothing moves in the ${look} look for someone who has asked their system for less motion`, async ({ page }) => {
         const root = page.locator("html");
@@ -94,7 +109,7 @@ for (const look of ["pavilion", "floodlit", "almanack"]) {
         await test.step("the page moves for anyone else", async () => {
             await page.reload();
             // The menu's card comes up as the page loads
-            await expect.poll(() => whatMoved(page)).toContain("st-rise");
+            await expect.poll(() => whatMoved(page), { timeout: 30000 }).toContain("st-rise");
             expect(await cannonsFired(page)).toBe(2);
         });
 
@@ -127,8 +142,6 @@ test("a look chosen on a page decides whether that page gives way to the next wi
         });
     });
     const leftWithTransition = async function () {
-        // The list of looks, if it's open, is over the page
-        await page.keyboard.press("Escape");
         await page.locator("#newMatch").click();
         await expect(page).toHaveURL(/\/teams/);
         return page.evaluate(() => sessionStorage.getItem("leftWithTransition"));
@@ -147,8 +160,34 @@ test("a look chosen on a page decides whether that page gives way to the next wi
     expect(await leftWithTransition()).toBe("true");
 });
 
-test("a figure on the scoreboard rolls over as it changes, unless less motion has been asked for", async ({ page }) => {
+test("a page too slow in being drawn for its transition reports no error", async ({ page }) => {
+    // What the page was told of its transition, once it was drawn
+    await page.addInitScript(function () {
+        window.addEventListener("pagereveal", function (event) {
+            window.revealedWith = event.viewTransition ? "a transition" : "none";
+        });
+    });
+    await page.goto("/");
+    // The next page's stylesheet is kept back for longer than the browser waits to make a transition (four seconds
+    // or so), as a busy machine's page can be
+    await page.route("**/style.css", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 7000));
+        await route.continue();
+    });
+    await page.locator("#newMatch").click();
+    await expect(page).toHaveURL(/\/teams/);
+    // The browser gave the transition up, which it reports only as a promise nobody handled. Any error the page
+    // reports fails the test (fixtures.js)
+    await expect.poll(() => page.evaluate(() => window.revealedWith), { timeout: 30000 }).toBe("none");
+});
+
+test("the scoreboard's figures roll over as an over is played, but not in the classic look or with less motion", async ({ page }) => {
+    test.setTimeout(180000);
+    // The match is started in the classic look, which this browser is quick to draw, and played in one that moves
+    await page.goto("/");
+    await choose(page, "classic");
     await startT20(page, "batting");
+    await choose(page, "pavilion");
     // The ghost of each old value, noted as it's laid over its figure, since it's gone again in under half a second
     await page.evaluate(function () {
         window.ghosts = [];
@@ -162,35 +201,53 @@ test("a figure on the scoreboard rolls over as it changes, unless less motion ha
             });
         }).observe(document.body, { childList: true });
     });
+    const ghosts = () => page.evaluate(() => window.ghosts);
     const runs = page.locator("#runs");
-    // As app.js does when a ball is shown. The match isn't seeded, so an over of its own might not score
+    // As app.js does when a ball is shown, for a total the test can be sure is new
     const score = (total) => runs.evaluate(function (figure, text) {
         figure.textContent = text;
     }, total);
-    const ghosts = () => page.evaluate(() => window.ghosts);
-    await expect(runs).toHaveText("0");
 
-    await score("4");
-    // The figure says the new total from the start, and only the ghost the old one
-    await expect(runs).toHaveText("4");
-    expect(await ghosts()).toEqual(["0"]);
-    await expect(page.locator(".st-ghost")).toHaveCount(0);
+    await test.step("an over is played with everything moving", async () => {
+        // Without the 3D moments, which the match's own test plays
+        await page.locator("#momentsSetting").selectOption("OFF");
+        await page.locator("#replaySpeed").selectOption("instant");
+        await playAnOver(page);
+        // The overs at least have changed, from none
+        expect(await ghosts()).toContain("0");
+    });
 
-    // A figure that changes again at once, as when an over is shown all together, keeps only its latest ghost
-    expect(await runs.evaluate(async function (figure) {
-        for (const total of ["5", "6"]) {
-            figure.textContent = total;
-            // motion.js is told of the change before this goes on
-            await Promise.resolve();
-        }
-        return Array.from(document.querySelectorAll(".st-ghost"), (ghost) => ghost.textContent);
-    })).toEqual(["5"]);
-    expect(await ghosts()).toEqual(["0", "4", "5"]);
+    await test.step("a figure says its new value at once, under the ghost of its old one", async () => {
+        const before = await runs.textContent();
+        await score("900");
+        await expect(runs).toHaveText("900");
+        expect((await ghosts()).at(-1)).toBe(before);
+        // A ghost goes once it has faded
+        await expect(page.locator(".st-ghost")).toHaveCount(0);
+    });
 
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await score("10");
-    await expect(runs).toHaveText("10");
-    expect(await ghosts()).toEqual(["0", "4", "5"]);
+    await test.step("a figure that changes again at once keeps only its latest ghost", async () => {
+        expect(await runs.evaluate(async function (figure) {
+            for (const total of ["901", "902"]) {
+                figure.textContent = total;
+                // motion.js is told of the change before this goes on
+                await Promise.resolve();
+            }
+            return Array.from(document.querySelectorAll(".st-ghost"), (ghost) => ghost.textContent);
+        })).toEqual(["901"]);
+    });
+
+    await test.step("there's no ghost for someone who has asked for less motion, or in the classic look", async () => {
+        const already = (await ghosts()).length;
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await score("903");
+        await expect(runs).toHaveText("903");
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await choose(page, "classic");
+        await score("904");
+        await expect(runs).toHaveText("904");
+        expect(await ghosts()).toHaveLength(already);
+    });
 });
 
 test("a celebration on the hub is greeted with confetti once, and only in a look that moves", async ({ page }) => {
