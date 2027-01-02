@@ -302,9 +302,10 @@ export function prepare(script, ground) {
     const lasts = shots.reduce(function (sum, shot) {
         return sum + (shot.toMs - shot.fromMs) / shot.rate;
     }, 0);
-    // The ball is in a hand once it's caught, or once a fielder has broken the wicket with it
+    // The ball is in a hand once it's caught, once a fielder has broken the wicket with it, or once a throw that
+    // breaks no wicket is taken
     const taken = cues.CATCH || (cues.STUMPS && cues.STUMPS.actor && cues.STUMPS.actor !== "striker" ? cues.STUMPS
-            : null);
+            : cues.TAKE || null);
     // And in a fielder's from when they gather it until they throw it, or for good if they don't
     const held = cues.GATHER ? { actor: cues.GATHER.actor, from: cues.GATHER.t,
         to: cues.THROW && cues.THROW.actor === cues.GATHER.actor ? cues.THROW.t : Infinity } : null;

@@ -49,6 +49,41 @@ describe("a match's crowd", () => {
     });
 });
 
+// Who the script has holding the ball, given its cues
+async function holding(cues) {
+    const { prepare } = await reading;
+    const ball = { actor: "ball", keyframes: [{ t: 0, x: 0, y: 1, z: 0 }, { t: 9000, x: 0, y: 1, z: 10 }] };
+    return prepare({ seed: 1, cues, tracks: [ball], shots: [] }, { boundaryM: 64, stands: [] });
+}
+
+describe("a ball in somebody's hand", () => {
+    test("is the catcher's from the catch, and whoever breaks the wicket by hand's", async () => {
+        assert.equal((await holding([{ t: 4000, kind: "CATCH", actor: "COVER" }])).taken.actor, "COVER");
+        assert.equal((await holding([{ t: 4000, kind: "STUMPS", actor: "keeper" }])).taken.actor, "keeper");
+        assert.equal((await holding([{ t: 4000, kind: "STUMPS", actor: null }])).taken, null);
+        assert.equal((await holding([{ t: 4000, kind: "STUMPS", actor: "striker" }])).taken, null);
+    });
+
+    test("is the fielder's from the gather until the throw, and then whoever takes the throw's", async () => {
+        const thrown = await holding([{ t: 4000, kind: "GATHER", actor: "COVER" },
+            { t: 5000, kind: "THROW", actor: "COVER" }, { t: 6000, kind: "TAKE", actor: "keeper" }]);
+        assert.deepEqual(thrown.held, { actor: "COVER", from: 4000, to: 5000 });
+        assert.deepEqual([thrown.taken.actor, thrown.taken.t], ["keeper", 6000]);
+    });
+
+    test("stays the fielder's when they don't throw it", async () => {
+        const kept = await holding([{ t: 4000, kind: "GATHER", actor: "COVER" }]);
+        assert.deepEqual(kept.held, { actor: "COVER", from: 4000, to: Infinity });
+        assert.equal(kept.taken, null);
+    });
+
+    test("is nobody's when it's only hit", async () => {
+        const hit = await holding([{ t: 1000, kind: "BAT", detail: "DRIVE" }]);
+        assert.equal(hit.held, null);
+        assert.equal(hit.taken, null);
+    });
+});
+
 // A fielder who stands until one second, runs ten metres down the ground in two and stands again
 async function runner() {
     const { prepare } = await reading;

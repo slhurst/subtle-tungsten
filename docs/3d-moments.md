@@ -99,7 +99,7 @@ boundary and the numbers it's seeded from) and returns a `MomentScript`, sent on
   from the middle of the pitch). The actors are the ball, the bowler, both batters, the keeper, the nine fielders and
   both umpires.
 - `cues`: timed events with no place: `RELEASE`, `PITCH`, `BAT`, `STUMPS`, `CATCH`, `DROP`, `GATHER`, `THROW`,
-  `ROPE`, `APPEAL`, `FINGER`, `CELEBRATE`, `WALK_OFF`. The page hangs poses, sounds and the stumps' flight off them.
+  `TAKE`, `ROPE`, `APPEAL`, `FINGER`, `CELEBRATE`, `WALK_OFF`. The page hangs poses, sounds and the stumps' flight off them.
 - `shots`: the cameras, each a kind and a span: `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`,
   `CELEBRATION`.
 
@@ -116,7 +116,7 @@ The ball's path is in three legs, each a simple ballistic curve:
 Fielders stand where the `Field` puts them, and the one the shot went to (`Scene.Played.fielder`, or whoever is
 nearest to where it was going) fields it: they come in and cut off a ball along the ground where they first can,
 stop a stride short of it, pick it up (`GATHER`) and, if there were runs, throw it in to the keeper, who has come up
-to the stumps and takes it in front of them (`THROW`). Nobody was run out, so the throw never gets there before the
+to the stumps and takes it in front of them (`THROW`, then `TAKE`, from when the keeper has it wherever they go). Nobody was run out, so the throw never gets there before the
 batters are home, and a fielder who has the ball early holds it for up to a moment (`Flight.HELD_AT_MOST_MS`). The
 fielding fits the runs, as a run out's does: a ball that would have been in a hand too soon for the runs that were
 run wasn't cut off but fetched from where it stopped, and if that is still too soon it wasn't hit so hard and the
@@ -294,8 +294,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   the batter with the bat nowhere near it) and is when the ball passes the bat, which for a ball that bowls the
   batter is in front of the crease, before `STUMPS`; `CATCH` and `DROP` have the catcher as their actor (for a missed
   stumping, `keeper`), `FINGER` has the
-  umpire, `GATHER`, the moment a fielder picks the ball up, has the fielder, and `THROW`, the moment they let it
-  go, has the thrower. `STUMPS` has no
+  umpire, `GATHER`, the moment a fielder picks the ball up, has the fielder, `THROW`, the moment they let it
+  go, has the thrower, and `TAKE`, the moment a throw that breaks no wicket is taken, has whoever takes it. `STUMPS` has no
   actor when the ball breaks the wicket by itself (bowled, or a direct hit), and otherwise whoever broke it: `keeper`
   or `bowler` with the ball in hand (a stumping, or a run out from a throw they took), or `striker` (hit wicket).
   The wicket broken is the one at the end the ball is at (the sign of its `z`) at the cue. `CELEBRATE` has no actor
@@ -368,7 +368,7 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   goes, draw the arm back and throw at the cue, and with no `THROW` they keep it; a catcher who drops it
   puts their hands on their head; batters carry their bats as they run and stretch to ground them at the crease; and
   `SIDE_ON` is square of whichever end the wicket was broken at. Until the
-  ball is let go it is drawn in the bowler's hand, and after a `CATCH` in the catcher's, and a catch far from where the catcher stands is dived for. At a `SIGNAL` the umpire
+  ball is let go it is drawn in the bowler's hand, and after a `CATCH` in the catcher's and after a `TAKE` in the taker's, and a catch far from where the catcher stands is dived for. At a `SIGNAL` the umpire
   puts both arms up for a six, waves one across for a four, or shakes their head, and at a `NO_BALL` holds an arm out. A
   striker who is `PADDED` has the front pad where the ball is and the bat behind it, still coming down. One hit by the
   ball (`BLOW`) is stood so that it finds them: ducking into one that hits the helmet, up on their toes for one in the

@@ -792,6 +792,9 @@ class MomentDirectorTest {
         assertTrue(taken.y() > 0.5, "into the gloves, and not along the ground");
         Keyframe keeper = last(script, "keeper");
         assertTrue(keeper.t() <= taken.t(), "the keeper is there for it");
+        // And has it from then on
+        assertEquals("keeper", cue(script, CueKind.TAKE).actor());
+        assertEquals(taken.t(), cue(script, CueKind.TAKE).t());
         assertEquals(0.4, Math.hypot(keeper.x() - taken.x(), keeper.z() - taken.z()), MILLIMETRE,
                 "in front of them, and not where they stand");
         assertTrue(taken.x() < keeper.x(), "on the side it came from");
@@ -822,6 +825,7 @@ class MomentDirectorTest {
                 QUICK);
         assertEquals("MIDWICKET", cue(script, CueKind.GATHER).actor());
         assertFalse(has(script, CueKind.THROW));
+        assertFalse(has(script, CueKind.TAKE));
         assertEquals(cue(script, CueKind.GATHER).t(), last(script, "ball").t());
         assertEquals(1, track(script, "keeper").keyframes().size(), "the keeper has nothing to come up for");
     }

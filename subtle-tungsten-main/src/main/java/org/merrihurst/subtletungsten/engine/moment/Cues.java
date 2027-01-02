@@ -129,6 +129,9 @@ final class Cues {
                     cues.add(new Cue(relay.gatherMs(), CueKind.GATHER, played.fielder(), null));
                     if (relay.thrown()) {
                         cues.add(new Cue(relay.throwMs(), CueKind.THROW, played.fielder(), null));
+                        // The throw is the last of the ball's path, and the keeper has it from there, or it would be
+                        // left in the air when they go anywhere
+                        cues.add(new Cue(flight.path().toMs(), CueKind.TAKE, Cast.KEEPER, null));
                     }
                 }
             }
