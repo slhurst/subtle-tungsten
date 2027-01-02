@@ -3,7 +3,8 @@
 // server checks the side again when it's saved, so this only saves the user a refusal.
 
 // Each row as the sheet has it: the player's name, the place chosen for them ("" for none, "R" for a reserve, or a
-// batting place), whether they're overseas, and whether they're chosen to keep wicket or to captain
+// batting place), whether they're overseas, whether they're chosen to keep wicket or to captain,
+// and whether they're the club captain, who captains whenever they play
 // size is how many the side has: eleven, or as many as can play
 function summariseSheet(rows, maxOverseas, size) {
     var XI = size || 11;
@@ -25,6 +26,9 @@ function summariseSheet(rows, maxOverseas, size) {
     var captain = rows.find(function (row) {
         return row.captain;
     });
+    var clubCaptain = inSide.find(function (row) {
+        return row.clubCaptain;
+    });
     var overseas = inSide.filter(function (row) {
         return row.overseas;
     }).length;
@@ -40,6 +44,9 @@ function summariseSheet(rows, maxOverseas, size) {
     }
     if (captain && inSide.indexOf(captain) < 0) {
         problems.push(captain.name + " captains but isn't in the XI");
+    }
+    if (captain && clubCaptain && captain !== clubCaptain) {
+        problems.push(clubCaptain.name + " is club captain, so must captain if they play");
     }
     if (overseas > maxOverseas) {
         problems.push(overseas + " overseas players, more than " + maxOverseas);
@@ -67,6 +74,7 @@ function watchTeamSheet(form) {
     var summaryLine = document.getElementById("sheetSummary");
     var maxOverseas = Number(form.getAttribute("data-max-overseas"));
     var size = Number(form.getAttribute("data-size"));
+    var clubCaptain = form.getAttribute("data-club-captain");
 
     function rows() {
         return Array.prototype.map.call(form.querySelectorAll("tr[data-player]"), function (tr) {
@@ -80,7 +88,8 @@ function watchTeamSheet(form) {
                 place: place ? place.value : "",
                 overseas: tr.getAttribute("data-overseas") === "true",
                 keeper: !!(keeper && keeper.checked),
-                captain: !!(captain && captain.checked)
+                captain: !!(captain && captain.checked),
+                clubCaptain: clubCaptain !== null && tr.getAttribute("data-player") === clubCaptain
             };
         });
     }
