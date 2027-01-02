@@ -570,7 +570,7 @@ class MomentDirectorTest {
             int watched = Cameras.watchedMs(script.shots());
             // A ball with nothing to it is over sooner, but anything shown again isn't
             boolean again = script.shots().stream().anyMatch(CameraShot::replay);
-            assertTrue(watched >= (again ? 4_000 : 1_500) && watched <= Cameras.LONGEST_MS,
+            assertTrue(watched >= (again ? 4_000 : 1_500) && watched <= longestMs(script),
                     "watched for " + watched + "ms: " + script.cues() + script.shots());
             assertEquals(CameraKind.BEHIND_ARM, script.shots().getFirst().kind());
             assertTrue(script.shots().getFirst().fromMs() < cue(script, CueKind.RELEASE).t());
@@ -586,6 +586,96 @@ class MomentDirectorTest {
         }
         assertTrue(Cameras.watchedMs(script(six(), QUICK).shots()) <= 7_500);
         assertTrue(Cameras.watchedMs(script(four(false), QUICK).shots()) <= 6_000);
+    }
+
+    /**
+     * The longest a script may take to watch: the running isn't cut, so it's as much longer as that is long, before a quarter of
+     * a second may have been taken off the end of it.
+     */
+    private static int longestMs(MomentScript script) {
+        boolean ran = Math.abs(last(script, "striker").z() - track(script, "striker").keyframes().getFirst().z()) > 3
+                || track(script, "striker").keyframes().stream().anyMatch(k -> k.z() < 0);
+        int running = script.shots().stream()
+                .filter(shot -> List.of(CameraKind.WIDE, CameraKind.UMPIRE).contains(shot.kind()))
+                .mapToInt(shot -> shot.toMs() - shot.fromMs()).sum();
+        return Cameras.LONGEST_MS + (ran ? Math.max(0, running + 250 - Cameras.RUNNING_ROOM_MS) + 1 : 0);
+    }
+
+    @Test
+    void battersAreWatchedRunningWithoutACut() {
+        List<MomentScript> scripts = new ArrayList<>();
+        for (int runs = 1; runs <= 3; runs++) {
+            BallResult run = result(runs, null, null, CHANNEL, new Shot(60, 70, false, null));
+            scripts.add(script(run, QUICK));
+            scripts.add(celebrated(run, Moment.Celebration.BATTING_WIN));
+            scripts.add(celebrated(run, Moment.Celebration.BATTING_MILESTONE));
+            for (boolean nonStrikerOut : List.of(false, true)) {
+                scripts.add(script(runOut(runs - 1, nonStrikerOut, null), QUICK));
+                scripts.add(celebrated(runOut(runs - 1, nonStrikerOut, null), Moment.Celebration.FIELDING_WIN));
+            }
+        }
+        for (MomentScript script : scripts) {
+            List<CameraShot> live = script.shots().stream()
+                    .filter(shot -> !shot.replay() && shot.kind() != CameraKind.CELEBRATION).toList();
+            for (int i = 1; i < live.size(); i++) {
+                assertEquals(live.get(i - 1).toMs(), live.get(i).fromMs(), "a jump in " + live);
+            }
+            assertEquals(1, live.stream().filter(shot -> shot.kind() == CameraKind.WIDE).count());
+        }
+    }
+
+    @Test
+    void battersPullUpAtTheCreaseTurnAndComeBackForAnotherRun() {
+        for (MomentScript script : List.of(script(runOut(1, false, null), QUICK),
+                script(result(2, null, null, CHANNEL, new Shot(60, 70, false, null)), QUICK))) {
+            for (String batter : List.of("striker", "nonStriker")) {
+                int end = batter.equals("striker") ? -1 : 1;
+                List<Keyframe> keys = track(script, batter).keyframes();
+                int turn = 0;
+                while (Math.abs(keys.get(turn).z() - end * Flight.Running.TURN_Z) > MILLIMETRE) {
+                    turn++;
+                }
+                Keyframe there = keys.get(turn);
+                Keyframe leaves = keys.get(turn + 1);
+                assertEquals(there.z(), leaves.z(), MILLIMETRE, "they are still as they turn");
+                assertEquals(Flight.Running.TURNING_MS, leaves.t() - there.t());
+                // In at half pace and out at half pace, with the full run on either side. The non-striker had backed
+                // up, and so had a little less to run at first
+                double flatOut = speed(keys.get(turn - 2), keys.get(turn - 1));
+                assertEquals(flatOut / 2, speed(keys.get(turn - 1), there), 0.25);
+                assertEquals(flatOut / 2, speed(leaves, keys.get(turn + 2)), 0.25);
+                assertEquals(flatOut, speed(keys.get(turn + 2), keys.get(turn + 3)), 0.5);
+                // And the way back is the other way
+                assertTrue((keys.get(turn + 3).z() - leaves.z()) * end < -10);
+            }
+        }
+    }
+
+    @Test
+    void fielderHoldsTheBallUntilABatterTakesOnTheSecondAndThrowsThemOut() {
+        MomentScript script = script(runOut(1, false, null), QUICK);
+        Cue thrown = cue(script, CueKind.THROW);
+        int heldMs = thrown.t() - cue(script, CueKind.GATHER).t() - 350;
+        assertTrue(heldMs > 0 && heldMs <= 900, "held for " + heldMs + "ms");
+        assertEquals(ballAt(script, CueKind.GATHER).x(), ballAt(script, CueKind.THROW).x(), MILLIMETRE);
+        // By the throw the batters have turned, and are on their way back
+        assertTrue(at(script, "striker", thrown.t()).z() > -Flight.Running.TURN_Z + 1);
+        assertTrue(cue(script, CueKind.STUMPS).t() > thrown.t());
+    }
+
+    @Test
+    void nobodyDawdlesToTheBallOrUpToTheStumps() {
+        for (MomentScript script : List.of(script(runOut(0, false, null), QUICK), script(runOut(1, false, null), QUICK),
+                script(single(), QUICK))) {
+            for (String actor : List.of("keeper", "MIDWICKET")) {
+                List<Keyframe> keys = track(script, actor).keyframes();
+                assertTrue(speed(keys.get(keys.size() - 2), keys.getLast()) > 3.4, actor + " dawdles");
+            }
+        }
+    }
+
+    private static double speed(Keyframe a, Keyframe b) {
+        return Math.hypot(b.x() - a.x(), b.z() - a.z()) / (b.t() - a.t()) * 1_000;
     }
 
     @Test
@@ -1401,7 +1491,7 @@ class MomentDirectorTest {
                 celebrated(runOut(2, false, null), Moment.Celebration.FIELDING_WIN));
         for (MomentScript script : scripts) {
             int watched = Cameras.watchedMs(script.shots());
-            assertTrue(watched >= 4_000 && watched <= Cameras.LONGEST_MS, "watched for " + watched + "ms");
+            assertTrue(watched >= 4_000 && watched <= longestMs(script), "watched for " + watched + "ms");
             for (CameraShot shot : script.shots()) {
                 assertTrue(shot.fromMs() >= 0 && shot.fromMs() < shot.toMs() && shot.toMs() <= script.durationMs());
             }
@@ -1597,7 +1687,7 @@ class MomentDirectorTest {
             assertTrue(again.replay() && again.fromMs() < blow && again.toMs() > blow, "the blow is seen again");
             assertEquals(1, shots.stream().filter(CameraShot::replay).count());
             assertFalse(cameras(script).contains(CameraKind.UMPIRE));
-            assertTrue(Cameras.watchedMs(shots) <= Cameras.LONGEST_MS);
+            assertTrue(Cameras.watchedMs(shots) <= longestMs(script));
         }
     }
 

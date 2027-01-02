@@ -1,7 +1,7 @@
 // Where the 3D stage (moments3d.js) films each kind of shot from, and what it needs to know of a script to work that
 // out.
 
-import { STUMPS_Z, CREASE_Z, clamp, smooth, lerp, lerp3, unit3 } from "./sums.js";
+import { STUMPS_Z, CREASE_Z, clamp, smooth, lerp, lerp3, unit3, turn } from "./sums.js";
 import { along } from "./script.js";
 
 // ---- Cameras ----
@@ -62,8 +62,11 @@ export const CAMERAS = {
         const who = view.party;
         const back = view.fielding ? 13 : view.pair ? 11 : 8.5;
         const at = [who.x, view.fielding ? 1 : 1.15, who.z];
+        // Batters who have just run the winning runs are filmed from the side they were filmed running from, or they
+        // would be going the other way across the picture all at once
+        const side = view.pair && view.running ? view.running.side : view.off;
         return {
-            from: closingIn(view, [who.x + view.off * back, 2.3, who.z - back * .55], at), at: at,
+            from: closingIn(view, [who.x + side * back, 2.3, who.z - back * .55], at), at: at,
             fov: view.pair ? pairFov(view.pair, back) : 26
         };
     },
@@ -118,6 +121,9 @@ export const CAMERAS = {
             };
         }
         const lead = view.lead || ball;
+        if (view.running) {
+            return overTheRunning(view, lead);
+        }
         // A ball that has been fielded and is only held is of no more interest, and the batters still running are
         const out = smooth(PLAY_NEAR_M, PLAY_FAR_M, fromThePitch(lead)) * (view.settles ? 1 : 1 - view.rest);
         const from = [view.striker.x - view.away[0] * GANTRY_BACK_M - view.away[1] * GANTRY_ASIDE_M, GANTRY_HEIGHT_M,
@@ -145,6 +151,76 @@ export const CAMERAS = {
         };
     }
 };
+
+// The batters running and the ball being fielded, from the same gantry, which for these is behind the striker from where
+// the ball is fielded: so the pitch is in front of the camera and the fielder beyond it, and both fit in one picture.
+// The whole pitch is in it all the time, as the running is what there is to see, and the picture only opens out to take
+// in the ball as it goes, and closes again with the throw. It never chases the ball, which would be out and back again
+// in a second or two
+function overTheRunning(view, lead) {
+    const running = view.running;
+    const pitch = framing(running.from, PITCH_ENDS);
+    const all = framing(running.from, PITCH_ENDS.concat(running.field));
+    const out = smooth(0, 1, fromThePitch(lead) / Math.max(PLAY_NEAR_M, fromThePitch(running.spot)));
+    return { from: running.from, at: lerp3(pitch.at, all.at, out),
+        fov: 2 * Math.atan(lerp(pitch.half, all.half, out)) * 180 / Math.PI };
+}
+
+// Where a camera at a place looks, and the tangent of half its lens, to take in some others
+function framing(from, places) {
+    let left = Infinity;
+    let right = -Infinity;
+    let low = Infinity;
+    let high = -Infinity;
+    const first = Math.atan2(places[0][0] - from[0], places[0][2] - from[2]);
+    places.forEach(function (place) {
+        const along = Math.hypot(place[0] - from[0], place[2] - from[2]);
+        const way = turn(first, Math.atan2(place[0] - from[0], place[2] - from[2]));
+        const up = Math.atan2(place[1] - from[1], along);
+        left = Math.min(left, way);
+        right = Math.max(right, way);
+        low = Math.min(low, up);
+        high = Math.max(high, up);
+    });
+    const way = first + (left + right) / 2;
+    const up = (low + high) / 2;
+    // As far off as the pitch is, so that going from one to another is a turn of the head
+    const far = GANTRY_BACK_M;
+    const at = [from[0] + Math.sin(way) * far, from[1] + Math.tan(up) * far, from[2] + Math.cos(way) * far];
+    return { at: at, half: lensFor(from, at, places) };
+}
+
+// Where the batters' running is filmed from, and what there is of the ball to take in: where it gets furthest to, with
+// whoever fields it there, and as high as it goes. Nothing unless they get to the other end, or for a ball that is
+// caught or gets to the rope, which is what the picture is of then
+function runningOf(playing, striker) {
+    const cues = playing.cues;
+    const track = playing.tracks.striker;
+    if (!track || !playing.ball || cues.CATCH || cues.DROP || cues.ROPE || !track.keys.some(function (key) {
+        return key.z < -STUMPS_Z / 2;
+    })) {
+        return null;
+    }
+    const hit = playing.ball.keys.filter(function (key) {
+        return !cues.BAT || key.t >= cues.BAT.t;
+    });
+    const most = function (much) {
+        return hit.reduce(function (best, key) {
+            return much(key) > much(best) ? key : best;
+        }, hit[0]);
+    };
+    const spot = most(function (key) {
+        return Math.hypot(key.x - striker.x, key.z - striker.z);
+    });
+    const top = most(function (key) {
+        return key.y;
+    });
+    const away = unit3([spot.x - striker.x, 0, spot.z - striker.z], [0, 0, -1]);
+    const from = [striker.x - away[0] * GANTRY_BACK_M - away[2] * GANTRY_ASIDE_M, GANTRY_HEIGHT_M,
+        striker.z - away[2] * GANTRY_BACK_M + away[0] * GANTRY_ASIDE_M];
+    return { from: from, side: from[0] < 0 ? -1 : 1, spot: spot,
+        field: [[spot.x, 0, spot.z], [spot.x, REACH_M, spot.z], [top.x, top.y, top.z]] };
+}
 
 // Where the camera that follows the play is: how far behind the striker, how far to one side and how high, in metres
 const GANTRY_BACK_M = 34;
@@ -314,10 +390,11 @@ function closingIn(view, from, at) {
 
 // The lens that takes in two batters a distance apart from so far back, with a metre to spare on either side of them. The
 // camera already looks at where they will meet, so it closes in as they come together. It is never closer than on the
-// other celebrations, and the stage keeps at least the width a 16:10 picture has
+// other celebrations, which it comes to by degrees, and the stage keeps at least the width a 16:10 picture has
 function pairFov(apart, back) {
     const far = back * Math.hypot(1, .55);
-    return Math.max(26, 2 * Math.atan((apart / 2 + 1) / (far * 1.6)) * 180 / Math.PI);
+    const wide = 2 * Math.atan((apart / 2 + 1) / (far * 1.6)) * 180 / Math.PI;
+    return (26 + wide + Math.hypot(wide - 26, 4)) / 2;
 }
 
 // The widest the side-on picture of a catch behind the wicket takes in, from side to side, before the camera goes
@@ -414,6 +491,9 @@ function clearer(playing, actor, t, at, bearing, round, far) {
     return best.from;
 }
 
+// How long after two batters have got to each other the picture of them is still closing in, in milliseconds
+const PAIR_SETTLES_MS = 600;
+
 // What the cameras need to know of a script and a shot of it
 export function viewOf(playing, shot, t) {
     const striker = playing.tracks.striker ? along(playing.tracks.striker, 0) : { x: 0, z: CREASE_Z };
@@ -443,9 +523,16 @@ export function viewOf(playing, shot, t) {
         const partner = playing.tracks.nonStriker;
         const met = along(partner, shot.toMs);
         who = { x: (who.x + met.x) / 2, z: (who.z + met.z) / 2 };
-        const one = along(celebrant, t);
-        const other = along(partner, t);
-        pair = Math.hypot(one.x - other.x, one.z - other.z);
+        const apart = function (when) {
+            const one = along(celebrant, when);
+            const other = along(partner, when);
+            return Math.hypot(one.x - other.x, one.z - other.z);
+        };
+        // The lens closes in on them a little behind their coming together, and gently, rather than keeping step with
+        // them and stopping dead when they do
+        const there = Math.max(celebrant.keys[celebrant.keys.length - 1].t, partner.keys[partner.keys.length - 1].t);
+        pair = lerp(apart(shot.fromMs), apart(shot.toMs),
+                smooth(shot.fromMs, Math.min(shot.toMs, there + PAIR_SETTLES_MS), t));
     }
     // The decision or the signal this shot is of, which is a review's verdict once the ball has been looked at again
     const answer = playing.cues.FINGER || playing.cues.SIGNAL;
@@ -471,7 +558,7 @@ export function viewOf(playing, shot, t) {
         };
     }
     return {
-        season: season, through: through, lead: playing.ball ? leading(playing.ball, t) : null,
+        season: season, through: through, running: runningOf(playing, striker), lead: playing.ball ? leading(playing.ball, t) : null,
         rest: playing.ball ? resting(playing.ball, t) : 0, settles: !!(playing.cues.CATCH || playing.cues.ROPE),
         behindArm: function () {
             return framedBehindTheArm(playing, t);

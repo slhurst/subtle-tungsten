@@ -34,7 +34,7 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
      * both are.
      *
      * @param startMs   when they set off
-     * @param runMs     how long each run takes them
+     * @param runMs     how long a run takes them at their pace between the wickets, without the pulling up and turning
      * @param completed how many runs they finish
      * @param shortM    how far short of the crease they are when the wicket is broken on a run they don't finish, or
      *                  negative if they finish every run they start
@@ -47,15 +47,56 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
         /** How far a batter runs for one run. */
         static final double RUN_M = 2 * TURN_Z;
 
+        /**
+         * How far from a turn the batters begin to pull up for it, and how far past it they are still getting into
+         * their stride, both at half their pace: nobody goes from a sprint one way to a sprint the other at once.
+         */
+        static final double PULLS_UP_M = 1.2;
+
+        /** How long they are at the crease as they turn for another run. */
+        static final int TURNING_MS = 200;
+
+        /** What pulling up adds to a run, as a part of a run's time, and getting under way again after a turn. */
+        private static final double PULLING_UP = PULLS_UP_M / RUN_M;
+
         boolean cutShort() {
             return shortM >= 0;
+        }
+
+        /**
+         * @return how long it takes to cover {@link #PULLS_UP_M} at half pace
+         */
+        int pullingUpMs() {
+            return (int) Math.round(2 * PULLING_UP * runMs);
         }
 
         /**
          * @return when they finish that many runs
          */
         int turnMs(int runs) {
-            return startMs + (int) Math.round(runs * runMs);
+            return startMs + (runs - 1) * TURNING_MS + (int) Math.round(runMs * pace(runs, runs - 1));
+        }
+
+        /**
+         * @return when they set off again after that many runs, if they run another
+         */
+        int leavesMs(int runs) {
+            return turnMs(runs) + TURNING_MS;
+        }
+
+        /**
+         * @return how many runs' time at full pace some finished runs take, with so many turns between them
+         */
+        private static double pace(int finished, int turns) {
+            return finished * (1 + PULLING_UP) + turns * PULLING_UP;
+        }
+
+        /**
+         * @return how many runs' time at full pace it is from setting off until the wicket is broken on a run that is
+         * cut short after some finished ones, which doesn't count the {@link #TURNING_MS} of each turn
+         */
+        static double untilBroken(int completed, double shortM) {
+            return pace(completed, completed) + partOf(shortM);
         }
 
         int doneMs() {
@@ -467,16 +508,21 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                 int gatherMs = arriveMs + Math.max(ballMs, fielderMs);
                 // The batters are that far short when the wicket is broken, so how fast they ran follows from how
                 // long the fielding took
-                double runs = runOut.completed() + Running.partOf(runOut.shortM());
-                double runMs = (gatherMs + handlingMs - startMs) / runs;
+                double runs = Running.untilBroken(runOut.completed(), runOut.shortM());
+                int turningMs = runOut.completed() * Running.TURNING_MS;
+                double runMs = (gatherMs + handlingMs - turningMs - startMs) / runs;
+                int heldMs = 0;
                 if (runMs > SLOWEST_RUN_MS) {
                     // Nobody runs that slowly: they hesitated before setting off
                     runMs = SLOWEST_RUN_MS;
-                    startMs = gatherMs + handlingMs - (int) Math.round(runs * runMs);
+                    startMs = gatherMs + handlingMs - turningMs - (int) Math.round(runs * runMs);
                 } else if (runMs < QUICKEST_RUN_MS) {
-                    // Nor that fast: the ball wasn't hit so hard, and the fielder was slower to it
+                    // Nor that fast: whoever had the ball held it until they took on another run, and if that isn't
+                    // long enough the ball wasn't hit so hard, and the fielder was slower to it
                     runMs = QUICKEST_RUN_MS;
-                    int spareMs = startMs + (int) Math.round(runs * runMs) - handlingMs - gatherMs;
+                    int spareMs = startMs + turningMs + (int) Math.round(runs * runMs) - handlingMs - gatherMs;
+                    heldMs = runOut.completed() == 0 ? 0 : Math.min(spareMs, HELD_AT_MOST_MS);
+                    spareMs -= heldMs;
                     gatherMs += spareMs;
                     ballMs = shot.aerial() ? ballMs : Math.min(ballMs * 2, ballMs + spareMs);
                 }
@@ -486,8 +532,12 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                 if (stopsMs < gatherMs) {
                     legs.add(Leg.roll(stopsMs, gatherMs, stops, stops));
                 }
-                int thrownMs = gatherMs + PICK_UP_MS;
-                legs.add(Leg.flight(gatherMs, thrownMs, stops, hand));
+                int inHandMs = gatherMs + PICK_UP_MS;
+                int thrownMs = inHandMs + heldMs;
+                legs.add(Leg.flight(gatherMs, inHandMs, stops, hand));
+                if (heldMs > 0) {
+                    legs.add(Leg.roll(inHandMs, thrownMs, hand, hand));
+                }
                 eventMs = thrownMs + throwMs;
                 legs.add(Leg.flight(thrownMs, eventMs, hand, target));
                 if (direct) {

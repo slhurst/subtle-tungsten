@@ -150,9 +150,9 @@ final class Movement {
                         flight.path().at(flight.relay().gatherMs()));
                 // Whoever is at each end gets to the stumps for the throw, whichever end it goes to
                 int thereMs = timeline.eventMs() - 300;
-                movement.to(Cast.KEEPER, timeline.batMs() + REACTION_MS, cast.place(Cast.KEEPER));
-                movement.to(Cast.KEEPER, thereMs, KEEPER_AT_THE_STUMPS);
-                movement.to(Cast.BOWLER, thereMs, Vec.onGround(0.3, -Vec.STUMPS_Z - AT_THE_STUMPS_M));
+                movement.comeUp(Cast.KEEPER, timeline.batMs() + REACTION_MS, thereMs, KEEPER_AT_THE_STUMPS);
+                movement.comeUp(Cast.BOWLER, timeline.batMs() + REACTION_MS, thereMs,
+                        Vec.onGround(0.3, -Vec.STUMPS_Z - AT_THE_STUMPS_M));
             }
             case Scene.Boundary _ -> cast.fieldersNearest(flight.ends()).stream().limit(2)
                     .forEach(chaser -> movement.run(chaser, timeline.batMs() + REACTION_MS, timeline.eventMs(),
@@ -174,8 +174,8 @@ final class Movement {
                         flight.ends());
                 if (flight.relay().thrown()) {
                     // The keeper comes up to the stumps for the throw
-                    movement.to(Cast.KEEPER, timeline.batMs() + REACTION_MS, cast.place(Cast.KEEPER));
-                    movement.to(Cast.KEEPER, flight.path().toMs() - 300, KEEPER_AT_THE_STUMPS);
+                    movement.comeUp(Cast.KEEPER, timeline.batMs() + REACTION_MS, flight.path().toMs() - 300,
+                            KEEPER_AT_THE_STUMPS);
                 }
             }
         }
@@ -244,6 +244,7 @@ final class Movement {
     /**
      * The batters run, each up and down a side of the pitch of their own, turning together. On a run that a run out
      * cuts short, both are as far short of their creases when the wicket is broken, and run on through.
+     * {@link Flight.Running} has the times, so that the running takes as long as the fielding was fitted to.
      *
      * @param brokenMs when the wicket is broken, for a run that's cut short
      */
@@ -254,10 +255,21 @@ final class Movement {
             double lane = striker ? -partnersSide * STRIKERS_LANE_M : cast.place(Cast.NON_STRIKER).x();
             // Which end they're running to, as the script's z axis has them: the striker first to the bowler's
             int end = striker ? -1 : 1;
-            to(batter, running.startMs(), last(batter));
+            Vec from = last(batter);
+            to(batter, running.startMs(), from);
             for (int run = 1; run <= running.completed(); run++) {
-                to(batter, running.turnMs(run), Vec.onGround(lane, end * Flight.Running.TURN_Z));
+                Vec turn = Vec.onGround(lane, end * Flight.Running.TURN_Z);
+                // Pulling up as they ground the bat
+                to(batter, running.turnMs(run) - running.pullingUpMs(),
+                        turn.towards(from, Flight.Running.PULLS_UP_M / turn.groundDistanceTo(from)));
+                to(batter, running.turnMs(run), turn);
                 end = -end;
+                if (run < running.completed() || running.cutShort()) {
+                    // They turn, and are in their stride again a little way down the pitch
+                    to(batter, running.leavesMs(run), turn);
+                    from = Vec.onGround(lane, end * (Flight.Running.PULLS_UP_M - Flight.Running.TURN_Z));
+                    to(batter, running.leavesMs(run) + running.pullingUpMs(), from);
+                }
             }
             if (running.cutShort()) {
                 to(batter, brokenMs, Vec.onGround(lane, end * (Vec.CREASE_Z - running.shortM())));
@@ -507,14 +519,34 @@ final class Movement {
     }
 
     /**
-     * Sends a fielder to a ball they pick up: off once they have seen where it's going, and at it as they gather it,
-     * a stride short so that it's in front of them.
+     * Sends a fielder to a ball they pick up: off once they have seen where it's going, or later for one they needn't
+     * hurry to, as nobody dawdles to a ball, and at it as they gather it, a stride short so that it's in front of them.
      */
     private void gather(String fielder, int seesMs, int gatherMs, Vec ball) {
         Vec from = cast.place(fielder);
         double metres = from.groundDistanceTo(ball);
-        to(fielder, seesMs, from);
-        to(fielder, gatherMs, metres > PICKS_UP_FROM_M ? from.towards(ball, 1 - PICKS_UP_FROM_M / metres) : from);
+        Vec there = metres > PICKS_UP_FROM_M ? from.towards(ball, 1 - PICKS_UP_FROM_M / metres) : from;
+        to(fielder, Math.max(seesMs, gatherMs - joggingMs(from, there)), from);
+        to(fielder, gatherMs, there);
+    }
+
+    /**
+     * Sends whoever is to take a throw up to the stumps for it, at a jog at the least, to wait for it there.
+     *
+     * @param byMs when they have to be there
+     */
+    private void comeUp(String actor, int seesMs, int byMs, Vec stumps) {
+        Vec from = last(actor);
+        int fromMs = Math.max(seesMs, moves.get(actor).getLast().t() + 1);
+        to(actor, fromMs, from);
+        to(actor, Math.max(fromMs + 1, Math.min(byMs, fromMs + joggingMs(from, stumps))), stumps);
+    }
+
+    /**
+     * @return how long it takes to jog from one place to another
+     */
+    private static int joggingMs(Vec from, Vec there) {
+        return Flight.ms(from.groundDistanceTo(there) / JOG_METRES_A_SECOND);
     }
 
     /** Figures stay on the ground, whatever height the place is at. */

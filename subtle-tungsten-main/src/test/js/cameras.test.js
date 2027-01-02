@@ -141,13 +141,20 @@ test("two batters who have won are both in the picture as they run to each other
             play.ground).tracks.striker;
     play.tracks.nonStriker = script.prepare({ tracks: [moving("nonStriker", [[4000, -1.7, -7], [5500, 1, -.5]])] },
             play.ground).tracks.nonStriker;
-    [4000, 4700, END].forEach(function (t) {
+    for (let t = 4000; t <= END; t += 50) {
         const view = filmed(play, party, t);
         ["striker", "nonStriker"].forEach(function (actor) {
             const at = script.along(play.tracks[actor], t);
             assertSeen(view, at.x, at.z, actor + " at " + t);
         });
-    });
+        // The lens closes in gently, and doesn't stop dead as they meet
+        if (t > 4050) {
+            const lens = [t - 100, t - 50, t].map(function (when) {
+                return filmed(play, party, when).fov;
+            });
+            assert.ok(Math.abs(lens[0] - 2 * lens[1] + lens[2]) < .4, "the lens jerks at " + t);
+        }
+    }
     assert.ok(filmed(play, party, END).fov < filmed(play, party, 4000).fov);
 });
 
@@ -272,6 +279,50 @@ test("the camera that follows the play turns no faster than a camera can be turn
             assert.ok(Math.abs(next.fov - now.fov) < 1, "the lens at " + t);
         }
     });
+});
+
+// Hit to the cover boundary's edge, picked up, held while the batters run a second, and thrown in, as the director has
+// a run out going for two
+function runForTwo() {
+    const play = hitToTheDeep([{ t: FIELDED, kind: "GATHER", actor: "DEEP_SQUARE_LEG" }],
+            [{ t: FIELDED + 350, x: DEEP.x, y: 1.3, z: DEEP.z }, { t: FIELDED + 1250, x: DEEP.x, y: 1.3, z: DEEP.z },
+                { t: FIELDED + 2950, x: 0, y: 1, z: 11 }]);
+    play.tracks.striker = script.prepare({ tracks: [moving("striker", [[BAT + 100, .3, 9], [BAT + 2900, 1.7, -8.5],
+        [BAT + 3100, 1.7, -8.5], [BAT + 5700, 1.7, 7]])] }, play.ground).tracks.striker;
+    return play;
+}
+
+test("the running of more than one is all in one picture, with the ball and the whole pitch", function () {
+    const play = runForTwo();
+    for (let t = BAT; t <= FIELDED_END; t += 50) {
+        const view = followed(play, t);
+        [[1.7, -8.5], [1.7, 8.5], [-1.2, -8.5], [-1.2, 8.5]].forEach(function (place) {
+            assertSeen(view, place[0], place[1], "a batter at " + place + " at " + t);
+        });
+        assertBallSeen(play, t);
+    }
+});
+
+test("a ball held and then thrown in doesn't swing the running's camera out and back again", function () {
+    const play = runForTwo();
+    const from = followed(play, BAT).from;
+    let turnedBack = 0;
+    let way = 0;
+    let before = followed(play, BAT);
+    for (let t = BAT + 16; t <= FIELDED_END; t += 16) {
+        const now = followed(play, t);
+        assert.deepEqual(now.from, from, "the camera stays where it is");
+        const moved = inPicture(before, now.at[0], now.at[1], now.at[2]);
+        // A hundredth of the picture in a frame is a turn of half its width in a second
+        assert.ok(Math.hypot(moved.across, moved.up) < .012, "at " + t + ": " + JSON.stringify(moved));
+        if (Math.abs(moved.across) > 1e-4) {
+            turnedBack += way && Math.sign(moved.across) !== way ? 1 : 0;
+            way = Math.sign(moved.across);
+        }
+        before = now;
+    }
+    // Out with the ball, and back with the throw
+    assert.ok(turnedBack <= 1, "it turned back " + turnedBack + " times");
 });
 
 test("a catch's camera moves in on the catcher as the ball comes down", function () {

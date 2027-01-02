@@ -173,6 +173,9 @@ final class DevMomentBalls {
         kinds.put("runOutDirect", s -> new Made(s.runOut(0, true, s.at(Position.MIDWICKET)),
                 Moment.Celebration.NONE, true));
         kinds.put("runOutSecond", s -> new Made(s.runOut(1, false, s.keeper())));
+        // Out by the long field's throw, going for a third
+        kinds.put("runOutThird", s -> new Made(BallResult.runOut(2, s.striker(), false).withFielder(s.keeper())
+                .withTrajectory(s.channel()).withShot(new Shot(60, 75, false, null))));
         kinds.put("dropped", s -> new Made(s.missed(WicketType.CAUGHT, s.at(Position.COVER),
                 new Shot(Position.COVER.angle() + 1, 38, true, Position.COVER))));
         kinds.put("droppedSlip", s -> new Made(s.missed(WicketType.CAUGHT, s.at(Position.SECOND_SLIP),

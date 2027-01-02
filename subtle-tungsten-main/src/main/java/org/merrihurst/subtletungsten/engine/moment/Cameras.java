@@ -27,13 +27,12 @@ final class Cameras {
     private static final int STROKE_SEEN_BEFORE_MS = 350;
     private static final int STROKE_SEEN_AFTER_MS = 350;
 
-    /** The longest the batters' running is watched without a cut, and how much of each end of it is kept. */
-    private static final int LONGEST_RUNNING_MS = 4_500;
-    private static final int RUNNING_STARTS_MS = 1_500;
-    private static final int RUNNING_ENDS_MS = 2_400;
-
-    /** How long before a throw at the stumps the picture has to be back, to see the fielder with the ball. */
-    private static final int BEFORE_THROW_MS = 400;
+    /**
+     * How much of the batters' running, and what comes of it, {@link #LONGEST_MS} has room for. Running is never cut,
+     * as a cut in the middle of it has the batters somewhere else all at once, so what takes longer than this makes the
+     * moment longer.
+     */
+    static final int RUNNING_ROOM_MS = 4_000;
 
     /** How far into a celebration the live camera stays before the replay, or the cut to the celebration itself. */
     private static final int INTO_PARTY_MS = 500;
@@ -60,8 +59,9 @@ final class Cameras {
     private static final int SHORTEST_SHOT_MS = 500;
 
     /**
-     * The longest a moment takes to watch, which {@link #shorten} holds it to, and a review, which has a second look and
-     * a verdict as well. A review is as long as its fixed parts make it, so the tests hold it to its bound.
+     * The longest a moment takes to watch, which {@link #shorten} holds it to, but for what the batters' running takes
+     * beyond {@link #RUNNING_ROOM_MS}. And the longest a review does, which has a second look and a verdict as well. A
+     * review is as long as its fixed parts make it, so the tests hold it to its bound.
      */
     static final int LONGEST_MS = 9_000;
     static final int LONGEST_REVIEW_MS = 12_000;
@@ -72,11 +72,10 @@ final class Cameras {
     /**
      * What a moment that would be too long gives up, in this order, until it isn't, in the script's time: how far into
      * the celebration the picture comes back from a replay, which is as far into others coming over to a batter who
-     * is hurt, how much of the batters setting off, how much of what follows the event before the replay, how much
-     * of the run-up, and how much of what leads up to the event in the replay.
+     * is hurt, how much of what follows the event before the replay, how much of the run-up, and how much of what
+     * leads up to the event in the replay.
      */
     private static final int CELEBRATION_SPARE_MS = 900;
-    private static final int SETTING_OFF_SPARE_MS = 900;
     private static final int AFTERMATH_SPARE_MS = 250;
     private static final int RUN_UP_SPARE_MS = 500;
     private static final int REPLAY_SPARE_MS = 200;
@@ -123,8 +122,7 @@ final class Cameras {
                     caught(shots, dropped.edge(), start, cut, Math.max(before, event - 600), event, end);
             case Scene.RunOut _ -> {
                 shots.add(live(CameraKind.BEHIND_ARM, start, cut));
-                // However many runs came first, the throw is seen from the hand to the stumps
-                running(shots, cut, flight.relay().throwMs() - BEFORE_THROW_MS, end);
+                shots.add(live(CameraKind.WIDE, cut, end));
                 // Side on to the crease the batter didn't reach, and no further, as running on they soon reach it
                 shots.add(replay(CameraKind.SIDE_ON, Math.max(cut, event - 500), event + RUN_OUT_SEEN_AFTER_MS));
             }
@@ -149,7 +147,7 @@ final class Cameras {
             case Scene.Played _ -> {
                 if (shotWentSomewhere) {
                     shots.add(live(CameraKind.BEHIND_ARM, start, cut));
-                    running(shots, cut, end - RUNNING_ENDS_MS, end);
+                    shots.add(live(CameraKind.WIDE, cut, end));
                 } else {
                     shots.add(live(CameraKind.BEHIND_ARM, start, end));
                 }
@@ -168,7 +166,7 @@ final class Cameras {
                     bat + BLOW_SEEN_AFTER_MS));
             shots.add(live(CameraKind.STRIKER, end, h.endMs()));
         });
-        shorten(shots);
+        shorten(shots, LONGEST_MS + (flight.running() == null ? 0 : Math.max(0, end - cut - RUNNING_ROOM_MS)));
         return List.copyOf(shots);
     }
 
@@ -235,8 +233,10 @@ final class Cameras {
     /**
      * Cuts a moment down to the longest one may be. Most are well inside it: it's a wicket that ends the match, a long
      * throw or a catch on the rope that isn't. It takes first what is missed least, and stops at what each part can spare.
+     *
+     * @param longestMs how long this one may be
      */
-    private static void shorten(List<CameraShot> shots) {
+    private static void shorten(List<CameraShot> shots, int longestMs) {
         int again = 0;
         while (again < shots.size() && !shots.get(again).replay()) {
             again++;
@@ -246,46 +246,26 @@ final class Cameras {
         // coming over to a batter who is hurt have
         CameraKind last = shots.getLast().kind();
         if (replayed && (last == CameraKind.CELEBRATION || last == CameraKind.STRIKER)) {
-            trim(shots, shots.size() - 1, CELEBRATION_SPARE_MS, true);
-        }
-        for (int i = 1; i < shots.size(); i++) {
-            if (shots.get(i - 1).kind() == CameraKind.WIDE && shots.get(i).kind() == CameraKind.WIDE) {
-                trim(shots, i - 1, SETTING_OFF_SPARE_MS, false);
-            }
+            trim(shots, shots.size() - 1, CELEBRATION_SPARE_MS, true, longestMs);
         }
         if (replayed) {
-            trim(shots, again - 1, AFTERMATH_SPARE_MS, false);
+            trim(shots, again - 1, AFTERMATH_SPARE_MS, false, longestMs);
         }
-        trim(shots, 0, RUN_UP_SPARE_MS, true);
+        trim(shots, 0, RUN_UP_SPARE_MS, true, longestMs);
         if (replayed) {
-            trim(shots, again, REPLAY_SPARE_MS, true);
+            trim(shots, again, REPLAY_SPARE_MS, true, longestMs);
         }
     }
 
     /**
      * Takes what the moment is too long by off one end of a shot, but no more than the shot can spare.
      */
-    private static void trim(List<CameraShot> shots, int i, int spareMs, boolean start) {
+    private static void trim(List<CameraShot> shots, int i, int spareMs, boolean start, int longestMs) {
         CameraShot shot = shots.get(i);
-        int over = (int) Math.ceil((watchedMs(shots) - LONGEST_MS) * shot.rate());
+        int over = (int) Math.ceil((watchedMs(shots) - longestMs) * shot.rate());
         int off = Math.clamp(over, 0, spareMs);
         shots.set(i, new CameraShot(shot.kind(), start ? shot.fromMs() + off : shot.fromMs(),
                 start ? shot.toMs() : shot.toMs() - off, shot.rate(), shot.replay()));
-    }
-
-    /**
-     * The ball in the field, from on high. Two or three runs take longer than a moment has, so the middle of them is
-     * cut out.
-     *
-     * @param resume when the picture comes back, if any of it is cut out
-     */
-    private static void running(List<CameraShot> shots, int from, int resume, int to) {
-        if (to - from <= LONGEST_RUNNING_MS || resume <= from + RUNNING_STARTS_MS) {
-            shots.add(live(CameraKind.WIDE, from, to));
-        } else {
-            shots.add(live(CameraKind.WIDE, from, from + RUNNING_STARTS_MS));
-            shots.add(live(CameraKind.WIDE, resume, to));
-        }
     }
 
     /**
