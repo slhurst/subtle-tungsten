@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { smooth, bump, unit3, seeded } from "./sums.js";
 import { along } from "./script.js";
-import { BODY } from "./figures.js";
+import { BODY } from "./skeleton.js";
 import { STAND, pose, mix, running } from "./poses.js";
 import { place, finish } from "./actions.js";
 
