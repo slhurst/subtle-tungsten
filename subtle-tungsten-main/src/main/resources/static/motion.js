@@ -82,6 +82,9 @@
         transition.finished.then(done, done);
     }
 
+    // Both are the head's own (partials/head.mustache), written there as the page is read, which is before this runs
+    // (it's deferred), so they're always here to wrap. A button's onclick looks its name up when it's pressed, and so
+    // finds the wrapped one
     ["toggleTheme", "setLook"].forEach(function (name) {
         var plain = window[name];
         if (plain) {
@@ -221,11 +224,18 @@
         }).observe(scoreboard, { attributes: true, attributeFilter: ["class"] });
     }
 
-    // The scoreboard's figures roll over: the ghost of the old value leaves as the new one arrives
+    // The scoreboard's figures roll over: the ghost of the old value leaves as the new one arrives. A figure has one
+    // ghost at a time, so that overs played through fast don't leave one for every value it passed
+
+    var ghosts = new WeakMap();
 
     function roll(element, before) {
         if (!moving() || !shown(element) || !before.trim()) {
             return;
+        }
+        var earlier = ghosts.get(element);
+        if (earlier) {
+            earlier.remove();
         }
         var box = element.getBoundingClientRect();
         var style = getComputedStyle(element);
@@ -242,6 +252,7 @@
         });
         ghost.style.lineHeight = box.height + "px";
         document.body.appendChild(ghost);
+        ghosts.set(element, ghost);
         ghost.addEventListener("animationend", function () {
             ghost.remove();
         });
@@ -309,18 +320,16 @@
     }
 
     // The charts a script draws (winChance.js, insight.js) are each drawn again whenever they change, into a holder
-    // that stays, so the holder is what's remembered as drawn
+    // that's on the page from the start. So only the holders are watched, rather than everything the page changes,
+    // and the holder is what's remembered as drawn
     function watchCharts() {
-        new MutationObserver(function (changes) {
-            changes.forEach(function (change) {
-                change.addedNodes.forEach(function (node) {
-                    if (node.nodeType === 1 && node.querySelector && (node.matches("svg") || node.querySelector("svg"))
-                            && change.target.querySelector(".chart-line")) {
-                        drawChart(change.target);
-                    }
-                });
-            });
-        }).observe(document.body, { childList: true, subtree: true });
+        document.querySelectorAll(".chart-plot").forEach(function (holder) {
+            new MutationObserver(function () {
+                if (holder.querySelector(".chart-line")) {
+                    drawChart(holder);
+                }
+            }).observe(holder, { childList: true });
+        });
     }
 
     // The fielders are drawn afresh for each field (ground.js), so where they were is remembered here, and each new

@@ -1,5 +1,5 @@
 // The header's choice of look, which is kept by the browser and decides whether anything on the page moves
-const { test, expect } = require("./fixtures");
+const { test, expect, startT20 } = require("./fixtures");
 
 test("the look chosen in the header is worn by the next page too", async ({ page }) => {
     const root = page.locator("html");
@@ -53,6 +53,52 @@ async function choose(page, look) {
     await page.locator(`.st-look-choice[data-look=${look}]`).click();
     await expect(page.locator("html")).toHaveAttribute("data-st-look", look);
 }
+
+test("a figure on the scoreboard rolls over as it changes, unless less motion has been asked for", async ({ page }) => {
+    await startT20(page, "batting");
+    // The ghost of each old value, noted as it's laid over its figure, since it's gone again in under half a second
+    await page.evaluate(function () {
+        window.ghosts = [];
+        new MutationObserver(function (changes) {
+            changes.forEach(function (change) {
+                change.addedNodes.forEach(function (node) {
+                    if (node.nodeType === 1 && node.matches(".st-ghost")) {
+                        window.ghosts.push(node.textContent);
+                    }
+                });
+            });
+        }).observe(document.body, { childList: true });
+    });
+    const runs = page.locator("#runs");
+    // As app.js does when a ball is shown. The match isn't seeded, so an over of its own might not score
+    const score = (total) => runs.evaluate(function (figure, text) {
+        figure.textContent = text;
+    }, total);
+    const ghosts = () => page.evaluate(() => window.ghosts);
+    await expect(runs).toHaveText("0");
+
+    await score("4");
+    // The figure says the new total from the start, and only the ghost the old one
+    await expect(runs).toHaveText("4");
+    expect(await ghosts()).toEqual(["0"]);
+    await expect(page.locator(".st-ghost")).toHaveCount(0);
+
+    // A figure that changes again at once, as when an over is shown all together, keeps only its latest ghost
+    expect(await runs.evaluate(async function (figure) {
+        for (const total of ["5", "6"]) {
+            figure.textContent = total;
+            // motion.js is told of the change before this goes on
+            await Promise.resolve();
+        }
+        return Array.from(document.querySelectorAll(".st-ghost"), (ghost) => ghost.textContent);
+    })).toEqual(["5"]);
+    expect(await ghosts()).toEqual(["0", "4", "5"]);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await score("10");
+    await expect(runs).toHaveText("10");
+    expect(await ghosts()).toEqual(["0", "4", "5"]);
+});
 
 test("a celebration on the hub is greeted with confetti once, and only in a look that moves", async ({ page }) => {
     // The hub has something to celebrate only after a season that won it, so another page is given one here
