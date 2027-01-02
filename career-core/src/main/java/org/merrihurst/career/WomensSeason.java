@@ -220,7 +220,8 @@ public final class WomensSeason {
                 .withSquads(career.squads().withConditions(conditions).withRecords(records)
                         .withAccolades(accolades).withDesk(career.squads().desk().afterPlaying(fixtures)))
                 .withWomen(new Women(competition, women.market(), women.outside()));
-        return DressingRooms.afterFixtures(played, repository, events, fixtures, full, career.squads().desk().picks());
+        return DressingRooms.afterFixtures(played, repository, events, fixtures, full, career.squads().desk().picks(),
+                career.own());
     }
 
     /**

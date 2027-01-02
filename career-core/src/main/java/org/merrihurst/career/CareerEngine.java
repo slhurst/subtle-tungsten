@@ -528,9 +528,9 @@ public final class CareerEngine {
      * Has the user's fixture simulated like any other, for the week to play.
      */
     public Career simulateOwn(Career career, long fixtureId) {
-        requireOwn(career, fixtureId);
+        Fixture fixture = requireOwn(career, fixtureId);
         List<OwnFixture> own = new ArrayList<>(career.own().stream().filter(o -> o.fixtureId() != fixtureId).toList());
-        own.add(OwnFixture.simulated(fixtureId));
+        own.add(OwnFixture.simulated(fixtureId).withReady(ready(career, fixture)));
         return career.withOwn(own);
     }
 
@@ -544,8 +544,13 @@ public final class CareerEngine {
         Optional<OwnFixture> before = career.own().stream()
                 .filter(o -> o.fixtureId() == link.fixtureId() && o.washedOutDays() != null).findFirst();
         own.add(new OwnFixture(link.fixtureId(), matchId, link.picks(), null,
-                before.map(OwnFixture::injured).orElse(Set.of()), before.map(OwnFixture::washedOutDays).orElse(null)));
+                before.map(OwnFixture::injured).orElse(Set.of()), before.map(OwnFixture::washedOutDays).orElse(null),
+                ready(career, requireOwn(career, link.fixtureId()))));
         return career.withOwn(own);
+    }
+
+    private Set<Integer> ready(Career career, Fixture fixture) {
+        return new SquadDesk(repository).ready(WomensSeason.forUser(career), fixture);
     }
 
     /**
