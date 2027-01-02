@@ -21,7 +21,8 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The money pages of a career: finances, ticket prices, sponsors and the stadium.
+ * The money pages of a career (finances, ticket prices, sponsors and the stadium), and the staff page, whose budget is
+ * the board's too.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class CareerMoneyPagesTest {
@@ -76,6 +77,9 @@ class CareerMoneyPagesTest {
 
         // Staff: each line with what it does, set within the board's budget
         String staff = get("/career/staff");
+        assertTrue(staff.contains("href=\"/career/staff\" aria-current=\"page\"")
+                && staff.contains("href=\"/career/squad\"") && !staff.contains("href=\"/career/sponsors\""),
+                "it's one of the club's pages");
         assertTrue(staff.contains("id=\"groundStaff\"") && staff.contains("effects-medical"), staff);
         assertTrue(staff.contains("at this level. The batting and bowling coaches bring on what they coach, and the head"
                 + " coach the fielding and keeping, and the side&#39;s form in every match. Staff can"), "the sport's words read as"
