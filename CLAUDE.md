@@ -339,9 +339,10 @@ ball calculator profiles.
   `MatchRepository.update`), and never take a career's lock while holding a match's. Saving happens under the career's
   lock. Don't keep a `Career` beyond a request, as with matches below: after an eviction it's no longer the one being
   saved. A `Career` is immutable, so a change returns a new one. Nothing derived from it (minds included) is saved:
-  rebuild it from the career. Founding a career is capped at `CareerService.MAX_FOUNDING` at once. When Continue stops at the user's fixture, `CareerService` plays the rest of that
-  week in the same call, under the career's lock (`CareerEngine.decidedAhead`), so nothing runs in the background
-  and every page shows all that has been played. `docs/background-weeks.md` has the design.
+  rebuild it from the career. Founding a career is capped at `CareerService.MAX_FOUNDING` at once. When Continue stops
+  at the user's fixture, `CareerService` plays the rest of that week in the same call, under the career's lock
+  (`CareerEngine.decidedAhead`), so nothing runs in the background and every page shows all that has been played.
+  `docs/background-weeks.md` has the design.
 - **Matches in memory.** `MatchRepository` loads a client's matches the first time it sees the client, and
   `IdleClientEvictor` drops them once the client has been idle for a while and `MatchSaver` has nothing left to write
   for it. Don't keep a `Match` or `Innings` beyond a request: after an eviction it's no longer the one being saved.

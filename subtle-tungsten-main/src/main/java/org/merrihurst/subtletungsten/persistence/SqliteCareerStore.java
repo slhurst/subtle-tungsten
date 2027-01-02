@@ -191,7 +191,7 @@ public class SqliteCareerStore implements CareerStore {
                 INSERT INTO career (client_id, id, career_key, manager, club, last_played, season, week, format_version,
                     matches)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT DO UPDATE SET manager = excluded.manager, club = excluded.club,
+                ON CONFLICT (client_id, id) DO UPDATE SET manager = excluded.manager, club = excluded.club,
                     last_played = excluded.last_played, season = excluded.season, week = excluded.week,
                     format_version = excluded.format_version, matches = excluded.matches""")) {
             insert.setString(1, clientId);
