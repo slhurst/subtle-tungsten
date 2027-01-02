@@ -32,6 +32,14 @@ class CareerMenuTest {
     }
 
     @Test
+    void theStaffAreAmongTheClubsPagesAndNotTheMoneys() {
+        assertEquals(List.of("Hub", "Squad", "Academy", "2nd XI", "Staff", "Market", "Board"),
+                CareerPages.links(CareerPages.Page.STAFF).stream().map(CareerPages.Link::label).toList());
+        assertEquals(List.of(new CareerPages.Link("/career", "Club", true)),
+                CareerPages.groups(CareerPages.Page.STAFF).stream().filter(CareerPages.Link::active).toList());
+    }
+
+    @Test
     void aGroupOfOnePageHasNoSecondRow() {
         assertFalse(CareerPages.links(CareerPages.Page.JOBS).size() > 1);
         assertTrue(CareerPages.links(CareerPages.Page.SPONSORS).size() > 1);

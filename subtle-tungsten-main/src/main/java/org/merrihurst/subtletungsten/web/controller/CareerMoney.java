@@ -18,7 +18,7 @@ final class CareerMoney {
      * The money pages, each one of the career's pages in the Money group.
      */
     enum Tab {
-        FINANCES(CareerPages.Page.FINANCES), TICKETS(CareerPages.Page.TICKETS), STAFF(CareerPages.Page.STAFF),
+        FINANCES(CareerPages.Page.FINANCES), TICKETS(CareerPages.Page.TICKETS),
         SPONSORS(CareerPages.Page.SPONSORS), STADIUM(CareerPages.Page.STADIUM);
 
         private final CareerPages.Page page;

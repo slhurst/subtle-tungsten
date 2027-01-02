@@ -180,6 +180,17 @@ public final class SquadDesk {
     }
 
     /**
+     * @return the ids of those who can be picked for the fixture as things stand, or {@code null} if the sport doesn't
+     * say who the club can pick from
+     */
+    Set<Integer> ready(Career career, Fixture fixture) {
+        List<Candidate> roster = candidates(career, fixture);
+        int day = career.sport().structure().startDay(fixture);
+        return roster.isEmpty() ? null : roster.stream().filter(c -> ready(c, day)).map(c -> c.player().id())
+                .collect(Collectors.toSet());
+    }
+
+    /**
      * A team sheet as it opens for one of the user's fixtures: the side they saved for it, or else the one they like to
      * start from, which they confirm or change before the fixture is played.
      *

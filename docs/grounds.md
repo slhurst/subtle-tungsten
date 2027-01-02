@@ -142,11 +142,11 @@ people, covers and machinery, which decide how reliably the pitch behaves and ho
   there is one, then a low patch, and a high spot only on a pitch with nothing else. The pitch's wear has no
   randomness to tighten, so its reliability comes through those features.
 - **Rain.** Stoppages are 30% shorter at twice the standard, and longer below it, with nothing drawn.
-- **The staff page** (`StaffService`, `/career/staff`) is where the user sets the staff lines, each up to twice the
-  division's standard and in all within the standard plus what's left of the board's wage budget. A line keeps its
-  share of the standard when the club goes up or down. A club the user has left goes back to the standard. The
-  computer keeps the standard, raised with a surplus (`league.md`, "Spending a surplus"). Coaches are hired there too
-  (`league.md`, "Coaches").
+- **The staff page** (`StaffService`, `/career/staff`, under the club's tabs) is where the user sets the staff
+  lines, each up to twice the division's standard and in all within the standard plus what's left of the board's wage
+  budget. A line keeps its share of the standard when the club goes up or down. A club the user has left goes back to
+  the standard. The computer keeps the standard, raised with a surplus (`league.md`, "Spending a surplus"). Coaches are
+  hired there too (`league.md`, "Coaches").
 
 ### Standalone matches
 
