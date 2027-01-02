@@ -123,6 +123,10 @@ ball calculator profiles.
   (`DevMomentsController`, `dev/moments.js`, only under the `dev` profile; the README has its
   parameters). Its scripts are the director's own, of made-up balls (`DevMomentBalls`), so a new kind of scene
   is added there.
+- The pages wear a look chosen in the header (`static/looks`, one stylesheet each under `html[data-st-look=...]`;
+  Classic is the pages without one), and in every look but Classic they move (`static/motion.css`, `motion.js`, which
+  only watches the page and never changes what it says). A look needs a hook in a template, not a script.
+  `docs/looks.md` has the design.
 - The commentary (`match.Commentator`) is rebuilt from the scorecard on each request and draws nothing at random.
   What a ball recalls of earlier ones is `CommentaryMemory`'s, told every ball of every innings in order, so a new
   callback is added there and must look only backwards. `docs/commentary.md` has the design.
