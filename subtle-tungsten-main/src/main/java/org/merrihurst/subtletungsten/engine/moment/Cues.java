@@ -109,6 +109,7 @@ final class Cues {
                 }
             }
             case Scene.RunOut runOut -> {
+                cues.add(new Cue(flight.relay().gatherMs(), CueKind.GATHER, runOut.fielder(), null));
                 cues.add(new Cue(flight.relay().throwMs(), CueKind.THROW, runOut.fielder(), null));
                 cues.add(new Cue(event, CueKind.STUMPS, runOut.breaker(), null));
                 cues.add(cue(event + 100, CueKind.APPEAL));
@@ -122,7 +123,16 @@ final class Cues {
                 cues.add(new Cue(event + BOUNDARY_SIGNALLED_MS, CueKind.SIGNAL, Cast.UMPIRE,
                         (boundary.six() ? Signal.SIX : Signal.FOUR).name()));
             }
-            case Scene.Played _, Scene.Pad _, Scene.Struck _ -> {
+            case Scene.Played played -> {
+                Flight.Relay relay = flight.relay();
+                if (relay != null) {
+                    cues.add(new Cue(relay.gatherMs(), CueKind.GATHER, played.fielder(), null));
+                    if (relay.thrown()) {
+                        cues.add(new Cue(relay.throwMs(), CueKind.THROW, played.fielder(), null));
+                    }
+                }
+            }
+            case Scene.Pad _, Scene.Struck _ -> {
                 // Nothing happens that the page has to mark, or what does is the review's to add, or the blow's
             }
         }

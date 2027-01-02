@@ -5,8 +5,9 @@ import { along, eased, moving, ballAt } from "./script.js";
 import { BODY, onBody, strike, seenBy, fromFigure, holdHelmet } from "./figures.js";
 import { STAND, pose, mix, mixParts, flow, stepping, swung, keyed, running, walking, READY, CLOSE, CROUCHED,
     OFFICIATING, APPEALING, T_SIGN, T_SIGN_WITH_BAT, FINGER_UP, ARMS_CROSSED, reviewing, DESPAIRING, HOLDING_UP,
-    THROWN, STRETCHING, cheering, catching, caughtFrom, STANCE, BACKLIFT, AT_EASE, CARRYING, SALUTING, ACKNOWLEDGING,
-    switched, switchedAcross, turningRound, stroke, struck, hurting } from "./poses.js";
+    THROWN, stooping, BALL_IN_HAND, DRAWN_BACK, STRETCHING, cheering, catching, caughtFrom, STANCE, BACKLIFT, AT_EASE,
+    CARRYING, SALUTING, ACKNOWLEDGING, switched, switchedAcross, turningRound, stroke, struck, hurting }
+    from "./poses.js";
 
 // ---- Who does what, and when ----
 
@@ -161,12 +162,25 @@ function reaching(figure, playing, cue, made, t, speed) {
         return made;
     }
     const taking = catching(figure, playing, cue);
+    // How far they have stepped back to make room for a ball that comes down on top of them
+    const back = clamp(taking.hip[2], -.4, 0) * (1 - diving(figure, playing, cue));
     if (cue.kind === "CATCH" && t > cue.t) {
-        // One who runs off with the ball runs as anyone does
+        // They hold it where they took it, and one who runs off with the ball runs as anyone does
+        const holding = stoodBack(HOLDING, back);
         const run = smooth(1.2, 2.4, speed);
-        return given(figure, playing, cue, taking, run > 0 ? mix(HOLDING, made, run) : HOLDING, t - cue.t);
+        return given(figure, playing, cue, taking, run > 0 ? mix(holding, made, run) : holding, t - cue.t);
     }
-    return mix(made, flow(made, taking, from, cue.t - 20, t, true), held);
+    // The hands go first, unless the body has to get out of their way
+    return mix(made, flow(made, taking, from, cue.t - 20, t, back > -.1), held);
+}
+
+// A pose stood so far back from where it's made
+function stoodBack(made, back) {
+    const moved = function (place) {
+        return [place[0], place[1], place[2] + back];
+    };
+    return Object.assign({}, made, { hip: moved(made.hip), handL: moved(made.handL), handR: moved(made.handR),
+        footL: moved(made.footL), footR: moved(made.footR) });
 }
 
 // How far a catcher's hands give with the ball, in metres, and how long one who has dived takes to get up with it
@@ -233,7 +247,7 @@ function cheered(figure, playing, made, t, where, cue, speed, beat) {
     return mix(made, run > 0 ? mix(up, punching(made, since, beat, caught), run) : up, smooth(0, 180, since));
 }
 
-// A pose with the hands gone to a ball that is within reach, low or high
+// A pose with the hands gone to a ball that is within reach, low or high, as a throw is taken at the stumps
 function gathering(figure, made, ball) {
     const chest = fromFigure(figure, [0, .9, .2]);
     const reach = 1 - smooth(.9, 1.8, Math.hypot(ball.x - chest.x, ball.y - chest.y, ball.z - chest.z));
@@ -248,12 +262,61 @@ function gathering(figure, made, ball) {
     }), reach);
 }
 
-// A pose with the fielding of a ball that is thrown in laid over it: down to it, up with it, and the arm through
-function throwing(figure, playing, cue, made, t, ball) {
-    if (t <= cue.t) {
-        return ball ? gathering(figure, made, ball) : made;
+// How long before a ball is picked up a fielder goes down for it, how long they take to come up with it, how long the
+// arm takes to be drawn back for a throw, and how long after one the arm is through and the fielder is themselves again
+const GOES_DOWN_MS = 340;
+const COMES_UP_MS = 380;
+const DRAWS_BACK_MS = 280;
+const ARM_THROUGH_MS = 110;
+const THROWN_FOR_MS = [350, 800];
+
+// Whether a fielder is the one who picks the ball up, and the script's holding of it if so
+function heldBy(playing, actor) {
+    return playing.held && playing.held.actor === actor && playing.ball ? playing.held : null;
+}
+
+// Which way a fielder who picks the ball up faces, given where they would otherwise: at the ball as they go down to
+// it, and once they are up with it, at where they throw it
+function facingTheBall(playing, held, here, rest, t) {
+    const ball = along(playing.ball, held.from);
+    const down = smooth(held.from - GOES_DOWN_MS - 250, held.from - GOES_DOWN_MS, t);
+    let facing = rest + turn(rest, towards(here, ball)) * down;
+    if (held.to < Infinity) {
+        const keys = playing.ball.keys;
+        facing += turn(facing, towards(here, keys[keys.length - 1]))
+                * smooth(held.from + 60, held.from + COMES_UP_MS, t);
+    } else {
+        facing += turn(facing, rest) * smooth(held.from + COMES_UP_MS, held.from + COMES_UP_MS + 500, t);
     }
-    return mix(made, THROWN, smooth(cue.t, cue.t + 110, t) * (1 - smooth(cue.t + 350, cue.t + 800, t)));
+    return facing;
+}
+
+// A pose with the fielding of a ball laid over it: down to it as it comes, up with it in the hand, and for one that is
+// thrown in, the arm drawn back and then through
+function fielding(figure, playing, held, made, t) {
+    const down = held.from - GOES_DOWN_MS;
+    if (t <= down) {
+        return made;
+    }
+    const stoop = stooping(caughtFrom(figure, playing, { actor: held.actor, t: held.from }, held.from));
+    if (t <= held.from) {
+        return flow(made, stoop, down, held.from, t, false);
+    }
+    const up = held.from + COMES_UP_MS;
+    if (held.to === Infinity) {
+        // Nothing to throw it in for: they stand up with it, and are as they would be but for the hand it's in
+        const kept = mixParts(made, BALL_IN_HAND, .5, 1, 0);
+        return flow(stoop, kept, held.from, up + 120, t, false);
+    }
+    if (t <= held.to) {
+        // One thrown as soon as it's picked up goes straight from the grass to behind the shoulder
+        const back = held.to - 30;
+        const keys = back - DRAWS_BACK_MS > up ? [[held.from, stoop], [up, BALL_IN_HAND],
+            [back - DRAWS_BACK_MS, BALL_IN_HAND], [back, DRAWN_BACK]] : [[held.from, stoop], [back, DRAWN_BACK]];
+        return keyed(keys, t);
+    }
+    const through = flow(DRAWN_BACK, THROWN, held.to - 30, held.to + ARM_THROUGH_MS, t, true);
+    return mix(through, made, smooth(held.to + THROWN_FOR_MS[0], held.to + THROWN_FOR_MS[1], t));
 }
 
 // The umpire the script's appeal is made to: the one who answers it, or the one at the bowler's end
@@ -740,6 +803,10 @@ export function poseFielder(figure, playing, actor, t, ball) {
         // The keeper and the close catchers appeal to the umpire whose answer it is
         rest += turn(rest, towards(here, appealedTo(playing, t))) * appeal * (keeper ? 1 : near);
     }
+    const held = heldBy(playing, actor);
+    if (held) {
+        rest = facingTheBall(playing, held, here, rest, t);
+    }
     const motion = place(figure, track, t, rest, .8);
     let made = mix(READY, CLOSE, near);
     if (keeper) {
@@ -762,14 +829,13 @@ export function poseFielder(figure, playing, actor, t, ball) {
     }
 
     const cue = playing.ball ? catchOf(playing, actor) : null;
-    const thrown = playing.cues.THROW;
     if (cue) {
         made = reaching(figure, playing, cue, made, t, motion.speed);
         if (cue.kind === "DROP") {
             made = mix(made, DESPAIRING, smooth(cue.t + 600, cue.t + 1000, t));
         }
-    } else if (thrown && thrown.actor === actor) {
-        made = throwing(figure, playing, thrown, made, t, ball);
+    } else if (held) {
+        made = fielding(figure, playing, held, made, t);
     } else if (keeper && ball) {
         // The keeper's gloves go to a ball that comes within reach
         const chest = fromFigure(figure, [0, 1, .2]);

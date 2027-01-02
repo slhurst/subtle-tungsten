@@ -32,6 +32,12 @@ final class Movement {
     /** How far behind the stumps whoever breaks the wicket stands. */
     private static final double AT_THE_STUMPS_M = 0.55;
 
+    /** Where the keeper stands when they have come up to the stumps for a throw. */
+    static final Vec KEEPER_AT_THE_STUMPS = Vec.onGround(0.3, Vec.STUMPS_Z + AT_THE_STUMPS_M);
+
+    /** How far from a ball a fielder stops to pick it up, which nobody does from on top of it. */
+    static final double PICKS_UP_FROM_M = 0.4;
+
     /** How far out of their ground a stumped striker still is as the bails come off. */
     static final double STRANDED_M = 0.45;
 
@@ -140,12 +146,12 @@ final class Movement {
                 movement.to(Cast.KEEPER, flight.path().toMs(), flight.ends());
             }
             case Scene.RunOut runOut -> {
-                movement.to(runOut.fielder(), timeline.batMs() + REACTION_MS, cast.place(runOut.fielder()));
-                movement.to(runOut.fielder(), flight.relay().gatherMs(), flight.path().at(flight.relay().gatherMs()));
+                movement.gather(runOut.fielder(), timeline.batMs() + REACTION_MS, flight.relay().gatherMs(),
+                        flight.path().at(flight.relay().gatherMs()));
                 // Whoever is at each end gets to the stumps for the throw, whichever end it goes to
                 int thereMs = timeline.eventMs() - 300;
                 movement.to(Cast.KEEPER, timeline.batMs() + REACTION_MS, cast.place(Cast.KEEPER));
-                movement.to(Cast.KEEPER, thereMs, Vec.onGround(0.3, Vec.STUMPS_Z + AT_THE_STUMPS_M));
+                movement.to(Cast.KEEPER, thereMs, KEEPER_AT_THE_STUMPS);
                 movement.to(Cast.BOWLER, thereMs, Vec.onGround(0.3, -Vec.STUMPS_Z - AT_THE_STUMPS_M));
             }
             case Scene.Boundary _ -> cast.fieldersNearest(flight.ends()).stream().limit(2)
@@ -155,14 +161,22 @@ final class Movement {
                 movement.to(Cast.KEEPER, timeline.releaseMs(), cast.place(Cast.KEEPER));
                 movement.to(Cast.KEEPER, timeline.eventMs(), flight.ends());
             }
-            case Scene.Played _ -> {
-                String fielder = shot.fielder() != null && cast.has(shot.fielder().name()) ? shot.fielder().name()
-                        : cast.fieldersNearest(flight.ends()).getFirst();
+            case Scene.Played played when flight.relay() == null -> {
+                String fielder = played.fielder();
                 double metres = cast.place(fielder).groundDistanceTo(flight.ends());
-                // They get to it when it stops, or later if it's a long way off, and the script may end first
+                // It's a long way off, and the script ends before they get to it
                 int thereMs = Math.max(timeline.eventMs(),
                         timeline.batMs() + (int) Math.round(metres / RUN_METRES_A_SECOND * 1_000));
                 movement.run(fielder, timeline.batMs(), Math.min(thereMs, timeline.endMs()), flight.ends(), 0);
+            }
+            case Scene.Played played -> {
+                movement.gather(played.fielder(), timeline.batMs() + REACTION_MS, flight.relay().gatherMs(),
+                        flight.ends());
+                if (flight.relay().thrown()) {
+                    // The keeper comes up to the stumps for the throw
+                    movement.to(Cast.KEEPER, timeline.batMs() + REACTION_MS, cast.place(Cast.KEEPER));
+                    movement.to(Cast.KEEPER, flight.path().toMs() - 300, KEEPER_AT_THE_STUMPS);
+                }
             }
         }
         Optional<Cue> walkOff = toldMs < 0 ? Optional.empty()
@@ -490,6 +504,17 @@ final class Movement {
         }
         to(actor, fromMs, from);
         to(actor, toMs, from.towards(towards, covered / metres));
+    }
+
+    /**
+     * Sends a fielder to a ball they pick up: off once they have seen where it's going, and at it as they gather it,
+     * a stride short so that it's in front of them.
+     */
+    private void gather(String fielder, int seesMs, int gatherMs, Vec ball) {
+        Vec from = cast.place(fielder);
+        double metres = from.groundDistanceTo(ball);
+        to(fielder, seesMs, from);
+        to(fielder, gatherMs, metres > PICKS_UP_FROM_M ? from.towards(ball, 1 - PICKS_UP_FROM_M / metres) : from);
     }
 
     /** Figures stay on the ground, whatever height the place is at. */

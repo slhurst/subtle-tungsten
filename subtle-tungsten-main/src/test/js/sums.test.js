@@ -141,3 +141,44 @@ describe("a bump", () => {
         assert.ok(Math.abs(sums.bump(100, 200, 500, 350) - .5) < 1e-9);
     });
 });
+
+describe("a hand kept out of the body", () => {
+    const HEAD = .72;
+
+    test("stays where it is outside the trunk and the head", () => {
+        [[.25, .3, .04], [0, .3, .3], [.07, -.2, .17], [0, 1, .3], [-.3, 1.1, 0], [0, HEAD, .25]].forEach((hand) => {
+            assert.deepEqual(sums.outOfBody(hand, HEAD), hand);
+        });
+    });
+
+    test("comes out of the chest at the front, at the height it was sent to", () => {
+        const out = sums.outOfBody([0, .3, 0], HEAD);
+        near(out, [0, .3, .17]);
+        const aside = sums.outOfBody([.05, .3, .02], HEAD);
+        assert.equal(aside[1], .3);
+        assert.ok(aside[2] > .1 && aside[0] > .05, `${aside} isn't in front and to the same side`);
+        assert.ok(Math.abs(Math.hypot(aside[0] / .2, aside[2] / .17) - 1) < 1e-9, `${aside} isn't on the chest`);
+    });
+
+    test("comes out of the head in front of the face", () => {
+        const out = sums.outOfBody([0, HEAD - .02, .01], HEAD);
+        assert.ok(Math.abs(Math.hypot(out[0], out[1] - HEAD, out[2]) - .19) < 1e-9, `${out} isn't clear of the head`);
+        assert.ok(out[2] > .18, `${out} isn't in front`);
+        near(sums.outOfBody([0, HEAD, 0], HEAD), [0, HEAD, .19]);
+    });
+
+    test("is moved no way at all as it first touches, so it never jumps", () => {
+        for (let angle = 0; angle < 2 * Math.PI; angle += .3) {
+            const at = [.2 * Math.cos(angle), .3, .17 * Math.sin(angle)];
+            const inside = [at[0] * .999, .3, at[2] * .999];
+            const out = sums.outOfBody(inside, HEAD);
+            assert.ok(Math.hypot(out[0] - at[0], out[2] - at[2]) < .002, `${out} has jumped from ${at}`);
+        }
+        for (let height = -.2; height < 1; height += .01) {
+            const out = sums.outOfBody([.1, height, .1], HEAD);
+            const next = sums.outOfBody([.1, height + .01, .1], HEAD);
+            assert.ok(Math.hypot(out[0] - next[0], out[1] - next[1], out[2] - next[2]) < .03,
+                    `${out} to ${next} is a jump at ${height}`);
+        }
+    });
+});

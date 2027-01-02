@@ -353,8 +353,8 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      *               {@link CueKind#DROP}, the umpire of a {@link CueKind#FINGER}, a {@link CueKind#VERDICT}, a
      *               {@link CueKind#NO_BALL} or a {@link CueKind#SIGNAL}, whoever asks for a
      *               {@link CueKind#REVIEW}, the batter of a {@link CueKind#WALK_OFF}, the striker of a
-     *               {@link CueKind#BLOW} and of the {@link CueKind#HURT} that follows it, the thrower of a
-     *               {@link CueKind#THROW}, whoever broke the wicket of a {@link CueKind#STUMPS} that the ball
+     *               {@link CueKind#BLOW} and of the {@link CueKind#HURT} that follows it, the fielder of a
+     *               {@link CueKind#GATHER} and the thrower of a {@link CueKind#THROW}, whoever broke the wicket of a {@link CueKind#STUMPS} that the ball
      *               didn't hit by itself, {@code striker} or {@code bowler} for a {@link CueKind#CELEBRATE} that
      *               is the batting or the fielding side's occasion, and the captain for a season's
      *               {@link CueKind#CELEBRATE} and for a {@link CueKind#TROPHY}; otherwise {@code null}
@@ -371,6 +371,11 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
         RELEASE, PITCH, BAT, STUMPS, CATCH,
         /** A catch or a stumping put down. */
         DROP,
+        /**
+         * A fielder picks the ball up where its track has it, and has it in their hand from then on, whatever its
+         * track says, until the {@link #THROW} that may follow.
+         */
+        GATHER,
         /** A fielder who has gathered the ball lets it go at the stumps. */
         THROW,
         ROPE, APPEAL, FINGER, CELEBRATE,

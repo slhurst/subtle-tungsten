@@ -98,8 +98,8 @@ boundary and the numbers it's seeded from) and returns a `MomentScript`, sent on
 - `tracks`: a list of `Track(actor, keyframes)`, each keyframe a time in milliseconds and a place (x, y, z in metres
   from the middle of the pitch). The actors are the ball, the bowler, both batters, the keeper, the nine fielders and
   both umpires.
-- `cues`: timed events with no place: `RELEASE`, `PITCH`, `BAT`, `STUMPS`, `CATCH`, `DROP`, `THROW`, `ROPE`,
-  `APPEAL`, `FINGER`, `CELEBRATE`, `WALK_OFF`. The page hangs poses, sounds and the stumps' flight off them.
+- `cues`: timed events with no place: `RELEASE`, `PITCH`, `BAT`, `STUMPS`, `CATCH`, `DROP`, `GATHER`, `THROW`,
+  `ROPE`, `APPEAL`, `FINGER`, `CELEBRATE`, `WALK_OFF`. The page hangs poses, sounds and the stumps' flight off them.
 - `shots`: the cameras, each a kind and a span: `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`,
   `CELEBRATION`.
 
@@ -113,7 +113,15 @@ The ball's path is in three legs, each a simple ballistic curve:
 3. **Off the bat.** Along the `Shot`'s bearing to its reach, in the air if `aerial`, ending at the fielder's place,
    the rope, or the stand. A `Shot.NOWHERE` ball has no third leg.
 
-Fielders stand where the `Field` puts them, and the one the shot went to moves to meet it. A run out adds the
+Fielders stand where the `Field` puts them, and the one the shot went to (`Scene.Played.fielder`, or whoever is
+nearest to where it was going) fields it: they come in and cut off a ball along the ground where they first can,
+stop a stride short of it, pick it up (`GATHER`) and, if there were runs, throw it in to the keeper, who has come up
+to the stumps and takes it in front of them (`THROW`). Nobody was run out, so the throw never gets there before the
+batters are home, and a fielder who has the ball early holds it for up to a moment (`Flight.HELD_AT_MOST_MS`). The
+fielding fits the runs, as a run out's does: a ball that would have been in a hand too soon for the runs that were
+run wasn't cut off but fetched from where it stopped, and if that is still too soon it wasn't hit so hard and the
+fielder was slower to it. A ball with no run to it is picked up and kept, and one nobody gets to while the moment
+lasts is still being chased as it ends. A run out adds the
 batters' running and the throw: the ball goes where its `Shot` says, the fielder gathers it and throws to the end the
 batter out was running to (which follows from the runs completed and `nonStrikerOut`), and how fast the batters ran
 is solved from how long that took, so that the one out is a stride or three short as the wicket is broken. Batters
@@ -286,7 +294,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   the batter with the bat nowhere near it) and is when the ball passes the bat, which for a ball that bowls the
   batter is in front of the crease, before `STUMPS`; `CATCH` and `DROP` have the catcher as their actor (for a missed
   stumping, `keeper`), `FINGER` has the
-  umpire, and `THROW`, the moment a fielder who has gathered the ball lets it go, has the thrower. `STUMPS` has no
+  umpire, `GATHER`, the moment a fielder picks the ball up, has the fielder, and `THROW`, the moment they let it
+  go, has the thrower. `STUMPS` has no
   actor when the ball breaks the wicket by itself (bowled, or a direct hit), and otherwise whoever broke it: `keeper`
   or `bowler` with the ball in hand (a stumping, or a run out from a throw they took), or `striker` (hit wicket).
   The wicket broken is the one at the end the ball is at (the sign of its `z`) at the cue. `CELEBRATE` has no actor
@@ -354,7 +363,9 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   also takes the helmet off, or the bowler holds the ball up; for a `WIN` both batters, or all the fielders, have
   their arms up. A stump the ball hits comes out of the ground and falls flat, or goes end over end, by the script's
   seed. A wicket broken by hand loses its bails and is only knocked askew, and the ball stays in that hand.
-  The thrower of a `THROW` goes down to the ball as it reaches them and throws at the cue; a catcher who drops it
+  The fielder of a `GATHER` turns to the ball, goes down on their haunches to it as it reaches them and comes up
+  with it in the hand, where it is drawn, whatever its track says, until the `THROW`: for that they turn to where it
+  goes, draw the arm back and throw at the cue, and with no `THROW` they keep it; a catcher who drops it
   puts their hands on their head; batters carry their bats as they run and stretch to ground them at the crease; and
   `SIDE_ON` is square of whichever end the wicket was broken at. Until the
   ball is let go it is drawn in the bowler's hand, and after a `CATCH` in the catcher's, and a catch far from where the catcher stands is dived for. At a `SIGNAL` the umpire
@@ -441,8 +452,11 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   over a third of a second (`script.js`, `eased`): it sets off, pulls up and rounds a corner by degrees, and at a
   steady pace is exactly where the script has it. A body doesn't move all at once either: a pose is gone to in parts
   (`poses.js`, `flow`), whatever leads first, the rest after it, the arms a little past and back (`sums.js`, `settle`),
-  and feet that have somewhere to go are picked up and put down (`stepping`). So a catcher's hands go to the ball
-  once they are under it, give with it as it's taken and bring it in to the chest; the fielding side knows a wicket
+  and feet that have somewhere to go are picked up and put down (`stepping`). A hand that a pose on its way sends
+  into the figure's own trunk or head is put at the nearest place outside (`sums.js`, `outOfBody`, which `strike`
+  asks for every hand that isn't on a bat). So a catcher's hands go to the ball
+  once they are under it, give with it as it's taken and bring it in to the chest; one the ball comes down on top
+  of steps back to make room before the hands go up, and holds it there; the fielding side knows a wicket
   that nobody has to ask for as it falls, the nearest first, crouches and leaps, and those the script has running in
   punch the air as they run; a striker stands up out of a stroke once it's played, and looks to the umpire while an
   appeal is up; a batter's hand goes to the helmet before the helmet comes off; and an umpire bows their head a moment

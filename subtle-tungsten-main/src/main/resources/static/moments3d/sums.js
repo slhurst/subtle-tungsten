@@ -111,6 +111,47 @@ export function turn(from, to) {
     return by;
 }
 
+// How near a hand may come to the spine, to the side of it and in front of or behind it, and how near to the middle of
+// the head, in metres: the chest or a helmet and the hand's own size. And how far forwards of the middle of either a
+// hand that is deep inside is taken to be, so that it comes out at the front
+const TRUNK_CLEAR_M = [.2, .17];
+const HEAD_CLEAR_M = .19;
+const OUT_AT_THE_FRONT_M = .1;
+
+// Where a hand goes that is sent to a place, measured from the hips in the body's own frame (left, up the spine, and
+// the way the chest faces): there, unless that is inside the figure's own trunk or head, and then the nearest place
+// outside. A pose on its way from one to another can ask for that, as when the hands set off for a ball before the
+// body has made room for them. A place just inside is moved straight out, so a hand that brushes the body doesn't
+// jump, and one deep inside comes out in front of the body and not behind it
+export function outOfBody(hand, headAt) {
+    let x = hand[0];
+    let y = hand[1];
+    let z = hand[2];
+    // The trunk is as wide as this from the hips to the shoulders, and narrows to nothing below and above them
+    const girth = smooth(-.14, .02, y) * (1 - smooth(headAt - .22, headAt - .1, y));
+    if (girth > 0) {
+        const wide = TRUNK_CLEAR_M[0] * girth;
+        const deep = TRUNK_CLEAR_M[1] * girth;
+        const inside = Math.hypot(x / wide, z / deep);
+        if (inside < 1) {
+            const front = z + OUT_AT_THE_FRONT_M * girth * (1 - inside);
+            const far = Math.hypot(x / wide, front / deep);
+            x = far < 1e-6 ? 0 : x / far;
+            z = far < 1e-6 ? deep : front / far;
+        }
+    }
+    const inside = Math.hypot(x, y - headAt, z) / HEAD_CLEAR_M;
+    if (inside < 1) {
+        const front = z + OUT_AT_THE_FRONT_M * (1 - inside);
+        const far = Math.hypot(x, y - headAt, front) / HEAD_CLEAR_M;
+        if (far < 1e-6) {
+            return [0, headAt, HEAD_CLEAR_M];
+        }
+        return [x / far, headAt + (y - headAt) / far, front / far];
+    }
+    return [x, y, z];
+}
+
 // A seed from what something is, so that it's drawn alike wherever it's the same
 export function seedOf(text) {
     let seed = 7;

@@ -305,6 +305,9 @@ export function prepare(script, ground) {
     // The ball is in a hand once it's caught, or once a fielder has broken the wicket with it
     const taken = cues.CATCH || (cues.STUMPS && cues.STUMPS.actor && cues.STUMPS.actor !== "striker" ? cues.STUMPS
             : null);
+    // And in a fielder's from when they gather it until they throw it, or for good if they don't
+    const held = cues.GATHER ? { actor: cues.GATHER.actor, from: cues.GATHER.t,
+        to: cues.THROW && cues.THROW.actor === cues.GATHER.actor ? cues.THROW.t : Infinity } : null;
     const party = cues.CELEBRATE || null;
     // A season's moment has the club's side and nobody else (squad1 to squad11, the captain first)
     const squad = Object.keys(tracks).filter(function (actor) {
@@ -325,6 +328,7 @@ export function prepare(script, ground) {
         party: party ? party.detail : null,
         cheers: cheersFor(cues, ball),
         taken: taken,
+        held: held,
         squad: squad,
         fielders: Object.keys(tracks).filter(function (actor) {
             return ["ball", "bowler", "striker", "nonStriker", "keeper", "umpire", "squareLegUmpire"]

@@ -258,6 +258,27 @@ export const DESPAIRING = pose({
 // A bowler with five wickets holds the ball up to the crowd
 export const HOLDING_UP = pose({ lean: -.08, handL: [.27, .9, .06], handR: [-.3, 2, .1] });
 // A throw as the ball goes, and a batter stretching to ground the bat over the crease
+// Down to a ball on the grass in front of them, a place in the figure's own space: on their haunches behind it with
+// the knees apart, the back flat, and both hands to it between them, the throwing hand under it
+export function stooping(ball) {
+    const x = ball[0];
+    const z = ball[2];
+    return pose({
+        hip: [x * .6, .4, z - .56], lean: 1.1, nod: -.1, handR: [x - .02, ball[1] + .03, z],
+        handL: [x + .09, ball[1] + .06, z + .02], footL: [x * .6 + .24, BODY.ankle, z - .3],
+        footR: [x * .6 - .24, BODY.ankle, z - .46], kneeL: [.5, .2, 1], kneeR: [-.5, .2, 1]
+    });
+}
+// Up with the ball in the throwing hand, at the hip, with the eyes on where it's to go
+export const BALL_IN_HAND = pose({
+    hip: [0, .89, 0], lean: .1, handL: [.24, .93, .16], handR: [-.26, .97, .2], footL: [.16, BODY.ankle, .12],
+    footR: [-.16, BODY.ankle, -.12]
+});
+// Side on with the arm drawn back to throw, the other pointing where it's to go and the weight on the back foot
+export const DRAWN_BACK = pose({
+    hip: [0, .85, -.08], lean: -.08, twist: -.8, look: .7, handL: [.14, 1.28, .52], handR: [-.36, 1.42, -.42],
+    footL: [.1, BODY.ankle, .36], footR: [-.14, BODY.ankle, -.3], elbowR: [-.6, -.5, -.6]
+});
 export const THROWN = pose({
     hip: [0, .86, .15], lean: .5, twist: .5, handL: [.3, .9, -.2], handR: [-.12, 1.25, .62],
     footL: [.12, BODY.ankle, .5], footR: [-.12, BODY.ankle + .1, -.35]
@@ -333,13 +354,16 @@ export function catching(figure, playing, cue) {
     // The body goes towards the ball but stays behind it, so that the hands are out in front
     const behind = Math.min(way[1] * near, ball[2] - .34);
     const low = clamp((1 - ball[1]) * .7, 0, .6);
+    // For one that comes down on top of them they step back, a foot behind the other, and don't lean away from it
+    const back = Math.min(0, behind);
     const standing = pose(Object.assign({
         hip: [way[0] * near * .6, clamp(ball[1] - .1, .48, BODY.hip), behind],
         // The eyes are on the ball, which for one above the head means looking up
         nod: clamp((ball[1] - 1.5) * .6, -.2, .5),
         lean: clamp(ball[2] * .6, -.3, .8) + low, roll: -clamp(ball[0] * .5, -.6, .6),
-        lift: clamp(ball[1] - 2.05, 0, .5), footL: [.2 + way[0] * near * .5, BODY.ankle, way[1] * near * .3],
-        footR: [-.2 + way[0] * near * .5, BODY.ankle, way[1] * near * .3]
+        lift: clamp(ball[1] - 2.05, 0, .5),
+        footL: [.2 + way[0] * near * .5, BODY.ankle, way[1] * near * .3 + back * .6],
+        footR: [-.2 + way[0] * near * .5, BODY.ankle, way[1] * near * .3 + back * 1.3]
     }, hands));
     const dive = smooth(.9, 1.8, away);
     if (dive <= 0) {

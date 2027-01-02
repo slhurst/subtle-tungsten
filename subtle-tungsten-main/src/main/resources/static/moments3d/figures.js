@@ -1,7 +1,7 @@
 // The 3D stage's figures (moments3d.js): the bat, and a jointed figure that is posed by where its hands and feet go.
 
 import * as THREE from "three";
-import { clamp, smooth, lerp, lerp3, add3, length3, unit3 } from "./sums.js";
+import { clamp, smooth, lerp, lerp3, add3, length3, unit3, outOfBody } from "./sums.js";
 import { mesh, shadow } from "./ground.js";
 
 // ---- The bat ----
@@ -356,6 +356,23 @@ export function onBody(pose, x, y) {
     return [pose.hip[0] + corner.x, pose.hip[1] + corner.y, pose.hip[2] + corner.z];
 }
 
+const upright = new THREE.Quaternion();
+
+// Where a pose's free hand goes: where the pose has it, unless that is inside the figure's own trunk or head, which it
+// is kept out of
+function clearOfBody(pose, hand) {
+    tilt.set(pose.lean, pose.twist, pose.roll);
+    turned.setFromEuler(tilt);
+    corner.set(hand[0] - pose.hip[0], hand[1] - pose.hip[1], hand[2] - pose.hip[2])
+            .applyQuaternion(upright.copy(turned).invert());
+    const clear = outOfBody([corner.x, corner.y, corner.z], BODY.head);
+    if (clear[0] === corner.x && clear[1] === corner.y && clear[2] === corner.z) {
+        return hand;
+    }
+    corner.set(clear[0], clear[1], clear[2]).applyQuaternion(turned);
+    return [pose.hip[0] + corner.x, pose.hip[1] + corner.y, pose.hip[2] + corner.z];
+}
+
 const onHead = new THREE.Vector3();
 const asHead = new THREE.Quaternion();
 const UPRIGHT = new THREE.Quaternion();
@@ -424,11 +441,13 @@ export function strike(figure, pose) {
             dir[0] * face[1] - dir[1] * face[0]];
         const back = add3(offSide, face, 1 - 2 * changed);
         figure.handL = hold(figure.armL, shoulderL, left, elbowL, dir, back, 1);
-        figure.handR = hold(figure.armR, shoulderR, lerp3(pose.handR, right, both), elbowR, dir,
+        figure.handR = hold(figure.armR, shoulderR, lerp3(clearOfBody(pose, pose.handR), right, both), elbowR, dir,
                 [-back[0], -back[1], -back[2]], both);
     } else {
-        figure.handL = bend(figure.armL, onBody(pose, figure.shoulders, BODY.shoulder), pose.handL, pose.elbowL);
-        figure.handR = bend(figure.armR, onBody(pose, -figure.shoulders, BODY.shoulder), pose.handR, pose.elbowR);
+        figure.handL = bend(figure.armL, onBody(pose, figure.shoulders, BODY.shoulder),
+                clearOfBody(pose, pose.handL), pose.elbowL);
+        figure.handR = bend(figure.armR, onBody(pose, -figure.shoulders, BODY.shoulder),
+                clearOfBody(pose, pose.handR), pose.elbowR);
     }
     bend(figure.legL, onBody(pose, BODY.halfHips, 0), pose.footL, pose.kneeL);
     bend(figure.legR, onBody(pose, -BODY.halfHips, 0), pose.footR, pose.kneeR);
