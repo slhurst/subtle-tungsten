@@ -562,7 +562,12 @@ the team sheet until a side for it is saved; playing or simulating it from the h
   weigh it (defence or attack, stamina or death bowling), and each player's figures in the format.
 - **Confirming.** The sheet's buttons save the side and play or simulate the match with it, or only save it (all a
   later fixture's sheet offers). `teamSheet.js` says how the side stands as it's changed: how many bat, the keeper,
-  the captain and the overseas players, and what would stop it saving.
+  the captain and the overseas players, and what would stop it saving, such as another captain than the club captain.
+- **A side that's refused.** Whatever refuses a side (the captain or keeper isn't in it, two in one place, too many or
+  too few, too many from overseas, somebody hurt, at work or gone since the sheet was opened, or a match that isn't
+  next), the sheet comes back with why and every choice as the user sent it
+  (`SquadPickController.Shown`, which unlike a `Selection` can hold a side that isn't one), and says that it isn't
+  saved. Only whoever can't be picked any more loses their place, as the sheet has none to offer them.
 - **The captain.** The sheet shows the selectors' captain chosen until the user chooses another, and confirming them
   saves no captain (`LineUp.selectorsCaptain`), as before every match had a sheet: a captain left to the selectors
   takes nothing from anyone in the dressing room.

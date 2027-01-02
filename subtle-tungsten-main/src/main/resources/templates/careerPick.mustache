@@ -28,7 +28,7 @@
                         <button type="submit" name="from" value="LAST_SIDE" id="fromLastSide" class="btn {{#fromLastSide}}{{^saved}}btn-primary{{/saved}}{{#saved}}btn-outline-primary{{/saved}}{{/fromLastSide}}{{^fromLastSide}}btn-outline-primary{{/fromLastSide}}"{{#fromLastSide}}{{^saved}} aria-pressed="true"{{/saved}}{{/fromLastSide}}{{^lastSideKnown}} title="You haven't picked a {{format}} side yet, so this starts from the selectors' side"{{/lastSideKnown}}>Your last {{format}} side</button>
                     </div>
                     </div>
-                    <p class="small text-body-secondary mb-0" id="startFromNote">{{#saved}}This is the side you saved for this match. Starting from either again puts it aside.{{/saved}}{{^saved}}Your choice is remembered for the matches after this one.{{^lastSideKnown}}{{#fromLastSide}} You haven't picked a {{format}} side yet, so this is the selectors' side.{{/fromLastSide}}{{/lastSideKnown}}{{/saved}}</p>
+                    <p class="small text-body-secondary mb-0" id="startFromNote">{{#refused}}This is the side as you sent it, which hasn't been saved.{{#saved}} The one you saved before still stands.{{/saved}} Starting from either puts it aside.{{/refused}}{{^refused}}{{#saved}}This is the side you saved for this match. Starting from either again puts it aside.{{/saved}}{{^saved}}Your choice is remembered for the matches after this one.{{^lastSideKnown}}{{#fromLastSide}} You haven't picked a {{format}} side yet, so this is the selectors' side.{{/fromLastSide}}{{/lastSideKnown}}{{/saved}}{{/refused}}</p>
                     {{#note}}<p class="small text-danger mb-0 mt-1" id="lastSideNote">{{note}}</p>{{/note}}
                     {{#lapsed}}<p class="text-danger small mb-0 mt-1" id="lapsed">The side you saved can't play: {{.}}. Choose it again.</p>{{/lapsed}}
                 </form>
@@ -56,7 +56,7 @@
                 </div>
                 {{/conceded}}
                 {{^conceded}}
-                <form action="/career/squad/pick" method="post" id="pickForm" data-max-overseas="{{maxOverseas}}" data-size="{{size}}">
+                <form action="/career/squad/pick" method="post" id="pickForm" data-max-overseas="{{maxOverseas}}" data-size="{{size}}"{{#clubCaptainId}} data-club-captain="{{clubCaptainId}}"{{/clubCaptainId}}>
                     <input type="hidden" name="fixtureId" value="{{fixtureId}}">
                     <p class="small fw-semibold" id="sheetSummary" role="status" hidden></p>
                     <div class="table-responsive">
