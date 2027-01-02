@@ -333,6 +333,16 @@ html[data-st-motion].st-busy .st-navbar::after {
     html[data-st-motion] .latest-result:nth-of-type(4) { animation-delay: 490ms; }
     html[data-st-motion] .latest-result:nth-of-type(n+5) { animation-delay: 570ms; }
 
+    /* A result is announced: the trophy lands, the headline draws itself together, and an innings' score comes up */
+    html[data-st-motion] .st-result-mark {
+        animation: st-pop 700ms var(--st-ease-spring) 200ms backwards;
+    }
+
+    html[data-st-motion] #resultHeadline,
+    html[data-st-motion] .headline-score {
+        animation: st-title-in 800ms var(--st-ease-out) 150ms backwards;
+    }
+
     /* A 3D moment fades up over its card */
     html[data-st-motion] .moment-overlay {
         animation: st-fade 300ms ease-out;
@@ -436,6 +446,7 @@ html[data-st-motion].st-busy .st-navbar::after {
     from { transform: translateY(-.6rem) scale(1.15); }
 }
 
+/* Nothing that changes a line's width, which could wrap a long headline and shift what's under it */
 @keyframes st-title-in {
-    from { opacity: 0; letter-spacing: .3em; transform: scale(.94); }
+    from { opacity: 0; transform: translateY(.35em) scale(.94); filter: blur(3px); }
 }
