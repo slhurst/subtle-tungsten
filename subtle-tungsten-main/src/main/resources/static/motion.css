@@ -149,6 +149,30 @@ html[data-st-motion].st-busy .st-navbar::after {
         animation: st-rise var(--st-dur-3) var(--st-ease-out) backwards;
     }
 
+    /* The scoreboard is such a card, so its flourishes (atmosphere.css) are named here after its coming up, or that
+       would take their place. Listed after it rather than instead of it, as taking it away and putting it back would
+       bring the scoreboard up again after every flourish */
+    html[data-st-motion] main .card.scoreboard.flourish-four.flourish-four {
+        animation: st-rise var(--st-dur-3) var(--st-ease-out) backwards, flourish-glow-four 1.2s ease-out;
+    }
+
+    html[data-st-motion] main .card.scoreboard.flourish-six.flourish-six {
+        animation: st-rise var(--st-dur-3) var(--st-ease-out) backwards, flourish-glow-six 1.2s ease-out;
+    }
+
+    html[data-st-motion] main .card.scoreboard.flourish-wicket.flourish-wicket {
+        animation: st-rise var(--st-dur-3) var(--st-ease-out) backwards, flourish-shake .5s ease-in-out,
+                flourish-glow-wicket 1.2s ease-out;
+    }
+
+    html[data-st-motion] main .card.scoreboard.flourish-milestone.flourish-milestone {
+        animation: st-rise var(--st-dur-3) var(--st-ease-out) backwards, flourish-glow-milestone 1.5s ease-out;
+    }
+
+    html[data-st-motion] main .card.scoreboard.flourish-result.flourish-result {
+        animation: st-rise var(--st-dur-3) var(--st-ease-out) backwards, flourish-glow-result 1.5s ease-out;
+    }
+
     html[data-st-motion] main :is(.card, .alert, .st-rise):nth-child(2) { animation-delay: 50ms; }
     html[data-st-motion] main :is(.card, .alert, .st-rise):nth-child(3) { animation-delay: 100ms; }
     html[data-st-motion] main :is(.card, .alert, .st-rise):nth-child(4) { animation-delay: 150ms; }
