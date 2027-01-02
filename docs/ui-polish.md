@@ -3,6 +3,9 @@
 The career is designed for desktop widths. It isn't meant to be played on a phone for now, so a narrow screen only has
 to not break badly.
 
+The pages can wear other looks than the one described here, and move in them (`looks.md`). This is the Classic look,
+and what's true of the pages in any of them: how they're built, navigated and laid out.
+
 ## Principles
 
 - **Server-rendered first.** The pages are Mustache with small scripts, and work without scripts where they can.

@@ -33,6 +33,17 @@ module.exports = defineConfig({
     use: {
         ...devices["Desktop Chrome"],
         baseURL: "http://localhost:" + port,
+        // The pages are opened in the classic look, as they were before there were looks (docs/looks.md), by every
+        // test but the looks' own. What moves in the others is drawn in software here too, which on CI's few cores
+        // left a page seconds in answering a click, and tests that are about something else failing for want of time.
+        // E2E_LOOK names another look to open them in
+        storageState: {
+            cookies: [],
+            origins: [{
+                origin: "http://localhost:" + port,
+                localStorage: [{ name: "st-look", value: process.env.E2E_LOOK || "classic" }]
+            }]
+        },
         // WebGL drawn in software, so that a machine with no GPU draws, and one with a GPU draws the same
         launchOptions: { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
         screenshot: "only-on-failure",

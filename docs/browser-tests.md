@@ -20,6 +20,12 @@ is unit tested instead (`js-tests.md`).
   server, and Bowl next over is where it was after an over.
 - **Simulating the rest:** a reply saying the innings is over, arriving while the server plays the match out, doesn't
   take the page anywhere but the end of the match.
+- **The look:** each look can be chosen from the header's list, the choice outlasts the page, Classic has nothing
+  moving, and the development page of 3D moments keeps to Classic whatever is chosen (`looks.md`). In each look that
+  moves, nothing does for someone who has asked for less motion. An over is played on the match page with everything
+  moving, and a figure on the scoreboard leaves one ghost of its old value as it changes. A page gives way to the
+  next with a transition only in a look that moves, one too slow in being drawn for its transition reports no error,
+  and a celebration on the hub (a made-up one, on another page) is greeted with confetti once, and never in Classic.
 - **The career hub's shortcut:** N presses Continue, which is sent once however often the key is pressed, then follows
   Pick your side, and does nothing on the team sheet. Switched off in the list of shortcuts, it does nothing.
 
@@ -32,6 +38,14 @@ survives silently.
 new temporary directory, so they never touch `~/.subtle-tungsten`. WebGL is drawn in software (SwiftShader), so a
 machine with no GPU can run them and one with a GPU draws the same picture. CI runs them in the `browser` job of the
 Java CI workflow, apart from the Maven build, and uploads the report when they fail.
+
+Every test but the looks' own (`looks.spec.js`) opens the pages in the classic look, which the configuration leaves
+in the browser's storage. SwiftShader draws the whole page, not only the 3D, and it's slow at what moves in the
+other looks: on four cores, which is what CI has, a page in the default look took seconds to answer a click after it
+loaded. On CI the suite took two to four times as long, and tests of other things failed now and then for want of
+time. A browser left to draw the pages its own way is several times quicker at it. `E2E_LOOK=pavilion npx
+playwright test` runs them in another look all the same, which is worth doing after a change to a look that might
+get in a page's way.
 
 ## Choices
 

@@ -3,7 +3,7 @@
 <nav class="st-career-nav mb-4" aria-label="Pages">
     <ul class="nav st-career-tabs">
     {{#careerNav}}
-        <li class="nav-item"><a class="nav-link{{#active}} active{{/active}}" href="{{path}}"{{#active}} aria-current="page"{{/active}}>{{label}}</a></li>
+        <li class="nav-item"><a class="nav-link{{#active}} active{{/active}}" href="{{path}}"{{#active}} aria-current="page"{{/active}}>{{label}}{{#active}}<span class="st-tab-line" aria-hidden="true"></span>{{/active}}</a></li>
     {{/careerNav}}
     </ul>
 </nav>

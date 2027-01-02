@@ -1,0 +1,2736 @@
+/* The floodlit look: a night match on television. The pages are dressed as a broadcaster's graphics: deep navy under
+   the lights, one electric lime for whatever is live or the user's own, a condensed capital face for headings, labels
+   and the big figures, and slanted plates (buttons, badges, the over's balls) cut like a score graphic's. The dark
+   theme is its home; the light theme is the day session, a cool white studio that keeps the navy for its structure
+   and lime only as a fill behind dark words, where it can be read.
+
+   Every rule is nested under the look's name on the root element (looks.css says why). The fonts are the look's own
+   (fonts/floodlit, with their licence), named apart from any other look's copy of the same family. */
+
+@font-face {
+    font-family: "Floodlit Display";
+    src: url("/fonts/floodlit/barlow-condensed-500.woff2") format("woff2");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Floodlit Display";
+    src: url("/fonts/floodlit/barlow-condensed-600.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Floodlit Display";
+    src: url("/fonts/floodlit/barlow-condensed-700.woff2") format("woff2");
+    font-weight: 700 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Floodlit Text";
+    src: url("/fonts/floodlit/inter-latin-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+html[data-st-look=floodlit] {
+    /* The package's own colours, the same by day and by night */
+    --fl-lime: #c6ff3d;
+    --fl-lime-rgb: 198, 255, 61;
+    --fl-cyan: #46d7ff;
+    --fl-magenta: #ff3d81;
+    --fl-wicket: #e8125c;
+    --fl-amber: #ffc53d;
+    --fl-ink: #070b18;
+    --fl-navy: #0b1430;
+    --fl-display: "Floodlit Display", "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+    --fl-text-face: "Floodlit Text", Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* How far every plate leans */
+    --fl-skew: -12deg;
+
+    /* The day session: what the light theme is made of. The dark theme below replaces each */
+    --fl-bg: #edf1f8;
+    --fl-panel: #ffffff;
+    --fl-panel-solid: #ffffff;
+    --fl-panel-2: #f2f5fb;
+    --fl-field: #ffffff;
+    --fl-line: rgba(13, 24, 56, .11);
+    --fl-line-strong: rgba(13, 24, 56, .24);
+    --fl-text: #0b1430;
+    --fl-text-2: #48557a;
+    --fl-text-3: #5f6c89;
+    /* The fill of a primary action and the words on it, and the accent as words and outlines on the page */
+    --fl-accent: #0b1430;
+    --fl-accent-hover: #18265a;
+    --fl-accent-active: #050a1c;
+    --fl-on-accent: #c6ff3d;
+    --fl-accent-text: #1740d6;
+    --fl-accent-text-hover: #0d2ba3;
+    --fl-accent-rgb: 23, 64, 214;
+    --fl-hot: #c4124f;
+    --fl-hot-rgb: 196, 18, 79;
+    --fl-good: #0a7a4c;
+    --fl-good-rgb: 10, 122, 76;
+    --fl-warn: #8a5300;
+    --fl-data: #00708c;
+    --fl-hover: rgba(23, 64, 214, .055);
+    --fl-mine: rgba(198, 255, 61, .5);
+    --fl-mine-text: #0b1430;
+    --fl-card-shadow: 0 1px 2px rgba(11, 20, 48, .05), 0 14px 30px -18px rgba(11, 20, 48, .28);
+    --fl-card-sheen: none;
+    --fl-glow: 0 6px 18px -6px rgba(11, 20, 48, .55);
+    --fl-glow-strong: 0 8px 22px -6px rgba(11, 20, 48, .7);
+    --fl-tick: var(--fl-accent-text);
+    /* The line under a link in running words */
+    --fl-link-line: rgba(var(--fl-accent-rgb), .45);
+    /* The chevrons cut into a main button, in the colour of its words */
+    --fl-chevrons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 22' fill='none' stroke='%23c6ff3d' stroke-width='3.4' stroke-linecap='square'%3E%3Cpath d='M4 3l8 8-8 8M16 3l8 8-8 8'/%3E%3C/svg%3E");
+
+    /* Bootstrap's own variables, and the app's (style.css, atmosphere.css, insight.css), set to the look's */
+    --bs-body-font-family: var(--fl-text-face);
+    --bs-body-bg: var(--fl-bg);
+    --bs-body-bg-rgb: 237, 241, 248;
+    --bs-body-color: var(--fl-text);
+    --bs-body-color-rgb: 11, 20, 48;
+    --bs-emphasis-color: #050a1c;
+    --bs-emphasis-color-rgb: 5, 10, 28;
+    --bs-secondary-color: var(--fl-text-2);
+    --bs-secondary-color-rgb: 72, 85, 122;
+    --bs-tertiary-color: var(--fl-text-3);
+    --bs-secondary-bg: #dfe6f2;
+    --bs-secondary-bg-rgb: 223, 230, 242;
+    --bs-tertiary-bg: #eef2f9;
+    --bs-tertiary-bg-rgb: 238, 242, 249;
+    --bs-heading-color: inherit;
+    --bs-border-color: var(--fl-line-strong);
+    --bs-border-color-translucent: var(--fl-line);
+    --bs-border-radius: .25rem;
+    --bs-border-radius-sm: .1875rem;
+    --bs-border-radius-lg: .375rem;
+    --bs-primary: var(--fl-accent);
+    --bs-primary-rgb: 11, 20, 48;
+    --bs-primary-text-emphasis: var(--fl-accent-text-hover);
+    --bs-primary-bg-subtle: #e4eafd;
+    --bs-primary-border-subtle: #a9b9f1;
+    --bs-link-color: var(--fl-accent-text);
+    --bs-link-color-rgb: var(--fl-accent-rgb);
+    --bs-link-hover-color: var(--fl-accent-text-hover);
+    --bs-link-hover-color-rgb: 13, 43, 163;
+    --bs-focus-ring-color: rgba(var(--fl-accent-rgb), .3);
+    --bs-success: var(--fl-good);
+    --bs-success-rgb: var(--fl-good-rgb);
+    --bs-success-text-emphasis: #075c39;
+    --bs-success-bg-subtle: #e2f6ec;
+    --bs-success-border-subtle: #9fd9bd;
+    --bs-danger: var(--fl-hot);
+    --bs-danger-rgb: var(--fl-hot-rgb);
+    --bs-danger-text-emphasis: #9c0d3e;
+    --bs-danger-bg-subtle: #fde7ee;
+    --bs-danger-border-subtle: #f3a9c1;
+    --bs-warning-text-emphasis: #6f4300;
+    --bs-warning-bg-subtle: #fff4d6;
+    --bs-warning-border-subtle: #f1cf7a;
+    --bs-info-text-emphasis: #04566c;
+    --bs-info-bg-subtle: #dff5fb;
+    --bs-info-border-subtle: #97d7e8;
+    --bs-light-text-emphasis: var(--fl-text);
+    --bs-light-bg-subtle: #f6f8fc;
+    --bs-light-border-subtle: var(--fl-line-strong);
+    --bs-code-color: #b3155c;
+    --st-green: var(--fl-accent);
+    --st-green-dark: var(--fl-accent-hover);
+    --st-green-text: var(--fl-accent-text);
+    --st-green-rgb: var(--fl-accent-rgb);
+    --st-page-bg: var(--fl-bg);
+    --st-amber-text: var(--fl-warn);
+    --st-grass: #3f9d63;
+    --st-grass-edge: #2f7d4d;
+    --st-pitch: #e0cd9c;
+    --st-series-you: #1740d6;
+    --st-series-them: #d81b6a;
+
+    scrollbar-color: rgba(72, 85, 122, .45) transparent;
+
+    /* The ball in the header */
+    --st-ball: var(--fl-lime);
+    --st-ball-seam: var(--fl-ink);
+
+    /* The motion layer's (motion.css): quicker and crisper than its own, as a graphics package cuts rather than
+       drifts, with the look's colours for what it draws. They're said of the root with the motion layer's own mark,
+       since that stylesheet comes after this one and would otherwise have the last word */
+    &[data-st-motion] {
+        --st-ease-out: cubic-bezier(.16, 1, .3, 1);
+        --st-dur-1: 110ms;
+        --st-dur-2: 220ms;
+        --st-dur-3: 400ms;
+        --st-tab-line: var(--fl-tick);
+        --st-pill: rgba(var(--fl-lime-rgb), .16);
+        --st-busy-bar: #ffffff;
+        --st-sheen: rgba(214, 255, 120, .42);
+        --st-confetti: #c6ff3d, #46d7ff, #ffffff, #ff3d81;
+        /* The flourishes glow in the look's colours (the keyframes are at the foot of this file) */
+        --st-glow-four: fl-glow-four;
+        --st-glow-six: fl-glow-six;
+        --st-glow-wicket: fl-glow-wicket;
+        --st-glow-milestone: fl-glow-milestone;
+        --st-glow-result: fl-glow-result;
+    }
+
+    /* For someone who has asked for less motion, every change this look times happens at once: its transitions all
+       take their time from these, and the motion layer uses them only for those who haven't asked */
+    @media (prefers-reduced-motion: reduce) {
+        &[data-st-motion] {
+            --st-dur-1: 0ms;
+            --st-dur-2: 0ms;
+            --st-dur-3: 0ms;
+        }
+    }
+
+    /* Night: the look's home */
+    &[data-bs-theme=dark] {
+        --fl-bg: #070b18;
+        --fl-panel: rgba(134, 160, 255, .065);
+        --fl-panel-solid: #10162b;
+        --fl-panel-2: rgba(134, 160, 255, .08);
+        --fl-field: rgba(3, 6, 16, .55);
+        --fl-line: rgba(150, 175, 255, .13);
+        --fl-line-strong: rgba(150, 175, 255, .26);
+        --fl-text: #e9eefc;
+        --fl-text-2: #a0acd0;
+        --fl-text-3: #7b89b1;
+        --fl-accent: #c6ff3d;
+        --fl-accent-hover: #dcff85;
+        --fl-accent-active: #aee624;
+        --fl-on-accent: #070b18;
+        --fl-accent-text: #c6ff3d;
+        --fl-accent-text-hover: #e0ff94;
+        --fl-accent-rgb: 198, 255, 61;
+        --fl-hot: #ff6b9c;
+        --fl-hot-rgb: 255, 107, 156;
+        --fl-good: #4fe3a3;
+        --fl-good-rgb: 79, 227, 163;
+        --fl-warn: #ffd166;
+        --fl-data: #6fe0ff;
+        --fl-hover: rgba(150, 175, 255, .07);
+        --fl-mine: rgba(198, 255, 61, .13);
+        --fl-mine-text: #d9ff7a;
+        --fl-card-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 18px 40px -24px rgba(0, 0, 0, .8);
+        --fl-card-sheen: linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, 0) 7rem);
+        --fl-glow: 0 0 22px -2px rgba(198, 255, 61, .45);
+        --fl-glow-strong: 0 0 30px 0 rgba(198, 255, 61, .65);
+        --fl-tick: var(--fl-lime);
+        --fl-link-line: rgba(198, 255, 61, .7);
+        --fl-chevrons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 22' fill='none' stroke='%23070b18' stroke-width='3.4' stroke-linecap='square'%3E%3Cpath d='M4 3l8 8-8 8M16 3l8 8-8 8'/%3E%3C/svg%3E");
+
+        --bs-body-bg-rgb: 7, 11, 24;
+        --bs-body-color-rgb: 233, 238, 252;
+        --bs-emphasis-color: #ffffff;
+        --bs-emphasis-color-rgb: 255, 255, 255;
+        --bs-secondary-color-rgb: 160, 172, 208;
+        --bs-secondary-bg: #1b2543;
+        --bs-secondary-bg-rgb: 27, 37, 67;
+        --bs-tertiary-bg: #151d36;
+        --bs-tertiary-bg-rgb: 21, 29, 54;
+        --bs-primary-rgb: 198, 255, 61;
+        --bs-primary-bg-subtle: rgba(198, 255, 61, .1);
+        --bs-primary-border-subtle: rgba(198, 255, 61, .4);
+        /* By night a link is a pale lime over a line of the accent, so that a paragraph of names isn't a paragraph
+           of the accent itself, which is left for what's live */
+        --bs-link-color: #d9f99a;
+        --bs-link-color-rgb: 217, 249, 154;
+        --bs-link-hover-color: var(--fl-lime);
+        --bs-link-hover-color-rgb: 198, 255, 61;
+        --bs-success-text-emphasis: #8df0c4;
+        --bs-success-bg-subtle: rgba(79, 227, 163, .1);
+        --bs-success-border-subtle: rgba(79, 227, 163, .35);
+        --bs-danger-text-emphasis: #ff9dbd;
+        --bs-danger-bg-subtle: rgba(255, 61, 129, .12);
+        --bs-danger-border-subtle: rgba(255, 61, 129, .4);
+        --bs-warning-text-emphasis: #ffdf8f;
+        --bs-warning-bg-subtle: rgba(255, 197, 61, .1);
+        --bs-warning-border-subtle: rgba(255, 197, 61, .38);
+        --bs-info-text-emphasis: #a5ebff;
+        --bs-info-bg-subtle: rgba(70, 215, 255, .09);
+        --bs-info-border-subtle: rgba(70, 215, 255, .35);
+        --bs-light-bg-subtle: rgba(134, 160, 255, .07);
+        --bs-code-color: #ff9dbd;
+        --st-grass: #1f8a50;
+        --st-grass-edge: #14613a;
+        --st-pitch: #c9b57f;
+        --st-series-you: #c6ff3d;
+        --st-series-them: #ff5c9a;
+        scrollbar-color: rgba(150, 175, 255, .3) transparent;
+    }
+
+    /* ------------------------------------------------------------------ The page */
+
+    body {
+        background-color: var(--fl-bg);
+        background-image:
+            radial-gradient(70rem 34rem at 50% -14rem, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 70%),
+            linear-gradient(180deg, #f5f8fd, #e8edf6 70rem);
+        background-repeat: no-repeat;
+        font-feature-settings: "cv11", "ss03", "calt";
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+
+    /* The lights: beams fanning in from two pylons beyond the top corners, fixed over the page as the stands are over
+       the ground. Faint enough never to be read as anything but air */
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            conic-gradient(from 112deg at -6% -12%, transparent 0deg, rgba(23, 64, 214, .05) 7deg, transparent 15deg,
+                transparent 22deg, rgba(23, 64, 214, .04) 29deg, transparent 38deg, transparent 47deg,
+                rgba(23, 64, 214, .03) 53deg, transparent 62deg, transparent 360deg),
+            conic-gradient(from 186deg at 106% -12%, transparent 0deg, rgba(23, 64, 214, .03) 9deg, transparent 18deg,
+                transparent 25deg, rgba(23, 64, 214, .04) 33deg, transparent 41deg, transparent 48deg,
+                rgba(23, 64, 214, .05) 55deg, transparent 62deg, transparent 360deg);
+        -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%);
+        mask-image: linear-gradient(180deg, #000, transparent 85%);
+    }
+
+    &[data-bs-theme=dark] body {
+        background-image:
+            radial-gradient(64rem 30rem at 8% -12rem, rgba(86, 128, 255, .26), rgba(86, 128, 255, 0) 70%),
+            radial-gradient(56rem 28rem at 96% -13rem, rgba(198, 255, 61, .09), rgba(198, 255, 61, 0) 70%),
+            linear-gradient(180deg, #0b1228, #070b18 52rem);
+    }
+
+    &[data-bs-theme=dark] body::before {
+        background:
+            conic-gradient(from 112deg at -6% -12%, transparent 0deg, rgba(160, 190, 255, .075) 7deg, transparent 15deg,
+                transparent 22deg, rgba(160, 190, 255, .06) 29deg, transparent 38deg, transparent 47deg,
+                rgba(160, 190, 255, .045) 53deg, transparent 62deg, transparent 360deg),
+            conic-gradient(from 186deg at 106% -12%, transparent 0deg, rgba(160, 190, 255, .045) 9deg, transparent 18deg,
+                transparent 25deg, rgba(160, 190, 255, .06) 33deg, transparent 41deg, transparent 48deg,
+                rgba(160, 190, 255, .075) 55deg, transparent 62deg, transparent 360deg);
+    }
+
+    ::selection {
+        background: var(--fl-lime);
+        color: var(--fl-ink);
+    }
+
+    /* Whatever the keyboard is on is ringed in the accent, wherever nothing more particular says how */
+    :focus-visible {
+        outline: 2px solid var(--fl-accent-text);
+        outline-offset: 2px;
+    }
+
+    /* ------------------------------------------------------------------ Type */
+
+    h1, h2, h3, h4, h5, h6,
+    .h1, .h2, .h3, .h4, .h5, .h6 {
+        font-family: var(--fl-display);
+        font-weight: 700;
+        letter-spacing: .015em;
+        line-height: 1.05;
+        text-transform: uppercase;
+    }
+
+    h1, .h1, h1.h3, h1.h4 {
+        font-size: 2.5rem;
+        letter-spacing: .01em;
+    }
+
+    .card h1.h3, .card h1.h4, h1.h4 {
+        font-size: 2.125rem;
+    }
+
+    .h3, .h4 {
+        font-size: 1.75rem;
+    }
+
+    /* A section's title, with the package's tick before it */
+    .h5 {
+        font-size: 1.375rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+    }
+
+    main h2.h5::before,
+    main h1::before {
+        content: "";
+        display: inline-block;
+        width: .34em;
+        height: .72em;
+        margin-right: .42em;
+        background: var(--fl-tick);
+        transform: skewX(var(--fl-skew));
+    }
+
+    /* A title laid out as a row (an innings and its total) would have the tick spaced out as a third part of it, so
+       it goes without, and its total is lit instead */
+    main h2.h5.d-flex::before {
+        content: none;
+    }
+
+    main h2.h5.d-flex {
+        align-items: baseline;
+    }
+
+    .scorecard-innings .innings-total {
+        font-size: 1.625rem;
+        font-weight: 700;
+        letter-spacing: .02em;
+        color: var(--fl-accent-text);
+    }
+
+    /* A part of a section: a label more than a heading */
+    .h6 {
+        font-size: 1rem;
+        font-weight: 600;
+        letter-spacing: .1em;
+        color: var(--fl-text-2);
+    }
+
+    .alert .h6, .alert-heading {
+        color: inherit;
+    }
+
+    .label {
+        font-family: var(--fl-display);
+        font-size: .8125rem;
+        font-weight: 600;
+        letter-spacing: .14em;
+        color: var(--fl-text-2);
+        opacity: 1;
+    }
+
+    .lead {
+        font-size: 1.125rem;
+        font-weight: 400;
+    }
+
+    strong, b, .fw-semibold, .fw-bold {
+        font-weight: 650;
+    }
+
+    a {
+        text-underline-offset: .2em;
+        text-decoration-thickness: 1px;
+        text-decoration-color: var(--fl-link-line);
+        transition: color var(--st-dur-1), text-decoration-color var(--st-dur-1);
+    }
+
+
+    a:hover {
+        text-decoration-color: currentColor;
+    }
+
+    kbd {
+        padding: .1rem .42rem;
+        border: 1px solid var(--fl-line-strong);
+        border-bottom-width: 2px;
+        border-radius: 3px;
+        background: var(--fl-panel-2);
+        color: var(--fl-text);
+        font-family: var(--fl-display);
+        font-size: .95em;
+        font-weight: 600;
+        letter-spacing: .04em;
+    }
+
+    hr {
+        border-color: var(--fl-line-strong);
+        opacity: 1;
+    }
+
+    /* ------------------------------------------------------------------ The header */
+
+    /* Dark by day as by night, as the strap along the top of the picture is. The accent runs along its foot, bright
+       under the name and gone by the far end */
+    .st-navbar {
+        padding-top: .3rem;
+        padding-bottom: .3rem;
+        background: linear-gradient(180deg, #0c1430, #070b18);
+        box-shadow: inset 0 -1px rgba(255, 255, 255, .09), 0 12px 28px -18px rgba(3, 6, 16, .9);
+    }
+
+    .st-navbar::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--fl-lime), var(--fl-lime) 14rem, rgba(var(--fl-lime-rgb), .12) 60%,
+                rgba(var(--fl-lime-rgb), 0));
+        box-shadow: 0 0 12px rgba(var(--fl-lime-rgb), .5);
+    }
+
+    .st-navbar .navbar-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: .55rem;
+        padding-top: .15rem;
+        padding-bottom: .15rem;
+        font-family: var(--fl-display);
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: .09em;
+        line-height: 1;
+        text-transform: uppercase;
+        color: #fff;
+    }
+
+    .st-brand-mark {
+        filter: drop-shadow(0 0 6px rgba(var(--fl-lime-rgb), .55));
+    }
+
+    .st-career-groups {
+        gap: .25rem;
+        margin-left: .75rem;
+    }
+
+    .st-career-groups .nav-link {
+        padding: .3rem .95rem;
+        border-radius: 0;
+        font-family: var(--fl-display);
+        font-size: 1.0625rem;
+        font-weight: 600;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        color: rgba(233, 238, 252, .72);
+        transition: color var(--st-dur-1);
+    }
+
+    .st-career-groups .nav-link:hover {
+        background: none;
+        color: #fff;
+    }
+
+    .st-career-groups .nav-link.active {
+        color: var(--fl-lime);
+        font-weight: 600;
+    }
+
+    /* The pill behind the shown group is a plate like any other, which the motion layer slides */
+    .st-pill {
+        border: 1px solid rgba(var(--fl-lime-rgb), .45);
+        border-radius: 2px;
+        transform: skewX(var(--fl-skew));
+    }
+
+    .st-navbar .theme-toggle {
+        --bs-btn-color: rgba(233, 238, 252, .78);
+        --bs-btn-hover-color: #fff;
+        --bs-btn-active-color: #fff;
+        --bs-btn-hover-bg: rgba(255, 255, 255, .09);
+        --bs-btn-active-bg: rgba(255, 255, 255, .14);
+        --bs-btn-border-radius: 2px;
+        font-family: var(--fl-display);
+        font-weight: 600;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+    }
+
+    .st-navbar .theme-toggle .st-words,
+    .st-navbar .theme-toggle.main-menu {
+        font-size: 1rem;
+    }
+
+    .st-navbar .theme-toggle:focus-visible {
+        outline: 2px solid var(--fl-lime);
+        outline-offset: 1px;
+        box-shadow: none;
+        border-color: transparent;
+    }
+
+    .st-navbar .nav-link:focus-visible {
+        outline: 2px solid var(--fl-lime);
+        outline-offset: 1px;
+        box-shadow: none;
+    }
+
+    /* The sun and the moon are drawn, as the rest of the header's marks are, rather than left to the system's emoji */
+    .theme-toggle .for-light > span[aria-hidden],
+    .theme-toggle .for-dark > span[aria-hidden] {
+        width: 1em;
+        height: 1em;
+        font-size: 0;
+        background: currentColor;
+        -webkit-mask: var(--fl-icon) center / 1.1rem no-repeat;
+        mask: var(--fl-icon) center / 1.1rem no-repeat;
+    }
+
+    .theme-toggle .for-light > span[aria-hidden],
+    .theme-toggle .for-dark > span[aria-hidden] {
+        width: 1.1rem;
+        height: 1.1rem;
+    }
+
+    .theme-toggle .for-light > span[aria-hidden] {
+        --fl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.2'/%3E%3Cpath d='M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8'/%3E%3C/svg%3E");
+    }
+
+    .theme-toggle .for-dark > span[aria-hidden] {
+        --fl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z'/%3E%3C/svg%3E");
+    }
+
+    /* The list of looks, a panel of the same glass */
+    .st-looks {
+        padding: .6rem;
+        border: 1px solid var(--fl-line-strong);
+        border-top: 2px solid var(--fl-lime);
+        border-radius: 4px;
+        background: var(--fl-panel-solid);
+        color: var(--fl-text);
+        box-shadow: 0 1.25rem 3rem -1rem rgba(3, 6, 16, .6);
+    }
+
+    &[data-bs-theme=dark] .st-looks {
+        background: rgba(13, 19, 40, .86);
+        -webkit-backdrop-filter: blur(14px) saturate(1.4);
+        backdrop-filter: blur(14px) saturate(1.4);
+    }
+
+    .st-looks-title {
+        font-family: var(--fl-display);
+        font-size: .8125rem;
+        font-weight: 600;
+        letter-spacing: .14em;
+        color: var(--fl-text-2);
+    }
+
+    .st-look-choice {
+        border-radius: 3px;
+        transition: background-color var(--st-dur-1);
+    }
+
+    .st-look-choice:hover,
+    .st-look-choice:focus-visible {
+        background: var(--fl-hover);
+    }
+
+    .st-look-choice strong {
+        font-family: var(--fl-display);
+        font-size: 1.125rem;
+        font-weight: 600;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+    }
+
+    .st-look-choice small {
+        color: var(--fl-text-2);
+    }
+
+    .st-look-swatch {
+        border-radius: 3px;
+        border-color: var(--fl-line-strong);
+    }
+
+    .st-look-choice[data-look=floodlit] {
+        background: rgba(var(--fl-accent-rgb), .09);
+    }
+
+    .st-look-choice[data-look=floodlit]::after {
+        color: var(--fl-accent-text);
+    }
+
+    /* ------------------------------------------------------------------ A career's pages */
+
+    .st-career-tabs {
+        gap: 1.75rem;
+        border-bottom-color: var(--fl-line-strong);
+    }
+
+    .st-career-tabs .nav-link {
+        padding: .2rem 0 .6rem;
+        font-family: var(--fl-display);
+        font-size: 1.0625rem;
+        font-weight: 600;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        color: var(--fl-text-2);
+        transition: color var(--st-dur-1);
+    }
+
+    .st-career-tabs .nav-link:hover,
+    .st-career-tabs .nav-link.active {
+        color: var(--fl-text);
+    }
+
+    .st-tab-line {
+        height: 3px;
+        border-radius: 0;
+        transform: skewX(-30deg);
+    }
+
+    &[data-bs-theme=dark] .st-tab-line {
+        box-shadow: 0 0 12px rgba(var(--fl-lime-rgb), .7);
+    }
+
+    .st-back {
+        font-family: var(--fl-display);
+        font-size: .9375rem;
+        font-weight: 600;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+    }
+
+    /* ------------------------------------------------------------------ Panels */
+
+    /* Glass: a fill the lights show through, a hairline round it and a brighter one along its top edge. Nothing here
+       may make a card a layer of its own (a filter, a transform), as a 3D moment can fill the window from inside one */
+    .card {
+        --bs-card-bg: var(--fl-panel);
+        --bs-card-border-color: var(--fl-line);
+        --bs-card-cap-bg: transparent;
+        --bs-card-border-radius: .375rem;
+        --bs-card-inner-border-radius: calc(.375rem - 1px);
+        --bs-card-color: var(--fl-text);
+        background-image: var(--fl-card-sheen);
+        background-repeat: no-repeat;
+        box-shadow: var(--fl-card-shadow);
+    }
+
+    .card.border-primary {
+        border-color: rgba(var(--fl-accent-rgb), .6) !important;
+    }
+
+    .card-header {
+        border-bottom-color: var(--fl-line);
+        font-family: var(--fl-display);
+        font-size: 1.0625rem;
+        font-weight: 600;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+    }
+
+    .card-header.small {
+        font-size: .9375rem;
+    }
+
+    .card-header .form-select {
+        font-family: var(--fl-text-face);
+        font-weight: 400;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    /* A button doesn't take its heading's capitals unless told to */
+    .card-header .btn-link {
+        font-size: inherit;
+        font-weight: inherit;
+        letter-spacing: inherit;
+        text-transform: uppercase;
+    }
+
+    .border, .border-top, .border-bottom {
+        border-color: var(--fl-line) !important;
+    }
+
+    .list-group {
+        --bs-list-group-bg: transparent;
+        --bs-list-group-color: var(--fl-text);
+        --bs-list-group-border-color: var(--fl-line);
+        --bs-list-group-action-color: var(--fl-text);
+        --bs-list-group-action-hover-color: var(--fl-text);
+        --bs-list-group-action-hover-bg: var(--fl-hover);
+        --bs-list-group-action-active-bg: var(--fl-hover);
+        --bs-list-group-action-active-color: var(--fl-text);
+        --bs-list-group-active-bg: var(--fl-accent);
+        --bs-list-group-active-border-color: var(--fl-accent);
+        --bs-list-group-active-color: var(--fl-on-accent);
+    }
+
+    /* A tile, as on the achievements page */
+    .st-tile {
+        border-color: var(--fl-line);
+        border-radius: 3px;
+        background: var(--fl-panel-2);
+    }
+
+    .st-tile.st-earned {
+        border-color: rgba(var(--fl-accent-rgb), .45);
+        background: linear-gradient(135deg, rgba(var(--fl-lime-rgb), .2), rgba(var(--fl-lime-rgb), .05));
+        box-shadow: inset 3px 0 0 var(--fl-lime);
+    }
+
+    .st-mine {
+        padding-left: .6rem;
+        border-left: 3px solid var(--fl-tick);
+        font-weight: 600;
+    }
+
+    details.st-more > summary {
+        color: var(--fl-text-2);
+        transition: color var(--st-dur-1);
+    }
+
+    details > summary::marker {
+        color: var(--fl-accent-text);
+    }
+
+    details.st-more > summary:hover {
+        color: var(--fl-text);
+    }
+
+    /* ------------------------------------------------------------------ Buttons */
+
+    /* A button is words on a leaning plate. The plate is drawn behind the words rather than by leaning the button
+       itself, so the words stand upright, the ring of the keyboard's focus leans with it, and the motion layer's press
+       still has the button's own transform */
+    .btn:not(.btn-link, .theme-toggle) {
+        --fl-plate-skew: var(--fl-skew);
+        --bs-btn-font-size: 1.0625rem;
+        --bs-btn-padding-x: 1.15rem;
+        --bs-btn-padding-y: .32rem;
+        position: relative;
+        isolation: isolate;
+        border-color: transparent !important;
+        background: none !important;
+        box-shadow: none !important;
+        outline: 0;
+        font-family: var(--fl-display);
+        font-weight: 600;
+        letter-spacing: .08em;
+        line-height: 1.4;
+        text-transform: uppercase;
+    }
+
+    .btn-sm:not(.btn-link, .theme-toggle) {
+        --bs-btn-font-size: .9375rem;
+        --bs-btn-padding-x: .85rem;
+        --bs-btn-padding-y: .16rem;
+    }
+
+    .btn-lg:not(.btn-link, .theme-toggle) {
+        --bs-btn-font-size: 1.375rem;
+        --bs-btn-padding-x: 1.9rem;
+        --bs-btn-padding-y: .42rem;
+        letter-spacing: .09em;
+    }
+
+    .btn:not(.btn-link, .theme-toggle)::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border: 1px solid var(--bs-btn-border-color);
+        border-radius: 2px;
+        background: var(--bs-btn-bg);
+        transform: skewX(var(--fl-plate-skew));
+        transition: background-color var(--st-dur-1), border-color var(--st-dur-1), box-shadow var(--st-dur-2);
+    }
+
+    .btn:not(.btn-link, .theme-toggle):hover::before {
+        border-color: var(--bs-btn-hover-border-color);
+        background: var(--bs-btn-hover-bg);
+    }
+
+    .btn:not(.btn-link, .theme-toggle):active::before,
+    .btn:not(.btn-link, .theme-toggle).active::before,
+    .btn-check:checked + .btn::before {
+        border-color: var(--bs-btn-active-border-color);
+        background: var(--bs-btn-active-bg);
+    }
+
+    .btn:not(.btn-link, .theme-toggle):disabled::before,
+    .btn:not(.btn-link, .theme-toggle).disabled::before {
+        border-color: var(--bs-btn-disabled-border-color);
+        background: var(--bs-btn-disabled-bg);
+        box-shadow: none;
+    }
+
+    .btn:disabled,
+    .btn.disabled,
+    .btn-check:disabled + .btn {
+        opacity: .42;
+    }
+
+    .btn:not(.btn-link, .theme-toggle):focus-visible::before,
+    .btn-check:focus-visible + .btn::before {
+        box-shadow: 0 0 0 2px var(--fl-bg), 0 0 0 4px var(--fl-accent-text);
+    }
+
+    /* Joined to a field, a button is the field's end and stands square */
+    .input-group > .btn {
+        --fl-plate-skew: 0deg;
+    }
+
+    .btn-primary {
+        --bs-btn-color: var(--fl-on-accent);
+        --bs-btn-bg: var(--fl-accent);
+        --bs-btn-border-color: var(--fl-accent);
+        --bs-btn-hover-color: var(--fl-on-accent);
+        --bs-btn-hover-bg: var(--fl-accent-hover);
+        --bs-btn-hover-border-color: var(--fl-accent-hover);
+        --bs-btn-active-color: var(--fl-on-accent);
+        --bs-btn-active-bg: var(--fl-accent-active);
+        --bs-btn-active-border-color: var(--fl-accent-active);
+        --bs-btn-disabled-color: var(--fl-on-accent);
+        --bs-btn-disabled-bg: var(--fl-accent);
+        --bs-btn-disabled-border-color: var(--fl-accent);
+        font-weight: 700;
+    }
+
+    /* The primary action is lit, and a light crosses it under the pointer */
+    .btn-primary:not(:disabled, .disabled)::before {
+        box-shadow: var(--fl-glow);
+    }
+
+    .btn-primary:not(:disabled, .disabled):hover::before {
+        box-shadow: var(--fl-glow-strong);
+    }
+
+    .btn-primary::after {
+        content: "";
+        position: absolute;
+        inset: 1px;
+        z-index: -1;
+        border-radius: 2px;
+        background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, .55) 50%, transparent 58%) no-repeat;
+        background-size: 260% 100%;
+        background-position: 165% 0;
+        transform: skewX(var(--fl-plate-skew));
+        pointer-events: none;
+    }
+
+    .btn-outline-primary {
+        --bs-btn-color: var(--fl-accent-text);
+        --bs-btn-border-color: rgba(var(--fl-accent-rgb), .6);
+        --bs-btn-hover-color: var(--fl-accent-text-hover);
+        --bs-btn-hover-bg: rgba(var(--fl-accent-rgb), .12);
+        --bs-btn-hover-border-color: var(--fl-accent-text);
+        --bs-btn-active-color: var(--fl-on-accent);
+        --bs-btn-active-bg: var(--fl-accent);
+        --bs-btn-active-border-color: var(--fl-accent);
+        --bs-btn-disabled-color: var(--fl-accent-text);
+        --bs-btn-disabled-border-color: rgba(var(--fl-accent-rgb), .6);
+    }
+
+    .btn-outline-secondary {
+        --bs-btn-color: var(--fl-text);
+        --bs-btn-border-color: var(--fl-line-strong);
+        --bs-btn-hover-color: var(--fl-text);
+        --bs-btn-hover-bg: var(--fl-hover);
+        --bs-btn-hover-border-color: var(--fl-text-2);
+        --bs-btn-active-color: var(--fl-text);
+        --bs-btn-active-bg: var(--fl-hover);
+        --bs-btn-active-border-color: var(--fl-text-2);
+        --bs-btn-disabled-color: var(--fl-text-2);
+        --bs-btn-disabled-border-color: var(--fl-line-strong);
+    }
+
+    /* One of several quiet choices, once chosen (a field's preset), is the plate turned inside out */
+    .btn-check:checked + .btn-outline-secondary {
+        --bs-btn-active-color: var(--fl-bg);
+        --bs-btn-active-bg: var(--fl-text);
+        --bs-btn-active-border-color: var(--fl-text);
+    }
+
+    .btn-danger {
+        --bs-btn-color: #fff;
+        --bs-btn-bg: var(--fl-wicket);
+        --bs-btn-border-color: var(--fl-wicket);
+        --bs-btn-hover-color: #fff;
+        --bs-btn-hover-bg: #f62a70;
+        --bs-btn-hover-border-color: #f62a70;
+        --bs-btn-active-color: #fff;
+        --bs-btn-active-bg: #c90d4d;
+        --bs-btn-active-border-color: #c90d4d;
+        --bs-btn-disabled-color: #fff;
+        --bs-btn-disabled-bg: var(--fl-wicket);
+        --bs-btn-disabled-border-color: var(--fl-wicket);
+    }
+
+    .btn-outline-danger {
+        --bs-btn-color: var(--fl-hot);
+        --bs-btn-border-color: rgba(var(--fl-hot-rgb), .65);
+        --bs-btn-hover-color: #fff;
+        --bs-btn-hover-bg: var(--fl-wicket);
+        --bs-btn-hover-border-color: var(--fl-wicket);
+        --bs-btn-active-color: #fff;
+        --bs-btn-active-bg: var(--fl-wicket);
+        --bs-btn-active-border-color: var(--fl-wicket);
+        --bs-btn-disabled-color: var(--fl-hot);
+        --bs-btn-disabled-border-color: rgba(var(--fl-hot-rgb), .65);
+    }
+
+    .btn-link {
+        --bs-btn-color: var(--bs-link-color);
+        --bs-btn-hover-color: var(--bs-link-hover-color);
+        --bs-btn-active-color: var(--bs-link-hover-color);
+        text-underline-offset: .2em;
+        text-decoration-color: var(--fl-link-line);
+        --bs-btn-disabled-color: var(--fl-text-3);
+        border-radius: 2px;
+    }
+
+    .btn-link:focus-visible {
+        outline: 2px solid var(--fl-accent-text);
+        outline-offset: 3px;
+        box-shadow: none;
+    }
+
+    &[data-bs-theme=light] .btn-close {
+        opacity: .6;
+    }
+
+    /* ------------------------------------------------------------------ Badges */
+
+    /* A badge is a small plate. It's cut rather than leant, as nothing in it is ever focused or lit */
+    .badge {
+        --bs-badge-font-size: .8125rem;
+        --bs-badge-font-weight: 600;
+        --bs-badge-padding-x: .62em;
+        --bs-badge-padding-y: .2em;
+        --bs-badge-border-radius: 0;
+        border: 0 !important;
+        font-family: var(--fl-display);
+        letter-spacing: .07em;
+        text-transform: uppercase;
+        clip-path: polygon(.3em 0, 100% 0, calc(100% - .3em) 100%, 0 100%);
+        vertical-align: .08em;
+    }
+
+    .badge.text-bg-st,
+    .badge.text-bg-success {
+        background: var(--fl-lime) !important;
+        color: var(--fl-ink) !important;
+    }
+
+    .badge.text-bg-danger {
+        background: var(--fl-wicket) !important;
+        color: #fff !important;
+    }
+
+    .badge.text-bg-warning {
+        background: var(--fl-amber) !important;
+        color: var(--fl-ink) !important;
+    }
+
+    .badge.text-bg-info {
+        background: var(--fl-cyan) !important;
+        color: var(--fl-ink) !important;
+    }
+
+    .badge.text-bg-secondary,
+    .badge.text-bg-dark {
+        background: #35426b !important;
+        color: #fff !important;
+    }
+
+    .badge.text-bg-light {
+        background: var(--bs-secondary-bg) !important;
+        color: var(--fl-text) !important;
+    }
+
+    .text-bg-st {
+        background: var(--fl-lime) !important;
+        color: var(--fl-ink) !important;
+    }
+
+    /* A club's last five results, as a row of lit chips */
+    .st-form .badge {
+        min-width: 1.75rem;
+        margin-right: .1rem;
+        font-size: .875rem;
+        font-weight: 700;
+    }
+
+    /* ------------------------------------------------------------------ Fields */
+
+    .form-control,
+    .form-select {
+        border-color: var(--fl-line-strong);
+        border-radius: 3px;
+        background-color: var(--fl-field);
+        color: var(--fl-text);
+        transition: border-color var(--st-dur-1), box-shadow var(--st-dur-1), background-color var(--st-dur-1);
+    }
+
+    .form-control::placeholder {
+        color: var(--fl-text-3);
+    }
+
+    .form-control:hover:not(:disabled, :focus),
+    .form-select:hover:not(:disabled, :focus) {
+        border-color: var(--fl-text-3);
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: var(--fl-accent-text);
+        background-color: var(--fl-field);
+        color: var(--fl-text);
+        box-shadow: 0 0 0 3px rgba(var(--fl-accent-rgb), .22);
+    }
+
+    .form-control:disabled,
+    .form-select:disabled {
+        background-color: var(--fl-panel-2);
+        opacity: .6;
+    }
+
+    &[data-bs-theme=dark] .form-select {
+        --bs-form-select-bg-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23c6ff3d' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    &[data-bs-theme=dark] select option,
+    &[data-bs-theme=dark] select optgroup {
+        background: #10162b;
+        color: #e9eefc;
+    }
+
+    .form-label,
+    .st-career .form-label {
+        font-family: var(--fl-display);
+        font-size: .875rem;
+        font-weight: 600;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: var(--fl-text-2);
+    }
+
+    .form-text {
+        color: var(--fl-text-2);
+    }
+
+    .form-check-input {
+        border-color: var(--fl-text-3);
+        background-color: var(--fl-field);
+    }
+
+    .form-check-input:focus {
+        border-color: var(--fl-accent-text);
+        box-shadow: 0 0 0 3px rgba(var(--fl-accent-rgb), .25);
+    }
+
+    .form-check-input:checked,
+    .form-check-input[type=checkbox]:indeterminate,
+    .bowler-option .form-check-input:checked,
+    #shortcutsOn:checked,
+    .form-switch .form-check-input:checked {
+        border-color: var(--fl-accent);
+        background-color: var(--fl-accent);
+    }
+
+    /* The tick, the dot and the switch's knob are the colour of the words on a primary button: lime on navy by day,
+       ink on lime by night */
+    .form-check-input:checked[type=checkbox] {
+        --bs-form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23c6ff3d' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3E%3C/svg%3E");
+    }
+
+    .form-check-input:checked[type=radio] {
+        --bs-form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='2' fill='%23c6ff3d'/%3E%3C/svg%3E");
+    }
+
+    .form-switch .form-check-input:checked {
+        --bs-form-switch-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='3' fill='%23c6ff3d'/%3E%3C/svg%3E");
+    }
+
+    &[data-bs-theme=dark] .form-check-input:checked[type=checkbox] {
+        --bs-form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23070b18' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3E%3C/svg%3E");
+    }
+
+    &[data-bs-theme=dark] .form-check-input:checked[type=radio] {
+        --bs-form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='2' fill='%23070b18'/%3E%3C/svg%3E");
+    }
+
+    &[data-bs-theme=dark] .form-switch .form-check-input:checked {
+        --bs-form-switch-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='3' fill='%23070b18'/%3E%3C/svg%3E");
+        box-shadow: 0 0 12px rgba(var(--fl-lime-rgb), .45);
+    }
+
+    .form-switch .form-check-input:not(:checked) {
+        --bs-form-switch-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='3' fill='%237b89b1'/%3E%3C/svg%3E");
+    }
+
+    .form-range::-webkit-slider-thumb {
+        background-color: var(--fl-accent-text);
+    }
+
+    .form-range::-moz-range-thumb {
+        background-color: var(--fl-accent-text);
+    }
+
+    .form-range::-webkit-slider-runnable-track {
+        background-color: var(--bs-secondary-bg);
+    }
+
+    .form-range::-moz-range-track {
+        background-color: var(--bs-secondary-bg);
+    }
+
+    .input-group-text {
+        border-color: var(--fl-line-strong);
+        background: var(--fl-panel-2);
+        color: var(--fl-text-2);
+    }
+
+    /* ------------------------------------------------------------------ Alerts */
+
+    /* An alert is a strip of tinted glass with a bar of its colour down its start. Important, as an alert with a
+       border of its own (the hub's) says how wide all four sides are */
+    .alert {
+        --bs-alert-border-radius: 3px;
+        border-left-width: 3px !important;
+    }
+
+    .alert-warning { border-left-color: var(--fl-amber) !important; }
+    .alert-danger { border-left-color: var(--fl-wicket) !important; }
+    .alert-info { border-left-color: var(--fl-cyan) !important; }
+    .alert-success { border-left-color: var(--fl-good) !important; }
+
+    .alert-light {
+        --bs-alert-color: var(--fl-text);
+        --bs-alert-bg: var(--fl-panel);
+        --bs-alert-border-color: var(--fl-line-strong);
+        --bs-alert-link-color: var(--fl-accent-text);
+        border-left-color: var(--fl-tick) !important;
+    }
+
+    &[data-bs-theme=light] .alert-light {
+        box-shadow: var(--fl-card-shadow);
+    }
+
+    .alert-link {
+        font-weight: 600;
+    }
+
+    /* ------------------------------------------------------------------ Tabs and pills within a page */
+
+    .nav-tabs {
+        --bs-nav-tabs-border-color: var(--fl-line-strong);
+        --bs-nav-tabs-border-width: 1px;
+        --bs-nav-tabs-link-hover-border-color: transparent;
+        --bs-nav-tabs-link-active-color: var(--fl-text);
+        --bs-nav-tabs-link-active-bg: transparent;
+        --bs-nav-tabs-link-active-border-color: transparent;
+        gap: .25rem;
+    }
+
+    .nav-tabs .nav-link,
+    .scorecard-tabs .nav-link {
+        position: relative;
+        border: 0;
+        border-radius: 0;
+        padding: .45rem .85rem .55rem;
+        font-family: var(--fl-display);
+        font-size: 1.0625rem;
+        font-weight: 600;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        color: var(--fl-text-2);
+        background: none;
+        transition: color var(--st-dur-1);
+    }
+
+    .nav-tabs .nav-link:hover {
+        color: var(--fl-text);
+    }
+
+    .nav-tabs .nav-link.active,
+    .scorecard-tabs .nav-link.active {
+        color: var(--fl-text);
+        background: none;
+        font-weight: 600;
+    }
+
+    .nav-tabs .nav-link::after {
+        content: "";
+        position: absolute;
+        left: .6rem;
+        right: .6rem;
+        bottom: -1px;
+        height: 3px;
+        background: var(--st-tab-line);
+        transform: skewX(-30deg) scaleX(0);
+        transition: transform var(--st-dur-2) var(--st-ease-out);
+    }
+
+    .nav-tabs .nav-link.active::after {
+        transform: skewX(-30deg) scaleX(1);
+    }
+
+    &[data-bs-theme=dark] .nav-tabs .nav-link.active::after {
+        box-shadow: 0 0 12px rgba(var(--fl-lime-rgb), .7);
+    }
+
+    .nav-tabs .nav-link:focus-visible {
+        outline: 2px solid var(--fl-accent-text);
+        outline-offset: -2px;
+        box-shadow: none;
+    }
+
+    .nav-pills {
+        --bs-nav-pills-border-radius: 2px;
+        --bs-nav-pills-link-active-bg: var(--fl-accent);
+        --bs-nav-pills-link-active-color: var(--fl-on-accent);
+        gap: .35rem;
+    }
+
+    .nav-pills .nav-link {
+        font-family: var(--fl-display);
+        font-size: 1rem;
+        font-weight: 600;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--fl-text-2);
+        clip-path: polygon(.4rem 0, 100% 0, calc(100% - .4rem) 100%, 0 100%);
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .nav-pills .nav-link:hover:not(.active) {
+        background: var(--fl-hover);
+        color: var(--fl-text);
+    }
+
+    .nav-pills .nav-link.active {
+        color: var(--fl-on-accent);
+    }
+
+    /* ------------------------------------------------------------------ Tables */
+
+    .table {
+        --bs-table-color: var(--fl-text);
+        --bs-table-border-color: var(--fl-line);
+        --bs-table-striped-bg: rgba(var(--bs-emphasis-color-rgb), .03);
+        --bs-table-hover-bg: var(--fl-hover);
+        --bs-table-hover-color: var(--fl-text);
+        --bs-table-active-bg: var(--fl-mine);
+        --bs-table-active-color: var(--fl-mine-text);
+    }
+
+    /* Headings are the package's small capitals, narrower than the figures under them */
+    .table > thead th {
+        font-family: var(--fl-display);
+        font-size: .875rem;
+        font-weight: 600;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        color: var(--fl-text-2);
+        border-bottom-color: var(--fl-line-strong);
+    }
+
+    /* A wide table of players is fitted to the page column by column, so its headings are set closer: no column
+       is wider than its heading made it before */
+    .table.st-rows > thead th {
+        letter-spacing: .05em;
+    }
+
+    .table > thead th a {
+        transition: color var(--st-dur-1);
+    }
+
+    .table > thead th a:hover {
+        color: var(--fl-accent-text);
+        text-decoration: none;
+    }
+
+    .table > thead th[aria-sort] {
+        color: var(--fl-accent-text);
+    }
+
+    .table > tbody > tr > * {
+        transition: background-color var(--st-dur-1), box-shadow var(--st-dur-1);
+    }
+
+    /* The row under the pointer is tinted, so a wide row can be read across */
+    .table > tbody > tr:hover > * {
+        --bs-table-bg-state: var(--fl-hover);
+    }
+
+    .table > tbody > tr.table-active > *,
+    .table > tbody > tr.table-active:hover > * {
+        --bs-table-bg-state: var(--fl-mine);
+        color: var(--fl-mine-text);
+    }
+
+    .table > tbody > tr.table-active a {
+        color: inherit;
+    }
+
+    /* A names link in a table reads as the name, and is lit under the pointer */
+    .table td a:not(.btn) {
+        color: var(--fl-text);
+        text-decoration-color: transparent;
+    }
+
+    .table td a:not(.btn):hover,
+    .table td a:not(.btn):focus-visible {
+        color: var(--fl-accent-text);
+        text-decoration: underline;
+        text-decoration-color: currentColor;
+    }
+
+    .table-light {
+        --bs-table-color: var(--fl-text);
+        --bs-table-bg: var(--fl-panel-2);
+        --bs-table-border-color: var(--fl-line);
+    }
+
+    .table-light th {
+        font-family: var(--fl-display);
+        font-weight: 600;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        color: var(--fl-text-2);
+    }
+
+    /* A heading that stays at the top of the window needs a fill nothing shows through */
+    .st-headed > .table > thead th,
+    .st-headed-wide > .table > thead th {
+        background: var(--fl-panel-solid);
+        box-shadow: inset 0 -1px var(--fl-line-strong);
+    }
+
+    .table tr.st-up > td:first-child { box-shadow: inset 3px 0 0 var(--fl-good); }
+    .table tr.st-down > td:first-child { box-shadow: inset 3px 0 0 var(--fl-wicket); }
+    .table tr.st-up > td { --bs-table-bg: rgba(var(--fl-good-rgb), .07); }
+    .table tr.st-down > td { --bs-table-bg: rgba(var(--fl-hot-rgb), .07); }
+    .st-key { border-radius: 1px; }
+    .st-key.st-up { background: rgba(var(--fl-good-rgb), .22); box-shadow: inset 3px 0 0 var(--fl-good); }
+    .st-key.st-down { background: rgba(var(--fl-hot-rgb), .22); box-shadow: inset 3px 0 0 var(--fl-wicket); }
+
+    caption {
+        color: var(--fl-text-2);
+    }
+
+    /* A table as wide as its figures has narrower headings here than the figures were fitted under, so its columns
+       are given back the air between them. The wide tables of players keep their fit */
+    .table.st-fit > :not(caption) > * > *,
+    .table.w-auto > :not(caption) > * > * {
+        padding-left: .6rem;
+        padding-right: .6rem;
+    }
+
+    /* The standings: each place a figure in the display face, and the points the heaviest thing in the row */
+    #table > tbody > tr > td:first-child,
+    #hubTable > tbody > tr > td:first-child {
+        font-family: var(--fl-display);
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--fl-text-2);
+        font-variant-numeric: tabular-nums;
+    }
+
+    #table > tbody > tr.table-active > td:first-child,
+    #hubTable > tbody > tr.table-active > td:first-child {
+        color: inherit;
+    }
+
+    #table > tbody > tr > td,
+    #hubTable > tbody > tr > td {
+        padding-top: .42rem;
+        padding-bottom: .42rem;
+        vertical-align: middle;
+    }
+
+    dl.row > dt {
+        color: var(--fl-text-2);
+    }
+
+    .text-danger { color: var(--fl-hot) !important; }
+    .text-success { color: var(--fl-good) !important; }
+
+    /* ------------------------------------------------------------------ Progress */
+
+    /* A bar is a leaning meter, lit along its length */
+    .progress {
+        --bs-progress-height: .55rem;
+        --bs-progress-bg: var(--bs-secondary-bg);
+        --bs-progress-border-radius: 1px;
+        --bs-progress-bar-bg: var(--fl-accent-text);
+        transform: skewX(-24deg);
+        margin-left: .15rem;
+        margin-right: .15rem;
+    }
+
+    &[data-bs-theme=dark] .progress-bar {
+        background-image: linear-gradient(90deg, rgba(var(--fl-lime-rgb), .55), var(--fl-lime));
+        box-shadow: 0 0 12px rgba(var(--fl-lime-rgb), .6);
+    }
+
+    .tiredness-gauge {
+        border-radius: 1px;
+        background: var(--bs-secondary-bg);
+        transform: skewX(-24deg);
+    }
+
+    .tiredness-gauge > span {
+        background: var(--fl-data);
+    }
+
+    /* ------------------------------------------------------------------ Dialogs */
+
+    .st-dialog,
+    .field-editor {
+        border: 1px solid var(--fl-line-strong) !important;
+        border-top: 3px solid var(--fl-lime) !important;
+        border-radius: 4px !important;
+        background: var(--fl-panel-solid);
+        color: var(--fl-text);
+        box-shadow: 0 2rem 5rem -1.5rem rgba(3, 6, 16, .75);
+    }
+
+    .st-dialog::backdrop,
+    .field-editor::backdrop {
+        background: rgba(5, 8, 20, .62);
+        -webkit-backdrop-filter: blur(5px);
+        backdrop-filter: blur(5px);
+    }
+
+    &[data-bs-theme=dark] .st-dialog,
+    &[data-bs-theme=dark] .field-editor {
+        background: linear-gradient(180deg, #141c38, #0d1328);
+        box-shadow: 0 2rem 5rem -1.5rem #000, 0 0 0 1px rgba(255, 255, 255, .03);
+    }
+
+    .shortcut-list dt {
+        white-space: nowrap;
+    }
+
+    /* A player's card: each part's heading carries its rating, so it's the brightest line of the part */
+    .player-card .h6 {
+        margin-bottom: .45rem;
+        padding-bottom: .3rem;
+        border-bottom: 1px solid var(--fl-line);
+        font-size: 1.125rem;
+        color: var(--fl-accent-text);
+    }
+
+    .player-card dd {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+    }
+
+    /* ------------------------------------------------------------------ The main menu */
+
+    .st-menu-row {
+        position: relative;
+        padding: 1.35rem 1.6rem;
+        transition: background-color var(--st-dur-2);
+    }
+
+    .st-menu-row + .st-menu-row {
+        border-top-color: var(--fl-line);
+    }
+
+    .st-menu-row:hover {
+        background: var(--fl-hover);
+    }
+
+    /* Each row's mark is drawn in the look's line rather than left to the system's emoji, which it knows the row
+       of by the row's heading */
+    .st-menu-icon {
+        --fl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13l10.5-6.5z'/%3E%3C/svg%3E");
+        position: relative;
+        isolation: isolate;
+        flex: 0 0 3.25rem;
+        height: 3.25rem;
+        font-size: 0;
+        color: var(--fl-on-accent);
+    }
+
+    .st-menu-icon::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: 2px;
+        background: var(--fl-accent);
+        transform: skewX(var(--fl-skew));
+    }
+
+    .st-menu-icon::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: currentColor;
+        -webkit-mask: var(--fl-icon) center / 1.6rem no-repeat;
+        mask: var(--fl-icon) center / 1.6rem no-repeat;
+    }
+
+    [aria-labelledby=careerTitle] .st-menu-icon,
+    .st-menu-row:has(#otherCareer) .st-menu-icon {
+        --fl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 6H4.5v1a3 3 0 0 0 3 3M16.5 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20h7M9.5 18h5'/%3E%3C/svg%3E");
+    }
+
+    [aria-labelledby=newMatchTitle] .st-menu-icon,
+    [aria-labelledby=continueTitle] .st-menu-icon {
+        color: var(--fl-accent-text);
+    }
+
+    [aria-labelledby=newMatchTitle] .st-menu-icon::before,
+    [aria-labelledby=continueTitle] .st-menu-icon::before {
+        border: 1px solid rgba(var(--fl-accent-rgb), .5);
+        background: rgba(var(--fl-accent-rgb), .08);
+    }
+
+    [aria-labelledby=newMatchTitle] .st-menu-icon {
+        --fl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.4 12.6l-6.9 6.9a1.6 1.6 0 0 1-2.2 0l-.3-.3a1.6 1.6 0 0 1 0-2.2l6.9-6.9zM12.1 11.3l5.7-5.7M16.6 4.4l2.5 2.5'/%3E%3Ccircle cx='18.2' cy='17.6' r='2.3' fill='black' stroke='none'/%3E%3C/svg%3E");
+    }
+
+    [aria-labelledby=continueTitle] .st-menu-icon {
+        --fl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01'/%3E%3C/svg%3E");
+    }
+
+    .st-menu-row .h5 {
+        font-size: 1.5rem;
+    }
+
+    .st-menu-row .h5::before {
+        display: none;
+    }
+
+    .st-match-group {
+        font-family: var(--fl-display);
+        font-weight: 600;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        color: var(--fl-text-2);
+    }
+
+    .st-match {
+        border-radius: 2px;
+        color: var(--fl-text);
+        transition: background-color var(--st-dur-1), box-shadow var(--st-dur-1);
+    }
+
+    .st-match:hover {
+        background: var(--fl-hover);
+        box-shadow: inset 2px 0 0 var(--fl-tick);
+    }
+
+    .st-match-teams {
+        font-weight: 600;
+    }
+
+    .st-match-state {
+        color: var(--fl-text-2);
+    }
+
+    /* ------------------------------------------------------------------ The hub */
+
+    /* The hub opens on a title card: the season and division as a strap, and the club's name under it in the
+       display face, as a match's titles name the sides */
+    main.st-career > .vstack > div:has(> h1) {
+        display: flex;
+        flex-direction: column-reverse;
+        align-items: flex-start;
+        gap: .55rem;
+        padding: .4rem 0 .2rem;
+    }
+
+    main.st-career > .vstack > div:has(> h1) > h1 {
+        font-size: clamp(3rem, 6.2vw, 4.75rem);
+        font-weight: 700;
+        letter-spacing: .005em;
+        line-height: .88;
+    }
+
+    main.st-career > .vstack > div:has(> h1) > h1::before {
+        display: none;
+    }
+
+    main.st-career > .vstack > div:has(> h1) > p {
+        padding: .18rem 1.1rem .2rem .8rem;
+        background: var(--fl-lime);
+        color: var(--fl-ink) !important;
+        font-family: var(--fl-display);
+        font-size: 1.0625rem;
+        font-weight: 700;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        clip-path: polygon(0 0, 100% 0, calc(100% - .6rem) 100%, 0 100%);
+    }
+
+    &[data-bs-theme=dark] main.st-career > .vstack > div:has(> h1) > h1 {
+        color: #fff;
+        text-shadow: 0 0 42px rgba(134, 170, 255, .45);
+    }
+
+    /* What's next is the hub's call to action: lit along its edge, its fixture set like a billing */
+    section.card[aria-labelledby=nextTitle] {
+        border-color: rgba(var(--fl-accent-rgb), .4);
+        background-image: linear-gradient(115deg, rgba(var(--fl-lime-rgb), .1), rgba(var(--fl-lime-rgb), 0) 46%), var(--fl-card-sheen);
+        box-shadow: inset 3px 0 0 var(--fl-lime), var(--fl-card-shadow);
+    }
+
+    section.card[aria-labelledby=nextTitle] p > strong:first-of-type {
+        display: block;
+        margin: .2rem 0 .15rem;
+        font-family: var(--fl-display);
+        font-size: 1.875rem;
+        font-weight: 700;
+        letter-spacing: .02em;
+        line-height: 1.02;
+        text-transform: uppercase;
+    }
+
+    #nextTitle {
+        font-size: 1rem;
+        letter-spacing: .16em;
+        color: var(--fl-accent-text);
+    }
+
+    /* At a glance: each fact a tile, its figure in the display face. The label and the fact are two cells of a
+       grid made to read as one tile, as they aren't wrapped together */
+    dl.st-glance {
+        --bs-gutter-x: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-auto-flow: row dense;
+        column-gap: .6rem;
+        margin: 0;
+    }
+
+    .st-career dl.st-glance > dt,
+    .st-career dl.st-glance > dd {
+        grid-column: 1 / -1;
+        width: auto;
+        max-width: none;
+        margin: 0;
+        background: var(--fl-panel-2);
+    }
+
+    .st-career dl.st-glance > dt {
+        padding: .55rem .8rem 0;
+        border-radius: 3px 3px 0 0;
+        box-shadow: inset 0 2px 0 rgba(var(--fl-accent-rgb), .55);
+        font-family: var(--fl-display);
+        font-size: .8125rem;
+        font-weight: 600;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: var(--fl-text-2);
+    }
+
+    .st-career dl.st-glance > dd {
+        margin-bottom: .6rem;
+        padding: 0 .8rem .55rem;
+        border-radius: 0 0 3px 3px;
+        font-size: .9375rem;
+        line-height: 1.35;
+    }
+
+    .st-career dl.st-glance > dd:last-of-type {
+        margin-bottom: 0;
+    }
+
+    .st-career dl.st-glance > :is(dt, dd):nth-of-type(1) { grid-column: 1; }
+    .st-career dl.st-glance > :is(dt, dd):nth-of-type(2) { grid-column: 2; }
+
+    /* The first figures (the place in the table, the bank, the wages) are the big ones */
+    dl.st-glance > dd:nth-of-type(-n+3) {
+        font-family: var(--fl-display);
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: .01em;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+    }
+
+    dl.st-glance .st-sub {
+        display: block;
+        font-family: var(--fl-text-face);
+        font-size: .8125rem;
+        font-weight: 400;
+        letter-spacing: 0;
+        line-height: 1.35;
+        color: var(--fl-text-2);
+    }
+
+    dl.st-glance a {
+        text-decoration-color: transparent;
+    }
+
+    dl.st-glance a:hover {
+        color: var(--fl-accent-text) !important;
+    }
+
+    .latest-result strong {
+        font-weight: 650;
+    }
+
+    /* ------------------------------------------------------------------ The scoreboard */
+
+    /* A television score graphic, the same by day and by night: the side on a lime strap, the score in lit figures,
+       the over's balls as chips along its foot. Its ::after is the motion layer's, and it may clip nothing */
+    .scoreboard {
+        --st-gold: var(--fl-lime);
+        --bs-card-color: #fff;
+        border: 1px solid rgba(160, 185, 255, .2);
+        border-bottom: 3px solid var(--fl-lime);
+        background:
+            radial-gradient(34rem 16rem at 100% 0, rgba(198, 255, 61, .1), rgba(198, 255, 61, 0) 70%),
+            conic-gradient(from 192deg at 104% -30%, transparent 0deg, rgba(170, 200, 255, .09) 10deg, transparent 19deg,
+                transparent 27deg, rgba(170, 200, 255, .07) 35deg, transparent 44deg, transparent 52deg,
+                rgba(170, 200, 255, .05) 59deg, transparent 68deg, transparent 360deg),
+            linear-gradient(165deg, #16224c 0, #0b1230 48%, #070b18 100%);
+        color: #fff;
+        box-shadow: 0 22px 44px -26px rgba(198, 255, 61, .55), 0 18px 40px -22px rgba(3, 6, 16, .9);
+    }
+
+    .scoreboard .label {
+        font-size: .875rem;
+        letter-spacing: .16em;
+        color: var(--fl-lime);
+    }
+
+    /* "Batting", with the light of a live broadcast before it */
+    .scoreboard .card-body > .d-flex:first-of-type > .label:first-child::before {
+        content: "";
+        display: inline-block;
+        width: .5rem;
+        height: .5rem;
+        margin-right: .5rem;
+        border-radius: 50%;
+        background: var(--fl-magenta);
+        box-shadow: 0 0 0 0 rgba(255, 61, 129, .6);
+        vertical-align: .05em;
+    }
+
+    /* The format, a cut tag at the graphic's corner */
+    .scoreboard .card-body > .d-flex:first-of-type > .label:last-child {
+        padding: .08rem .7rem .1rem;
+        background: rgba(255, 255, 255, .1);
+        color: #fff;
+        clip-path: polygon(.4rem 0, 100% 0, calc(100% - .4rem) 100%, 0 100%);
+    }
+
+    #careerContext {
+        color: rgba(233, 238, 252, .7);
+    }
+
+    /* The batting side, on a strap that runs in from the graphic's edge */
+    .scoreboard #battingTeam {
+        width: fit-content;
+        max-width: calc(100% + 1.5rem);
+        margin: .5rem 0 1.1rem -1.5rem;
+        padding: .2rem 2rem .26rem 1.5rem;
+        background: var(--fl-lime);
+        color: var(--fl-ink);
+        font-size: 2rem;
+        font-weight: 700;
+        letter-spacing: .03em;
+        line-height: 1;
+        clip-path: polygon(0 0, 100% 0, calc(100% - 1rem) 100%, 0 100%);
+    }
+
+    .scoreboard #battingTeam::before {
+        display: none;
+    }
+
+    .scoreboard .score {
+        padding: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+        color: rgba(233, 238, 252, .42);
+        font-family: var(--fl-display);
+        font-size: 6rem;
+        font-weight: 700;
+        letter-spacing: -.01em;
+        line-height: .82;
+        text-shadow: none;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .scoreboard #runs {
+        color: #fff;
+        text-shadow: 0 0 34px rgba(150, 185, 255, .55);
+    }
+
+    .scoreboard #wickets {
+        color: var(--fl-lime);
+        text-shadow: 0 0 30px rgba(198, 255, 61, .45);
+    }
+
+    .scoreboard #overs {
+        min-width: 3.2rem;
+        padding: .05rem .6rem .1rem;
+        border: 1px solid rgba(160, 185, 255, .22);
+        border-radius: 2px;
+        background: rgba(3, 6, 16, .45);
+        box-shadow: inset 0 1px 6px rgba(0, 0, 0, .5);
+        font-size: 2.375rem;
+        letter-spacing: .01em;
+        line-height: 1.05;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .scoreboard .muted {
+        margin-top: .3rem;
+        font-family: var(--fl-display);
+        font-size: 1rem;
+        font-weight: 500;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: rgba(233, 238, 252, .72);
+        opacity: 1;
+    }
+
+    .scoreboard #runsPerOver,
+    .scoreboard #requiredRunRate {
+        color: #fff;
+        font-weight: 700;
+    }
+
+    .scoreboard #summary {
+        padding-top: .85rem;
+        border-top: 1px solid rgba(160, 185, 255, .16);
+        font-family: var(--fl-display);
+        font-size: 1.25rem;
+        font-weight: 600;
+        letter-spacing: .05em;
+        line-height: 1.15;
+        text-transform: uppercase;
+    }
+
+    .scoreboard #reviewsLeft {
+        font-size: .9375rem;
+        letter-spacing: .08em;
+    }
+
+    .scoreboard #reviewVerdict {
+        color: var(--fl-lime);
+    }
+
+    /* The over's balls run along the foot of the graphic, on a darker band of their own */
+    .scoreboard #thisOverRow {
+        display: flex;
+        align-items: center;
+        min-height: 3.3rem;
+        margin: 1.1rem -1.5rem -1.5rem;
+        padding: .6rem 1.5rem;
+        border-top: 1px solid rgba(160, 185, 255, .14);
+        border-radius: 0 0 calc(.375rem - 1px) calc(.375rem - 1px);
+        background: rgba(3, 6, 16, .5);
+    }
+
+    .scoreboard #thisOverRow.hidden {
+        display: none !important;
+    }
+
+    .this-over .ball {
+        position: relative;
+        isolation: isolate;
+        display: inline-grid;
+        place-items: center;
+        min-width: 2.15rem;
+        height: 1.95rem;
+        margin-right: .32rem;
+        padding: 0 .45rem;
+        border-radius: 0;
+        background: none;
+        color: #fff;
+        font-family: var(--fl-display);
+        font-size: 1.1875rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .this-over .ball::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border: 1px solid rgba(160, 185, 255, .22);
+        border-radius: 2px;
+        background: rgba(160, 185, 255, .13);
+        transform: skewX(var(--fl-skew));
+    }
+
+    .this-over .ball.boundary {
+        background: none;
+        color: var(--fl-ink);
+    }
+
+    .this-over .ball.boundary::before {
+        border-color: var(--fl-lime);
+        background: var(--fl-lime);
+        box-shadow: 0 0 16px rgba(198, 255, 61, .6);
+    }
+
+    .this-over .ball.wicket {
+        background: none;
+    }
+
+    .this-over .ball.wicket::before {
+        border-color: var(--fl-wicket);
+        background: var(--fl-wicket);
+        box-shadow: 0 0 16px rgba(255, 61, 129, .55);
+    }
+
+    .this-over .ball.extra {
+        font-weight: 600;
+    }
+
+    .this-over .ball.extra::before {
+        border-style: dashed;
+        border-color: rgba(70, 215, 255, .6);
+        background: rgba(70, 215, 255, .12);
+    }
+
+    /* A flourish is a sting: the graphic is ringed in the moment's colour, and its word lands on a leaning plate */
+    .scoreboard.flourish-four { box-shadow: 0 0 0 2px var(--fl-cyan), 0 0 30px -4px var(--fl-cyan); }
+    .scoreboard.flourish-six { box-shadow: 0 0 0 2px var(--fl-lime), 0 0 30px -4px var(--fl-lime); }
+    .scoreboard.flourish-wicket { box-shadow: 0 0 0 2px var(--fl-magenta), 0 0 30px -4px var(--fl-magenta); }
+    .scoreboard.flourish-milestone { box-shadow: 0 0 0 2px #fff, 0 0 30px -4px #fff; }
+    .scoreboard.flourish-result { box-shadow: 0 0 0 3px var(--fl-lime), 0 0 36px -2px var(--fl-lime); }
+
+    .flourish-badge {
+        --fl-sting: var(--fl-lime);
+        --fl-sting-text: var(--fl-ink);
+        isolation: isolate;
+        padding: .05rem 1.7rem .12rem;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+        color: var(--fl-sting-text);
+        font-family: var(--fl-display);
+        font-size: 2rem;
+        font-style: italic;
+        font-weight: 700;
+        letter-spacing: .09em;
+        line-height: 1.1;
+        text-transform: uppercase;
+    }
+
+    .flourish-badge::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--fl-sting);
+        box-shadow: .45rem .3rem 0 rgba(3, 6, 16, .85), 0 0 34px var(--fl-sting);
+        transform: skewX(-18deg);
+    }
+
+    .flourish-four .flourish-badge { --fl-sting: var(--fl-cyan); background: none; }
+    .flourish-six .flourish-badge { --fl-sting: var(--fl-lime); }
+    .flourish-wicket .flourish-badge { --fl-sting: var(--fl-wicket); --fl-sting-text: #fff; background: none; }
+    .flourish-milestone .flourish-badge { --fl-sting: #fff; background: none; }
+    .flourish-result .flourish-badge { --fl-sting: var(--fl-lime); --fl-sting-text: var(--fl-ink); background: none; }
+
+    /* ------------------------------------------------------------------ The match page */
+
+    /* The two at the crease, each a strap with their score in the display face */
+    #creaseHeader {
+        color: var(--fl-text-2) !important;
+    }
+
+    #strikerScore,
+    #nonStrikerScore {
+        font-family: var(--fl-display);
+        font-size: 1.625rem;
+        font-weight: 700;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+    }
+
+    #nonStrikerScore {
+        font-weight: 600;
+        color: var(--fl-text-2);
+    }
+
+    #striker,
+    #nonStriker {
+        font-family: var(--fl-display);
+        font-size: 1.375rem;
+        font-weight: 600;
+        letter-spacing: .03em;
+        text-transform: uppercase;
+    }
+
+    #striker {
+        font-weight: 700;
+    }
+
+    .list-group-item:has(> div > span > #striker) {
+        box-shadow: inset 3px 0 0 var(--fl-lime);
+        background: linear-gradient(90deg, rgba(var(--fl-lime-rgb), .09), rgba(var(--fl-lime-rgb), 0) 55%);
+    }
+
+    /* The action card is where the next ball comes from: edged in the accent, its main button the biggest plate on
+       the page, with the chevrons of "play" cut into it */
+    .action-card {
+        border-color: rgba(var(--fl-accent-rgb), .38);
+        box-shadow: inset 0 2px 0 var(--fl-tick), var(--fl-card-shadow);
+    }
+
+    .action-card .label {
+        color: var(--fl-accent-text);
+    }
+
+    .action-card .btn-primary:not(.btn-sm),
+    .btn-primary.btn-lg {
+        --bs-btn-font-size: 1.4375rem;
+        --bs-btn-padding-y: .4rem;
+        padding-left: 1.7rem !important;
+        padding-right: 3.1rem !important;
+        letter-spacing: .09em;
+    }
+
+    .action-card .input-group > .btn-primary {
+        --bs-btn-font-size: 1.125rem;
+        padding-right: 1.5rem !important;
+    }
+
+    .action-card .btn-primary:not(.btn-sm)::before,
+    .btn-primary.btn-lg::before {
+        background-image: var(--fl-chevrons);
+        background-repeat: no-repeat;
+        background-position: right .85rem center;
+        background-size: 1.5rem 1.1rem;
+    }
+
+    .action-card .input-group > .btn-primary::before {
+        background-image: none;
+    }
+
+    /* The bowler's details give way before the button does, so the button stays on the bowler's line */
+    #overControls > .d-flex > div:first-child {
+        flex: 1 1 12rem;
+        min-width: 0;
+    }
+
+    #nextBowler,
+    #chosenBowler {
+        font-family: var(--fl-display);
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: .03em;
+        line-height: 1.1;
+        text-transform: uppercase;
+    }
+
+    .aggression-batter {
+        font-weight: 600;
+    }
+
+    #playStatus {
+        color: var(--fl-accent-text);
+    }
+
+    .match-settings .form-select {
+        color: var(--fl-text-2);
+    }
+
+    .player-link {
+        transition: color var(--st-dur-1);
+    }
+
+    .player-link:hover,
+    .player-link:focus-visible {
+        color: var(--fl-accent-text);
+    }
+
+    #bowlerList > summary {
+        color: var(--fl-accent-text);
+    }
+
+    .shortcuts-link {
+        color: var(--bs-link-color);
+    }
+
+    .bowler-options {
+        scrollbar-width: thin;
+    }
+
+    .bowler-option {
+        transition: background-color var(--st-dur-1), box-shadow var(--st-dur-1);
+    }
+
+    .bowler-option:has(input:checked) {
+        background: rgba(var(--fl-accent-rgb), .1);
+        box-shadow: inset 3px 0 0 var(--fl-tick);
+    }
+
+    .bowler-figures {
+        font-family: var(--fl-display);
+        font-size: 1.125rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+    }
+
+    /* The ground, under the lights */
+    .ground-rope { stroke: rgba(255, 255, 255, .9); }
+    .ground .fielder { stroke: #06240f; }
+    .ground .fielder-active { fill: var(--fl-lime); }
+    .ground .shot-four { color: var(--fl-cyan); }
+    .ground .shot-six { color: var(--fl-lime); }
+    .ground .shot-wicket { color: #ff6b9c; }
+    .pitch-map .pitched-four { fill: var(--fl-cyan); }
+    .pitch-map .pitched-six { fill: var(--fl-lime); }
+    .pitch-map .pitched-wicket { fill: #ff6b9c; }
+    .field-editor .spot:hover { fill: rgba(var(--fl-lime-rgb), .85); }
+
+    &[data-bs-theme=dark] .ground {
+        filter: drop-shadow(0 0 22px rgba(70, 215, 140, .22));
+    }
+
+    #groundCaption {
+        font-weight: 500;
+    }
+
+    /* The commentary: each ball's number a figure in the display face, and what's worth a word marked in its colour */
+    .commentary {
+        scrollbar-width: thin;
+    }
+
+    .commentary:focus-visible {
+        outline: 2px solid var(--fl-accent-text);
+    }
+
+    .commentary li {
+        border-top-color: var(--fl-line);
+    }
+
+    .commentary-ball {
+        font-family: var(--fl-display);
+        font-size: 1.125rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--fl-accent-text);
+    }
+
+    .commentary-callout {
+        border-left-color: var(--fl-tick);
+    }
+
+    .commentary-callout[data-kind=WICKET] {
+        border-left-color: var(--fl-wicket);
+    }
+
+    .commentary-callout[data-kind=CHANCE],
+    .commentary-callout[data-kind=REVIEW],
+    .commentary-callout[data-kind=FREE_HIT],
+    .commentary-callout[data-kind=INJURY],
+    .commentary-callout[data-kind=OVER_RATE],
+    .commentary-callout[data-kind=UMPIRE] {
+        border-left-color: var(--fl-amber);
+    }
+
+    /* The insight: the last overs' balls as small chips, the same as the scoreboard's */
+    .recent-runs {
+        font-family: var(--fl-display);
+        font-size: 1.125rem;
+        font-weight: 700;
+    }
+
+    .recent-balls > span {
+        position: relative;
+        isolation: isolate;
+        min-width: 1.75rem;
+        margin-right: .18rem;
+        border: 0;
+        border-radius: 0;
+        font-family: var(--fl-display);
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .recent-balls > span::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border: 1px solid var(--fl-line-strong);
+        border-radius: 2px;
+        background: var(--fl-panel-2);
+        transform: skewX(var(--fl-skew));
+    }
+
+    .recent-balls > .boundary {
+        color: var(--fl-ink);
+    }
+
+    .recent-balls > .boundary::before {
+        border-color: var(--fl-lime);
+        background: var(--fl-lime);
+    }
+
+    .recent-balls > .wicket {
+        background: none;
+        color: #fff;
+    }
+
+    .recent-balls > .wicket::before {
+        border-color: var(--fl-wicket);
+        background: var(--fl-wicket);
+    }
+
+    #partnershipTotal {
+        font-family: var(--fl-display);
+        font-size: 1.375rem;
+        font-weight: 700;
+        letter-spacing: .03em;
+        text-transform: uppercase;
+    }
+
+    /* The charts */
+    .chart-plot text {
+        fill: var(--fl-text-2);
+    }
+
+    .chart-plot .chart-value {
+        fill: var(--fl-text);
+    }
+
+    .chart-grid {
+        stroke: var(--fl-line);
+    }
+
+    .chart-dot {
+        stroke: var(--fl-panel-solid);
+    }
+
+    .chart-plot:focus-visible {
+        outline: 2px solid var(--fl-accent-text);
+        outline-offset: 2px;
+    }
+
+    &[data-bs-theme=dark] .chart-line.series-you,
+    &[data-bs-theme=dark] .st-chart .line {
+        filter: drop-shadow(0 0 5px rgba(var(--fl-lime-rgb), .55));
+    }
+
+    .st-chart .grid { stroke: var(--fl-line); }
+    .st-chart .season { stroke: var(--fl-line-strong); }
+    .st-chart .zero { stroke: var(--fl-text-3); }
+    .st-chart .tick { fill: var(--fl-text-2); }
+    .st-chart .limit { stroke: var(--fl-hot); }
+    .st-chart .limit-label { fill: var(--fl-hot); }
+    .st-chart .low, .st-chart .latest { stroke: var(--fl-panel-solid); }
+
+    /* The 3D moment's words, as a broadcast's lower third */
+    .moment-overlay {
+        background: #060a16;
+    }
+
+    .moment-caption {
+        padding: .22rem .8rem .26rem;
+        border-left: 3px solid var(--fl-lime);
+        border-radius: 0;
+        background: rgba(6, 10, 22, .84);
+        font-family: var(--fl-display);
+        font-size: 1.125rem;
+        font-weight: 600;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+    }
+
+    .moment-score {
+        border-left-color: #fff;
+        font-size: 1rem;
+        font-weight: 500;
+        color: rgba(233, 238, 252, .85);
+    }
+
+    .moment-card {
+        background:
+            radial-gradient(40rem 20rem at 50% 0, rgba(86, 128, 255, .3), rgba(86, 128, 255, 0) 70%),
+            linear-gradient(180deg, #0c1430, #060a16);
+        font-family: var(--fl-display);
+        font-size: 1.25rem;
+        font-weight: 500;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    .moment-card-title {
+        font-size: clamp(2rem, 6vw, 3.75rem);
+        font-weight: 700;
+        letter-spacing: .04em;
+        line-height: 1;
+        color: var(--fl-lime);
+        text-shadow: 0 0 40px rgba(198, 255, 61, .45);
+    }
+
+    .moment-buttons .btn::before {
+        border-color: rgba(255, 255, 255, .3);
+        background: rgba(6, 10, 22, .8);
+    }
+
+    .moment-buttons .btn:hover::before {
+        border-color: var(--fl-lime);
+        background: rgba(6, 10, 22, .92);
+    }
+
+    .moment-buttons .btn {
+        color: #fff;
+    }
+
+    .record-toast {
+        border-left-color: var(--fl-amber);
+        box-shadow: 0 1rem 2.5rem -1rem rgba(3, 6, 16, .7) !important;
+    }
+
+    &[data-bs-theme=dark] .record-toast {
+        background: rgba(34, 28, 12, .92);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+    }
+
+    /* ------------------------------------------------------------------ Between innings and the end */
+
+    .headline-score {
+        font-family: var(--fl-display);
+        font-size: 5.5rem;
+        font-weight: 700;
+        line-height: .95;
+    }
+
+    &[data-bs-theme=dark] .headline-score {
+        text-shadow: 0 0 40px rgba(134, 170, 255, .5);
+    }
+
+    /* The innings just ended: its side on a strap over the score, and the chase's figures as three tiles */
+    .card.text-center > .card-body > .small:first-child {
+        width: fit-content;
+        margin: 0 auto .7rem;
+        padding: .12rem 1.2rem .16rem;
+        background: var(--fl-lime);
+        color: var(--fl-ink) !important;
+        font-family: var(--fl-display);
+        font-size: 1.125rem;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        clip-path: polygon(.5rem 0, 100% 0, calc(100% - .5rem) 100%, 0 100%);
+    }
+
+    dl.target > .col > dt,
+    dl.target > .col > dd {
+        background: var(--fl-panel-2);
+    }
+
+    dl.target > .col > dt {
+        padding: .6rem .5rem 0;
+        border-radius: 3px 3px 0 0;
+        box-shadow: inset 0 2px 0 rgba(var(--fl-accent-rgb), .55);
+    }
+
+    dl.target > .col > dd {
+        padding: .1rem .5rem .55rem;
+        border-radius: 0 0 3px 3px;
+    }
+
+    .innings-score {
+        font-family: var(--fl-display);
+        font-size: 2rem;
+        font-weight: 700;
+        letter-spacing: .01em;
+        line-height: 1;
+    }
+
+    .target dd {
+        font-size: 2.25rem;
+    }
+
+    .vs {
+        font-family: var(--fl-display);
+        font-weight: 600;
+        letter-spacing: .16em;
+        color: var(--fl-accent-text);
+    }
+
+    /* The result is the match's closing graphic: dark by day as by night, its headline the biggest words on the
+       page, and the winner's line lit */
+    .st-result {
+        --bs-card-color: #fff;
+        --bs-secondary-color: rgba(233, 238, 252, .74);
+        --bs-list-group-color: #e9eefc;
+        --bs-list-group-border-color: rgba(160, 185, 255, .18);
+        --fl-text: #e9eefc;
+        --fl-text-2: rgba(233, 238, 252, .74);
+        --fl-line: rgba(160, 185, 255, .18);
+        --fl-line-strong: rgba(160, 185, 255, .3);
+        --fl-hover: rgba(160, 185, 255, .1);
+        --fl-bg: #0b1230;
+        border: 1px solid rgba(160, 185, 255, .2);
+        border-bottom: 3px solid var(--fl-lime);
+        background:
+            radial-gradient(40rem 18rem at 50% -2rem, rgba(86, 128, 255, .34), rgba(86, 128, 255, 0) 70%),
+            conic-gradient(from 150deg at 50% -40%, transparent 0deg, rgba(170, 200, 255, .07) 8deg, transparent 16deg,
+                transparent 22deg, rgba(170, 200, 255, .09) 30deg, transparent 38deg, transparent 44deg,
+                rgba(170, 200, 255, .07) 52deg, transparent 60deg, transparent 360deg),
+            linear-gradient(170deg, #16224c 0, #0b1230 50%, #070b18 100%);
+        color: #fff;
+        box-shadow: 0 24px 48px -28px rgba(198, 255, 61, .5), 0 18px 40px -22px rgba(3, 6, 16, .9);
+    }
+
+    .st-result #resultHeadline {
+        font-size: clamp(2.5rem, 7vw, 4.25rem);
+        letter-spacing: .01em;
+        line-height: .92;
+        text-shadow: 0 0 42px rgba(134, 170, 255, .5);
+    }
+
+    .st-result[data-st-won] #resultHeadline {
+        color: var(--fl-lime);
+        text-shadow: 0 0 42px rgba(198, 255, 61, .4);
+    }
+
+    /* The trophy, drawn in the look's line and lit for a win; any other result has the ball */
+    .st-result-mark {
+        width: 5.5rem;
+        height: 5.5rem;
+        margin-left: auto;
+        margin-right: auto;
+        font-size: 0;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e9eefc' stroke-width='1.3' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M9.2 4.2c-1.7 4.9-1.7 10.7 0 15.6M14.8 4.2c1.7 4.9 1.7 10.7 0 15.6'/%3E%3C/svg%3E") center / contain no-repeat;
+        filter: drop-shadow(0 0 14px rgba(134, 170, 255, .6));
+    }
+
+    .st-result[data-st-won] .st-result-mark {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c6ff3d' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.5 3.5h9v6a4.5 4.5 0 0 1-9 0zM7.5 5.5H4.2v1.2a3.3 3.3 0 0 0 3.3 3.3M16.5 5.5h3.3v1.2a3.3 3.3 0 0 1-3.3 3.3M12 14v3.5M8 20.5h8M9.5 17.5h5v3h-5z'/%3E%3C/svg%3E");
+        filter: drop-shadow(0 0 16px rgba(198, 255, 61, .65));
+    }
+
+    .st-result .team-score {
+        padding-top: .7rem;
+        padding-bottom: .7rem;
+        font-family: var(--fl-display);
+        font-size: 1.5rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+
+    .st-result .team-score.winner {
+        background: linear-gradient(90deg, rgba(198, 255, 61, .16), rgba(198, 255, 61, 0) 70%);
+        box-shadow: inset 3px 0 0 var(--fl-lime);
+        font-weight: 700;
+    }
+
+    .st-result .team-score .innings-score {
+        font-size: 2.25rem;
+    }
+
+    /* On the result's dark card the buttons are the night's, whatever the theme */
+    .st-result .btn-primary {
+        --bs-btn-color: var(--fl-ink);
+        --bs-btn-bg: var(--fl-lime);
+        --bs-btn-border-color: var(--fl-lime);
+        --bs-btn-hover-color: var(--fl-ink);
+        --bs-btn-hover-bg: #dcff85;
+        --bs-btn-hover-border-color: #dcff85;
+        --bs-btn-active-color: var(--fl-ink);
+        --bs-btn-active-bg: #aee624;
+        --bs-btn-active-border-color: #aee624;
+        --fl-chevrons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 22' fill='none' stroke='%23070b18' stroke-width='3.4' stroke-linecap='square'%3E%3Cpath d='M4 3l8 8-8 8M16 3l8 8-8 8'/%3E%3C/svg%3E");
+        --fl-accent-text: var(--fl-lime);
+    }
+
+    .st-result .btn-outline-primary,
+    .st-result .btn-outline-secondary {
+        --bs-btn-color: #fff;
+        --bs-btn-border-color: rgba(233, 238, 252, .45);
+        --bs-btn-hover-color: #fff;
+        --bs-btn-hover-bg: rgba(233, 238, 252, .12);
+        --bs-btn-hover-border-color: #fff;
+        --bs-btn-active-color: #fff;
+        --bs-btn-active-bg: rgba(233, 238, 252, .18);
+        --bs-btn-active-border-color: #fff;
+        --fl-accent-text: var(--fl-lime);
+    }
+
+    #playerOfMatch {
+        padding: .7rem 1rem;
+        border-left: 3px solid var(--fl-tick);
+        background: linear-gradient(90deg, rgba(var(--fl-lime-rgb), .14), rgba(var(--fl-lime-rgb), 0) 70%);
+    }
+
+    .performer-figures {
+        font-family: var(--fl-display);
+        font-size: 1.25rem;
+        font-weight: 600;
+        letter-spacing: .03em;
+    }
+
+    .highlight {
+        transition: background-color var(--st-dur-1);
+    }
+
+    .highlight[aria-current="true"] {
+        background: rgba(var(--fl-accent-rgb), .1);
+        box-shadow: inset 3px 0 0 var(--fl-tick);
+    }
+
+    .innings-card > summary {
+        transition: background-color var(--st-dur-1);
+    }
+
+    .innings-card > summary:hover {
+        background: var(--fl-hover);
+    }
+
+    .innings-card > summary::after {
+        color: var(--fl-accent-text);
+    }
+
+    /* The side's name takes the room, so its score sits at the row's end by the arrow that opens it */
+    .innings-card > summary > span:first-child {
+        flex: 1 1 auto;
+    }
+
+    .innings-card > summary .fw-semibold {
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: .04em;
+    }
+
+    .innings-card > summary .text-body-secondary {
+        text-transform: none;
+        letter-spacing: 0;
+        font-family: var(--fl-text-face);
+        font-weight: 400;
+        font-size: .875rem;
+    }
+
+    /* Picking an XI for a single match: the columns sit closer than they were set, as the look's text face is a
+       little wider, and the line under the eleventh is the accent's */
+    .squad th,
+    .squad td {
+        padding-left: .6rem;
+        padding-right: .6rem;
+    }
+
+    .squad th:first-child,
+    .squad td:first-child {
+        padding-left: 1rem;
+    }
+
+    .squad tbody tr.xi-last > td {
+        border-bottom: 2px solid var(--fl-tick);
+    }
+
+    .squad .rating {
+        font-family: var(--fl-display);
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
+    /* The toss: a coin of the look's own metal */
+    .toss-coin {
+        border: .3rem double #56648f;
+        background: radial-gradient(circle at 34% 28%, #ffffff, #cfd8ee 55%, #8e9dc6);
+        color: var(--fl-navy);
+        font-family: var(--fl-display);
+        font-size: 1.125rem;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        box-shadow: 0 .6rem 1.4rem -.5rem rgba(3, 6, 16, .6);
+    }
+
+    /* ------------------------------------------------------------------ What moves, of the look's own */
+
+    @media (prefers-reduced-motion: no-preference) {
+        /* The light by "Batting" beats as a broadcast's does */
+        .scoreboard .card-body > .d-flex:first-of-type > .label:first-child::before {
+            animation: fl-live 1.8s ease-out infinite;
+        }
+
+        /* The ball in the header breathes */
+        .st-brand-mark {
+            animation: fl-breathe 4.5s ease-in-out infinite;
+        }
+
+        .btn-primary::after {
+            transition: background-position 0s;
+        }
+
+        .btn-primary:not(:disabled, .disabled):hover::after {
+            background-position: -65% 0;
+            transition: background-position 700ms var(--st-ease-out);
+        }
+
+        .btn-primary:not(.btn-sm)::before {
+            transition: background-color var(--st-dur-1), border-color var(--st-dur-1), box-shadow var(--st-dur-2),
+                    background-position var(--st-dur-2) var(--st-ease-out);
+        }
+
+        .action-card .btn-primary:not(.btn-sm, :disabled):hover::before,
+        .btn-primary.btn-lg:not(:disabled):hover::before {
+            background-position: right .6rem center;
+        }
+
+        /* The hub's title card cuts in: the strap wipes on, and the name comes up behind it */
+        main.st-career > .vstack > div:has(> h1) > p {
+            animation: fl-wipe 520ms var(--st-ease-out) 80ms backwards;
+        }
+
+        main.st-career > .vstack > div:has(> h1) > h1 {
+            animation: fl-title 640ms var(--st-ease-out) 140ms backwards;
+        }
+
+        .scoreboard #battingTeam {
+            animation: fl-wipe 520ms var(--st-ease-out) 120ms backwards;
+        }
+
+        .st-menu-row .btn,
+        .st-menu-icon {
+            transition: translate var(--st-dur-2) var(--st-ease-out);
+        }
+
+        .st-menu-row:hover .st-menu-icon {
+            translate: 3px 0;
+        }
+
+        .st-result-mark {
+            animation: fl-mark 900ms var(--st-ease-spring) 250ms backwards;
+        }
+    }
+}
+
+/* The flourishes' glows, in the look's colours (atmosphere.css has the classic ones) */
+@keyframes fl-glow-four {
+    30% { box-shadow: 0 0 0 2px #46d7ff, 0 0 2.4rem .5rem rgba(70, 215, 255, .8); }
+}
+
+@keyframes fl-glow-six {
+    30% { box-shadow: 0 0 0 2px #c6ff3d, 0 0 2.8rem .75rem rgba(198, 255, 61, .85); }
+}
+
+@keyframes fl-glow-wicket {
+    30% { box-shadow: 0 0 0 2px #ff3d81, 0 0 2.6rem .6rem rgba(255, 61, 129, .85); }
+}
+
+@keyframes fl-glow-milestone {
+    30%, 60% { box-shadow: 0 0 0 2px #ffffff, 0 0 2.6rem .6rem rgba(255, 255, 255, .7); }
+}
+
+@keyframes fl-glow-result {
+    30%, 70% { box-shadow: 0 0 0 3px #c6ff3d, 0 0 3.2rem 1rem rgba(198, 255, 61, .85); }
+}
+
+@keyframes fl-live {
+    0% { box-shadow: 0 0 0 0 rgba(255, 61, 129, .65); }
+    70%, 100% { box-shadow: 0 0 0 .5rem rgba(255, 61, 129, 0); }
+}
+
+@keyframes fl-breathe {
+    50% { filter: drop-shadow(0 0 11px rgba(198, 255, 61, .95)); }
+}
+
+@keyframes fl-wipe {
+    from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+}
+
+@keyframes fl-title {
+    from { opacity: 0; transform: translateX(-1.2rem); letter-spacing: .06em; }
+}
+
+@keyframes fl-mark {
+    from { opacity: 0; transform: scale(.4) rotate(-12deg); }
+}
