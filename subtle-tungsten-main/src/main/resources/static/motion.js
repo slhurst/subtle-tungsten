@@ -45,14 +45,15 @@
 
     // A change of theme or look opens out in a circle from where it was asked for
 
+    // Where the last click was, and no more of it: the click itself would keep what was clicked from being let go
     var lastClick = null;
     document.addEventListener("click", function (event) {
-        lastClick = event;
+        lastClick = { x: event.clientX, y: event.clientY };
     }, true);
 
     function origin() {
-        if (lastClick && (lastClick.clientX || lastClick.clientY)) {
-            return { x: lastClick.clientX, y: lastClick.clientY };
+        if (lastClick && (lastClick.x || lastClick.y)) {
+            return lastClick;
         }
         // A click from the keyboard has no place of its own, so it's the middle of whatever was pressed
         var pressed = document.activeElement && document.activeElement.getBoundingClientRect();
