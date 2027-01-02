@@ -21,7 +21,10 @@ is unit tested instead (`js-tests.md`).
 - **Simulating the rest:** a reply saying the innings is over, arriving while the server plays the match out, doesn't
   take the page anywhere but the end of the match.
 - **The look:** each look can be chosen from the header's list, the choice outlasts the page, Classic has nothing
-  moving, and the development page of 3D moments keeps to Classic whatever is chosen (`looks.md`).
+  moving, and the development page of 3D moments keeps to Classic whatever is chosen (`looks.md`). In each look that
+  moves, nothing does for someone who has asked for less motion. A figure on the scoreboard leaves one ghost of its
+  old value as it changes, a page gives way to the next with a transition only in a look that moves, and a
+  celebration on the hub (a made-up one, on another page) is greeted with confetti once, and never in Classic.
 - **The career hub's shortcut:** N presses Continue, which is sent once however often the key is pressed, then follows
   Pick your side, and does nothing on the team sheet. Switched off in the list of shortcuts, it does nothing.
 

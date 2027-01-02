@@ -182,6 +182,16 @@ html[data-st-look=floodlit] {
         --st-glow-result: fl-glow-result;
     }
 
+    /* For someone who has asked for less motion, every change this look times happens at once: its transitions all
+       take their time from these, and the motion layer uses them only for those who haven't asked */
+    @media (prefers-reduced-motion: reduce) {
+        &[data-st-motion] {
+            --st-dur-1: 0ms;
+            --st-dur-2: 0ms;
+            --st-dur-3: 0ms;
+        }
+    }
+
     /* Night: the look's home */
     &[data-bs-theme=dark] {
         --fl-bg: #070b18;

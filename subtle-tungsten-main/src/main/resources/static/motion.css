@@ -87,20 +87,6 @@ html[data-st-motion] .st-career-nav {
     view-transition-name: st-career-nav;
 }
 
-/* While the server plays on (busy.js), a bar runs along the foot of the header */
-html[data-st-motion].st-busy .st-navbar::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, var(--st-busy-bar), transparent);
-    background-size: 40% 100%;
-    background-repeat: no-repeat;
-    animation: st-busy 1.1s var(--st-ease-in-out) infinite;
-}
-
 /* The ghost of a figure's old value, which motion.js leaves over the figure as it changes */
 .st-ghost {
     position: fixed;
@@ -149,6 +135,21 @@ html[data-st-motion].st-busy .st-navbar::after {
     html.st-switching .st-tab-line,
     html.st-switching .st-pill {
         view-transition-name: none;
+    }
+
+    /* While the server plays on (busy.js), a bar runs along the foot of the header. Without it the button that was
+       pressed still says so */
+    html[data-st-motion].st-busy .st-navbar::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: linear-gradient(90deg, transparent, var(--st-busy-bar), transparent);
+        background-size: 40% 100%;
+        background-repeat: no-repeat;
+        animation: st-busy 1.1s var(--st-ease-in-out) infinite;
     }
 
     /* A page's cards come up one after another as it loads, and so does one that's shown later. Backwards only, so

@@ -64,11 +64,15 @@ Two rules keep it safe:
   says: `app.js` and the browser tests read figures back from the page, so a figure holds its new value from the
   start, and the old one is a ghost laid over it. The scripts that change the page know nothing of it, and a page
   works the same without it.
-- **Less motion means none.** Everything is inside `prefers-reduced-motion: no-preference`, and `motion.js` asks
-  `moving()` before it starts anything.
+- **Less motion means none.** Everything that moves in `motion.css` is inside
+  `prefers-reduced-motion: no-preference`, and `motion.js` asks `moving()` before it starts anything. A look's own
+  transitions are either inside it too (Almanack's) or take their time from `--st-dur-1` to `--st-dur-3`, which the
+  look then sets to nothing for someone who has asked for less (Pavilion's and Floodlit's). The browser tests hold
+  each look to it (`e2e/tests/looks.spec.js`).
 
 A browser test that measures where something is waits for the page's animations to finish first
-(`e2e/tests/batting.spec.js`).
+(`e2e/tests/batting.spec.js`), and one that chooses a look waits for it to be worn before leaving the page, as a
+look that moves puts the next one on a moment after the click.
 
 ## Choosing between them
 

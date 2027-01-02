@@ -54,6 +54,71 @@ async function choose(page, look) {
     await expect(page.locator("html")).toHaveAttribute("data-st-look", look);
 }
 
+// Notes, from before a page is drawn, the name of every animation and transition that starts on it
+function noteWhatMoves(page) {
+    return page.addInitScript(function () {
+        window.moved = [];
+        ["animationstart", "transitionrun"].forEach(function (name) {
+            document.addEventListener(name, function (event) {
+                window.moved.push(event.animationName || event.propertyName);
+            });
+        });
+    });
+}
+
+// What has started moving, once the browser has had the frames in which to start whatever was going to
+function whatMoved(page) {
+    return page.evaluate(async function () {
+        for (let frame = 0; frame < 3; frame++) {
+            await new Promise(requestAnimationFrame);
+        }
+        return window.moved;
+    });
+}
+
+// Fires the confetti cannons, and says how many of the two threw anything
+function cannonsFired(page) {
+    return page.evaluate(function () {
+        window.stMotion.cannons(10);
+        return document.querySelectorAll(".st-confetti").length;
+    });
+}
+
+for (const look of ["pavilion", "floodlit", "almanack"]) {
+    test(`nothing moves in the ${look} look for someone who has asked their system for less motion`, async ({ page }) => {
+        const root = page.locator("html");
+        await noteWhatMoves(page);
+        await page.goto("/");
+        await choose(page, look);
+
+        await test.step("the page moves for anyone else", async () => {
+            await page.reload();
+            // The menu's card comes up as the page loads
+            await expect.poll(() => whatMoved(page)).toContain("st-rise");
+            expect(await cannonsFired(page)).toBe(2);
+        });
+
+        await test.step("the look is worn without its motion", async () => {
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            await page.reload();
+            await expect(root).toHaveAttribute("data-st-look", look);
+            // Whatever a look times for the pointer: the header's buttons, the menu's rows and its buttons
+            for (const part of [".navbar-brand", ".st-theme", ".st-menu-row", "main .btn"]) {
+                for (const under of await page.locator(part).all()) {
+                    await under.hover();
+                }
+            }
+            await page.locator(".st-look-toggle").click();
+            await page.locator(".st-look-choice[data-look=classic]").hover();
+            await page.keyboard.press("Escape");
+            // As motion.js marks the page while a slow form is on its way, when a bar runs along the header
+            await root.evaluate((html) => html.classList.add("st-busy"));
+            expect(await cannonsFired(page)).toBe(0);
+            expect(await whatMoved(page)).toEqual([]);
+        });
+    });
+}
+
 test("a look chosen on a page decides whether that page gives way to the next with a transition", async ({ page }) => {
     // Whether each page was left with a transition, kept where the next page can read it
     await page.addInitScript(function () {
