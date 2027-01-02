@@ -3,7 +3,7 @@
 import { clamp, smooth, settle, bump, lerp, lerp3, add3, length3, unit3, dot3, square3, turned3, turnBetween }
     from "./sums.js";
 import { along, eased } from "./script.js";
-import { BAT, BODY, onBody, outOfReach, seenBy } from "./figures.js";
+import { BAT, BODY, onBody, inBody, illHeld, seenBy, squared } from "./skeleton.js";
 
 // ---- Poses ----
 
@@ -26,12 +26,6 @@ export const STAND = {
 
 export function pose(changes) {
     return Object.assign({}, STAND, changes);
-}
-
-// Which way a bat's blade points and its face looks, at right angles to each other
-function squared(bat) {
-    const dir = unit3(bat.dir, [0, -1, 0]);
-    return { dir: dir, face: square3(bat.face, dir, square3([0, 0, 1], dir, [1, 0, 0])) };
 }
 
 // Which way a bat held as one is points and looks once it has been turned about each of some axes in turn, by its
@@ -108,7 +102,7 @@ export function mix(a, b, t) {
 // a body doesn't move all at once. A part may be more than the whole way, for an arm that carries past where it is
 // going; a bat, which turns as one thing, goes no further than all the way
 export function mixParts(a, b, body, arms, head) {
-    return {
+    const made = {
         hip: lerp3(a.hip, b.hip, body), lean: lerp(a.lean, b.lean, body), twist: lerp(a.twist, b.twist, body),
         roll: lerp(a.roll, b.roll, body), look: lerp(a.look, b.look, head), nod: lerp(a.nod, b.nod, head),
         lift: lerp(a.lift, b.lift, body), handL: lerp3(a.handL, b.handL, arms), handR: lerp3(a.handR, b.handR, arms),
@@ -117,6 +111,21 @@ export function mixParts(a, b, body, arms, head) {
         kneeL: lerp3(a.kneeL, b.kneeL, body), kneeR: lerp3(a.kneeR, b.kneeR, body),
         bat: mixBat(a.bat, b.bat, clamp(arms))
     };
+    if (a.bat && b.bat && Math.max(a.bat.hands, b.bat.hands) > 1) {
+        made.bat.grip = fromChest(made, lerp3(beforeChest(a), beforeChest(b), clamp(arms)));
+    }
+    return made;
+}
+
+// Where a pose has its bat in the body's own frame, and where a place in that is for a pose. Two hands on a bat go
+// with the chest as it leans and turns, and a place part of the way from one to another is that as the chest sees it:
+// the same part of the way over the ground is often inside the body, or behind it, with the arms bent through it
+function beforeChest(made) {
+    return inBody(made, made.bat.grip);
+}
+
+function fromChest(made, place) {
+    return onBody(made, place[0], place[1], place[2]);
 }
 
 // How much of a move the part of the body that follows waits before it sets off
@@ -516,8 +525,8 @@ function reachingOut(made, upright) {
     const furthest = Math.max(0, made.footL[0] - STAYS_BEHIND_M - made.hip[0]);
     let out = [0, 0];
     let down = 0;
-    for (let i = 0; i < (upright > 0 ? 3 : 1); i++) {
-        const short = outOfReach(moved(out, down));
+    for (let i = 0; i < 6; i++) {
+        const short = illHeld(moved(out, down));
         const far = Math.hypot(short[0], short[2]);
         const below = Math.max(0, short[1]);
         const more = far < 1e-6 ? 1 : 1 + upright * below / far;
@@ -532,7 +541,7 @@ function reachingOut(made, upright) {
         down = Math.min(GETS_DOWN_M, down + below * (1 - upright));
     }
     if (upright > 0) {
-        down = Math.min(GETS_DOWN_M, down + Math.max(0, outOfReach(moved(out, down))[1]));
+        down = Math.min(GETS_DOWN_M, down + Math.max(0, illHeld(moved(out, down))[1]));
     }
     return moved(out, down);
 }
@@ -636,10 +645,31 @@ export function turningRound(across) {
 // How far in front of a batter's planted foot the ball is as it hits the pad
 const PAD_FRONT = .13;
 
+// How far in front of where a batter stands, towards the bowler, and how far to the off side a ball has to be for them
+// to swing a cross bat at it with their arms in front of them, by the stroke. To one nearer they go back and to leg first,
+// to give themselves the room
+const NEEDS_ROOM_M = { CUT: [-.25, .45], PULL: [0, .4], SWEEP: [.3, .25] };
+
+// A pose as it is, somewhere else on the ground
+function movedOver(made, by) {
+    return Object.assign({}, made, { hip: add3(made.hip, by), handL: add3(made.handL, by), handR: add3(made.handR, by),
+        footL: add3(made.footL, by), footR: add3(made.footR, by),
+        bat: Object.assign({}, made.bat, { grip: add3(made.bat.grip, by) }) });
+}
+
 // The two ends of a stroke: the bat meeting the ball, and where it finishes. The ball's place is where the script
 // has it when the bat is played, as the batter sees it. inside: whether a ball that is missed beats the inside edge,
 // as one that goes on to bowl the batter does
 export function stroke(kind, ball, inside, gloved) {
+    const room = NEEDS_ROOM_M[kind];
+    const giving = room ? [Math.min(0, ball[0] - room[0]), 0, Math.min(0, ball[2] - room[1])] : [0, 0, 0];
+    if (giving[0] < 0 || giving[2] < 0) {
+        // The room is made exactly, so that it isn't asked for again
+        const clear = [Math.max(ball[0], room[0]), ball[1], Math.max(ball[2], room[1])];
+        return stroke(kind, clear, inside, gloved).map(function (end) {
+            return movedOver(end, giving);
+        });
+    }
     const stride = clamp(ball[0] - .15, .3, .85);
     const across = clamp(ball[2] - .15, -.1, .35);
     // The longer the stride, the further the head and the front shoulder go towards the ball with it
@@ -649,7 +679,7 @@ export function stroke(kind, ball, inside, gloved) {
         footL: [stride, BODY.ankle, across], footR: [-.24, BODY.ankle, 0]
     };
     const back = {
-        hip: [-.2, .86, -.02], lean: .3, twist: .2, look: TOWARDS_BOWLER, footL: [.06, BODY.ankle, .02],
+        hip: [-.2, .86, -.02], lean: .3, twist: .6, look: TOWARDS_BOWLER, footL: [.06, BODY.ankle, .02],
         footR: [-.42, BODY.ankle, .05]
     };
     const played = function (body, dir, face, at) {
@@ -667,6 +697,9 @@ export function stroke(kind, ball, inside, gloved) {
     // toe comes down to it, about a metre for each metre lower and no further than some 40 degrees, as no batter
     // crouches under a flat bat, or the bat would pass over the ball
     const drop = clamp(1.3 - ball[1], 0, .9);
+    // A batter down on one knee or crouched for the ball stays up by so much for one that bounces, or it would be at
+    // their face
+    const rise = clamp((ball[1] - .55) * .8, 0, .3);
     const finished = function (body, grip, dir, face, round) {
         return pose(Object.assign({}, body, { bat: { grip: grip, dir: dir, face: face, hands: 2, round: round } }));
     };
@@ -723,37 +756,37 @@ export function stroke(kind, ball, inside, gloved) {
                     [-.02, 1.38, -.28], [-.6, .45, -.65], [-.6, 0, .75], [0, 1, 0])];
         case "SWEEP": {
             const kneeling = {
-                hip: [.26, .5, 0], lean: .6, twist: .7, look: TOWARDS_BOWLER - .7,
+                hip: [.26, .5 + rise, 0], lean: .6, twist: .7, look: TOWARDS_BOWLER - .7,
                 footL: [.62, BODY.ankle, .05], footR: [-.32, BODY.ankle, 0]
             };
             met = played(kneeling, [.75, -.3, .58], [.6, .2, -.75]);
-            return [met, finished(Object.assign({}, kneeling, { twist: 1.4 }), [.14, .92, -.3], [-.3, .35, -.9],
+            return [met, finished(Object.assign({}, kneeling, { twist: 1.4 }), [.14, .92 + rise, -.3], [-.3, .35, -.9],
                     [-.8, 0, .5])];
         }
         case "RAMP": {
             // Crouched low with the bat laid out towards the bowler, its face to the sky, and flicked up under the ball
             const crouched = {
-                hip: [stride * .45, .6, across * .4 - .1], lean: .6, twist: .45, look: TOWARDS_BOWLER - .3,
+                hip: [stride * .45, .6 + rise, across * .4 - .1], lean: .6, twist: .45, look: TOWARDS_BOWLER - .3,
                 footL: [stride, BODY.ankle, across - .1], footR: [-.3, BODY.ankle, -.05]
             };
             met = played(crouched, [.93, -.32, .18], [.32, .94, 0]);
             // It comes down and under to get there, not over the top
             met.bat.round = [0, 0, 1];
             return [met, finished(Object.assign({}, crouched, { lean: .25, twist: .6 }),
-                    [stride * .45 + .3, 1.2, .1], [.45, .88, .1], [-.88, .45, 0])];
+                    [stride * .45 + .3, 1.2 + rise, .1], [.45, .88, .1], [-.88, .45, 0])];
         }
         case "REVERSE_SWEEP": {
             // Down on one knee as for a sweep, with the hands changed over on the bat
             // and it swung the other way, from leg to off
             const kneeling = {
-                hip: [.26, .5, 0], lean: .6, twist: .35, look: TOWARDS_BOWLER - .5,
+                hip: [.26, .5 + rise, 0], lean: .6, twist: .35, look: TOWARDS_BOWLER - .5,
                 footL: [.62, BODY.ankle, .05], footR: [-.32, BODY.ankle, 0]
             };
             met = played(kneeling, [.86, -.3, -.42], [.42, .15, .86]);
             // It comes down as it does to any ball before it is swept across, not over the top
             met.bat.round = [0, 0, 1];
             const ends = [met, finished(Object.assign({}, kneeling, { twist: -.35, look: TOWARDS_BOWLER - 1 }),
-                    [.2, .95, .4], [-.2, .35, .9], [-.9, .1, -.2])];
+                    [.2, .95 + rise, .4], [-.2, .35, .9], [-.9, .1, -.2])];
             return ends.map(function (end) {
                 return Object.assign({}, end, { bat: Object.assign({}, end.bat, { changed: 1 }) });
             });
@@ -790,4 +823,46 @@ export function stroke(kind, ball, inside, gloved) {
             met = played(forward, [-.28, -.96, 0], [.96, -.28, 0]);
             return [met, met];
     }
+}
+
+// How long a stroke is held once the ball is met, and how long the batter takes to stand up out of it
+const STROKE_HELD_MS = 720;
+const STANDS_UP_MS = 800;
+
+// How a batter stands and holds the bat at a time: in the stance, with the bat picked up as the ball is let go
+// (released), and through a stroke if they play one: when the bat meets the ball (t), its kind, where the ball is then
+// as the batter sees it, whether a ball that is missed beats the inside edge, and where the ball hits them, if it does
+// (blow). It gives the pose, and how far the chest has turned by the end of the stroke
+export function batting(released, played, t) {
+    let made = mix(STANCE, BACKLIFT, smooth(released - 150, released + 260, t));
+    if (!played) {
+        return { pose: made, chest: 0 };
+    }
+    const met = played.ball;
+    if (played.kind === "SWITCH_HIT") {
+        // They jump round as the bowler lets it go, and pick the bat up as a left-hander
+        const across = switchedAcross(met);
+        made = keyed([[released - 260, STANCE], [released - 90, turningRound(across)],
+            [released + 80, switched(STANCE, across)], [released + 260, switched(BACKLIFT, across)]], t);
+    } else if (played.kind === "REVERSE_SWEEP") {
+        // The hands change places as the bat is picked up
+        const changed = smooth(released - 100, released + 260, t);
+        made = Object.assign({}, made, { bat: Object.assign({}, made.bat, { changed: changed }) });
+    }
+    // A ball that hits the batter finds them, not the bat, unless it's the gloves it hits, on the bat they play
+    const ends = played.blow && played.blow !== "HAND" ? struck(played.blow, met)
+            : stroke(played.kind, met, played.inside, !!played.blow);
+    // The feet and the body are where the stroke has them before the bat comes down, which is one swing of its own that
+    // the hands make in front of the chest wherever that is
+    const body = mix(mix(made, ends[0], smooth(played.t - 400, played.t - 60, t)), ends[1],
+            smooth(played.t, played.t + 340, t));
+    const seen = function (end) {
+        return Object.assign({}, end.bat, { grip: beforeChest(end) });
+    };
+    const meets = seen(ends[0]);
+    const bat = swung(seen(made), meets, ends[1] === ends[0] ? meets : seen(ends[1]), t - played.t);
+    made = Object.assign({}, body, { bat: Object.assign({}, bat, { grip: fromChest(body, bat.grip) }) });
+    // Nobody holds a stroke for long: they stand up out of it to see what has come of it
+    return { pose: stepping(made, AT_EASE, played.t + STROKE_HELD_MS, played.t + STROKE_HELD_MS + STANDS_UP_MS, t),
+        chest: ends[1].twist };
 }

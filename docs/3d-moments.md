@@ -361,8 +361,9 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **Library.** Three.js, as a webjar (`org.webjars.npm:three`), like jQuery and Bootstrap. It ships only as an ES
   module now, so the stage is the page's one set of ES modules, with an import map in `head.mustache` that tells
   them where `three` is. `moments3d.js` builds the stage and plays a script on it, and imports its parts by relative
-  paths from `static/moments3d/`: `sums.js`, `script.js` (reading a script), `ground.js`, `sky.js`, `figures.js` (the bat and a
-  figure), `poses.js`, `actions.js` (who does what, and when), `season.js`, `cameras.js` and `tracking.js`
+  paths from `static/moments3d/`: `sums.js`, `script.js` (reading a script), `ground.js`, `sky.js`, `skeleton.js` (a
+  figure's bones: how big it is, and where its arms bend to reach what they hold), `figures.js` (the bat and a figure, drawn
+  on those bones), `poses.js`, `actions.js` (who does what, and when), `season.js`, `cameras.js` and `tracking.js`
   (ball-tracking). Static files are served as they are, with no bundling or versioned paths, so a new part is only
   a new file there. So that a deploy can't leave a browser pairing a new `moments3d.js` with an old part it kept,
   every static file is served `no-cache`, with an ETag hashed from its content (`web.StaticRevalidation`): the
@@ -452,8 +453,14 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   a dive, a catch, an appeal, arms up. The bat and the batter's stance follow the striker's hand. A stroke is one
   swing of the bat, which turns as one thing: the hands lead it down from the backlift and the blade comes after
   them, quickest as it meets the ball, and it goes on through to where the stroke finishes without stopping at the
-  ball, over the front shoulder for a drive. The top hand's elbow leads, kept up behind a straight bat, and the
-  bottom hand's is tucked in. The body goes by where the hands must be for a straight bat: down over a long stride to
+  ball, over the front shoulder for a drive. The hands make that swing in front of the chest, in the body's own
+  frame (`poses.js`, `beforeChest`): hands that go from one place on the ground to another while the body strides and
+  turns are left inside it or behind it, and no elbow looks right then. The top hand's elbow points out from its own
+  shoulder, up and in front of the chest, in the same frame (`skeleton.js`, `TOP_ELBOW`), a way that no arm holding
+  a bat with the other hand on it ever points itself, so it can't swing round; and the bottom hand's is tucked in. A hand
+  that would be nearer to its shoulder than an arm folds, or in the chest or the face, has the bat moved for it
+  (`tooNear`), and a batter playing a stroke moves their hips so that it needn't be. One who cuts, pulls or sweeps a ball
+  close to them moves to leg first, to give themselves room. The body goes by where the hands must be for a straight bat: down over a long stride to
   a ball that keeps low, and up for one that gets up, leaning in over a shorter stride with the back foot dragged
   after it, so the hands stay below the shoulders. Neither foot leaves the ground. Anyone running pumps their arms.
   A striker
