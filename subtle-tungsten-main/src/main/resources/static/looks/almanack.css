@@ -193,6 +193,12 @@ html[data-st-look=almanack] {
         --st-sheen: rgba(243, 237, 218, .3);
         /* Torn paper */
         --st-confetti: #f3c716, #1b1916, #fffdf4, #8e1b1b, #f3c716, #d8cfb6;
+        /* Print doesn't glow: a flourish is the stamp and the block behind the board, and a wicket still shakes it */
+        --st-glow-four: none;
+        --st-glow-six: none;
+        --st-glow-wicket: none;
+        --st-glow-milestone: none;
+        --st-glow-result: none;
     }
 
     /* Read by lamplight: warm charcoal paper and cream ink, still print and never glowing */
