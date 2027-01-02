@@ -48,6 +48,8 @@ test("tells the batters how to play beside the button that bowls the over", asyn
         await page.locator("#replaySpeed").selectOption("instant");
         await playAnOver(page);
         await expect(bowl).toBeEnabled();
+        // A look may lift a button under the pointer, which isn't where it is in the page
+        await page.mouse.move(0, 0);
         expect(await placeOf(bowl)).toEqual(before);
     });
 });
