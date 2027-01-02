@@ -39,7 +39,9 @@
         {{/firstSteps}}</div>
         {{! Straight after the alerts, so that one already dismissed is hidden before the rest of the page is shown }}
         <script src="/dismissAlerts.js"></script>
-        <div>
+        {{! The Pavilion look (static/looks/pavilion.css) sets the club's name large beside a crest of its first letter }}
+        <div class="st-hub-head">
+            {{#employed}}<span class="pv-crest pv-only" aria-hidden="true">{{club}}</span>{{/employed}}
             <h1 class="h3 mb-0">{{#employed}}{{club}}{{/employed}}{{^employed}}{{manager}}, without a club{{/employed}}</h1>
             <p class="text-body-secondary mb-0">{{when}}{{#employed}} · {{division}}{{/employed}}</p>
         </div>
