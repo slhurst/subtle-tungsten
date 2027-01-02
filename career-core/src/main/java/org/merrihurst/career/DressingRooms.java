@@ -10,7 +10,6 @@ import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.career.model.PlayerPerformance;
-import org.merrihurst.career.squad.Candidate;
 import org.merrihurst.career.squad.DressingRoom;
 import org.merrihurst.career.squad.PlayerCondition;
 import org.merrihurst.career.squad.Selection;
@@ -22,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -44,9 +44,11 @@ public final class DressingRooms {
      * @param fixtures the fixtures just played, of which only the user's side's count
      * @param results  their results, by fixture id, with each player's figures
      * @param picks    what the user had picked, by fixture id
+     * @param own      what the user decided about the fixtures, which says who could have been picked for each
      */
     static Career afterFixtures(Career career, ClubDirectory repository, EventPlayer events, List<Fixture> fixtures,
-                                Map<Long, FixtureResult> results, Map<Long, Selection> picks) {
+                                Map<Long, FixtureResult> results, Map<Long, Selection> picks,
+                                List<OwnFixture> own) {
         OptionalInt club = career.userClub();
         if (club.isEmpty()) {
             return career;
@@ -76,7 +78,22 @@ public final class DressingRooms {
             int day = career.sport().structure().startDay(fixture);
             Set<Integer> available = matchday
                     .candidates(me, fixture, career.squads().conditions()).stream()
-                    .filter(c -> c.available() && fit(c, day)).map(c -> c.player().id()).collect(Collectors.toSet());
+                    .filter(c -> c.available() && fit(c.condition(), day)).map(c -> c.player().id())
+                    .collect(Collectors.toCollection(HashSet::new));
+            Optional<OwnFixture> decided = own.stream()
+                    .filter(o -> o.fixtureId() == fixture.id() && o.ready() != null).findFirst();
+            if (decided.isPresent()) {
+                // Who was free is drawn player by player over the squad, so a signing, a sale or a renewal since the
+                // user picked would have it drawn afresh, and somebody who was at work seem to have been left out
+                Set<Integer> then = decided.get().ready();
+                if (decided.get().isSimulated()) {
+                    // Its side was settled only as it was played, so they must have been free then too
+                    available.retainAll(then);
+                } else {
+                    available = then.stream().filter(id -> fit(career.squads().conditions().get(id), day))
+                            .collect(Collectors.toSet());
+                }
+            }
             Set<Integer> excused = new HashSet<>(squad.stream().map(DressingRoom.Member::id).toList());
             excused.removeAll(available);
             Selection pick = picks.get(fixture.id());
@@ -177,9 +194,8 @@ public final class DressingRooms {
         return career.withSquads(career.squads().withDressingRoom(room));
     }
 
-    private static boolean fit(Candidate candidate, int day) {
-        PlayerCondition condition = candidate.condition().restedTo(day);
-        return condition.fitOn(day);
+    private static boolean fit(PlayerCondition condition, int day) {
+        return condition == null || condition.restedTo(day).fitOn(day);
     }
 
     /**

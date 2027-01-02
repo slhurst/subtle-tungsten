@@ -43,6 +43,14 @@ as it opens, leaves it to them. Losing it is felt hard, on purpose: enough on it
 make a player unhappy though not to ask to leave, and giving it back doesn't undo it. Those injured, at work or out on
 loan don't mind missing a match.
 
+Who could have been picked is kept with what the user decides about a fixture, as its match is made or it's handed over
+to be simulated (`OwnFixture.ready`), and the dressing room goes by that. Asking again once the week is played isn't
+enough: who is at work is drawn player by player over the squad, so a signing, a sale or even a renewal in between
+would draw it afresh, and blame the user for leaving out somebody who was at work. It also means a player who joins
+after the match was made doesn't mind having missed it. A simulated fixture's side is settled only as it's played, so
+there a player must have been free then as well. In a career saved before this was kept, a fixture already decided is
+judged as the week finds it.
+
 A club captain (`docs/captaincy.md`) counts as named by the user: appointing another or ending the appointment takes it
 from whoever led before, there and then, as the whole club hears of it. While they're at the club, a stand-in for a
 match they miss takes nothing from them. A captain who leaves the club is forgotten, so a player who comes back is

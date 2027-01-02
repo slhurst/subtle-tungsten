@@ -81,7 +81,8 @@ class SquadPickCandidacyTest {
                 FOUR_DAY);
         assertFalse(usual.canKeep());
         assertNull(usual.standInKeeping());
-        SquadPickController.Candidacy standIn = SquadPickController.candidacy(candidate, true, 11, side, null, 1,
+        SquadPickController.Candidacy standIn = SquadPickController.candidacy(candidate, true, 11,
+                SquadPickController.Shown.of(side, null), 1,
                 CricketLine.NONE, FOUR_DAY);
         assertTrue(standIn.canKeep());
         assertFalse(standIn.keeper(), "nobody has been chosen");

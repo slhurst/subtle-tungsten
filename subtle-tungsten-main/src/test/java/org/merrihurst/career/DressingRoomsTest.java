@@ -10,14 +10,24 @@ import org.merrihurst.career.market.ComputerMarket;
 import org.merrihurst.career.market.PersonalTerms;
 import org.merrihurst.career.squad.DressingRoom;
 import org.merrihurst.career.versus.Sides;
+import org.merrihurst.career.event.PlayedFixture;
+import org.merrihurst.career.market.PlayerValuation;
+import org.merrihurst.career.model.Contract;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.career.model.LeaguePlayer;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -138,5 +148,154 @@ class DressingRoomsTest {
         Career week = DressingRooms.afterWeek(released.career(), new ArrayList<>());
         assertNull(week.squads().desk().clubCaptain());
         assertNull(week.squads().dressingRoom().captain());
+    }
+
+    // Missing a match through nobody's choice
+
+    /**
+     * The user's side with day jobs, on the same wage so that nobody has anything but selection to mind, stopped in the
+     * first week with one fixture of their own that will do.
+     */
+    private Career partTimers(Predicate<Career> willDo) {
+        Career now = career.withMarket(career.market().withContracts(career.market().contracts().stream()
+                .map(c -> c.clubId() == me ? new Contract(c.playerId(), me, 20_000, c.expirySeason(), false) : c)
+                .toList()));
+        for (int stops = 0; stops < 40; stops++) {
+            now = Worlds.QUICK.advance(now, UserEvents.NONE).career();
+            List<Fixture> own = Worlds.QUICK.own(now);
+            Career content = now.withSquads(now.squads().withDressingRoom(DressingRoom.EMPTY));
+            if (own.size() == 1 && willDo.test(content)) {
+                return content;
+            }
+            for (Fixture fixture : own) {
+                now = Worlds.QUICK.simulateOwn(now, fixture.id());
+            }
+        }
+        throw new AssertionError("no week will do");
+    }
+
+    /** As a renewal leaves the contracts, with the player's new one after everyone else's. */
+    private static Career renewed(Career of, int id) {
+        List<Contract> contracts = new ArrayList<>(of.market().contracts());
+        Contract contract = contracts.stream().filter(c -> c.playerId() == id).findFirst().orElseThrow();
+        contracts.remove(contract);
+        contracts.add(contract);
+        return of.withMarket(of.market().withContracts(contracts));
+    }
+
+    private static Set<Integer> ready(Career of, Fixture fixture) {
+        int day = of.sport().structure().startDay(fixture);
+        return new SquadDesk(Worlds.CLUBS).candidates(of, fixture).stream()
+                .filter(c -> c.available() && c.condition().restedTo(day).fitOn(day))
+                .map(c -> c.player().id()).collect(Collectors.toSet());
+    }
+
+    /** Those who'd mind being left out: as many of the best as travel with a side. */
+    private List<Integer> hopefuls(Career of) {
+        Map<Integer, LeaguePlayer> players = of.market().players().stream()
+                .collect(Collectors.toMap(LeaguePlayer::id, p -> p));
+        return of.market().contracts().stream().filter(c -> c.clubId() == me).map(c -> players.get(c.playerId()))
+                .sorted(Comparator.comparingInt((LeaguePlayer p) -> PlayerValuation.ability(p)).reversed()
+                        .thenComparingInt(LeaguePlayer::id))
+                .limit(CricketSport.SQUADS.hopefuls()).map(LeaguePlayer::id).toList();
+    }
+
+    /** The user's fixture as a match they've played with the side picked as it was made. */
+    private Career played(Career of, Fixture fixture) {
+        Career linked = Worlds.QUICK.linked(of, Worlds.own(Worlds.QUICK).prepare(of, fixture.id()).link(), 7);
+        PlayedFixture result = new QuickFixtures()
+                .play(Worlds.own(Worlds.QUICK).setup(linked, fixture, linked.own().getFirst()));
+        return linked.withOwn(linked.own().stream().map(o -> o.withResult(result.result())).toList());
+    }
+
+    private static double moodAfterTheWeek(Career of, int id) {
+        return Worlds.QUICK.advance(of, UserEvents.NONE).career().squads().dressingRoom().mood(id).value();
+    }
+
+    /** Somebody at work when the fixture was decided, whom a renewal since would have the draw find free, and the side still. */
+    private record Shifted(int atWork, int renewed) {
+    }
+
+    private Optional<Shifted> shifted(Career before) {
+        Fixture fixture = Worlds.QUICK.own(before).getFirst();
+        Set<Integer> free = ready(before, fixture);
+        List<Integer> side = new SquadDesk(Worlds.CLUBS).suggest(before, fixture).xi();
+        for (int renewing : squad()) {
+            Set<Integer> since = ready(renewed(before, renewing), fixture);
+            for (int id : hopefuls(before)) {
+                if (!free.contains(id) && since.contains(id) && since.containsAll(side)) {
+                    return Optional.of(new Shifted(id, renewing));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Test
+    void businessAfterAMatchDoesntHaveThoseAtWorkForItMindMissingIt() {
+        Career before = partTimers(c -> shifted(c).isPresent());
+        Fixture fixture = Worlds.QUICK.own(before).getFirst();
+        Shifted who = shifted(before).orElseThrow();
+        Career after = renewed(played(before, fixture), who.renewed());
+        assertEquals(0, moodAfterTheWeek(after, who.atWork()), 1e-9);
+    }
+
+    @Test
+    void nobodyAtWorkWhenAFixtureIsHandedOverMindsMissingIt() {
+        Career before = partTimers(c -> shifted(c).isPresent());
+        Fixture fixture = Worlds.QUICK.own(before).getFirst();
+        Shifted who = shifted(before).orElseThrow();
+        // The user's side, which they picked from those who were free, and which still can play
+        Career picked = before.withSquads(before.squads().withDesk(before.squads().desk().withPick(fixture.id(),
+                new SquadDesk(Worlds.CLUBS).suggest(before, fixture))));
+        Career after = renewed(Worlds.QUICK.simulateOwn(picked, fixture.id()), who.renewed());
+        assertTrue(moodAfterTheWeek(after, who.atWork()) >= 0);
+    }
+
+    @Test
+    void aPlayerWhoJoinsAfterTheMatchDoesntMindMissingIt() {
+        Career whole = partTimers(_ -> true);
+        Fixture fixture = Worlds.QUICK.own(whole).getFirst();
+        int star = hopefuls(whole).stream().filter(ready(whole, fixture)::contains).findFirst().orElseThrow();
+        Career without = whole.withMarket(whole.market().withContracts(whole.market().contracts().stream()
+                .filter(c -> c.playerId() != star).toList()));
+        Career joined = played(without, fixture).withMarket(whole.market());
+        assertEquals(0, moodAfterTheWeek(joined, star), 1e-9);
+    }
+
+    @Test
+    void aPlayerFreeAndFitStillMindsBeingLeftOut() {
+        Career before = partTimers(_ -> true);
+        Fixture fixture = Worlds.QUICK.own(before).getFirst();
+        int dropped = hopefuls(before).stream().filter(ready(before, fixture)::contains).findFirst().orElseThrow();
+        Career after = played(before, fixture);
+        Career without = after.withOwn(after.own().stream().map(o -> o.withResult(new FixtureResult(fixture.id(),
+                o.result().classification(), o.result().performances().stream()
+                .filter(p -> p.playerId() != dropped).toList(), o.result().summary(), o.result().daysPlayed(),
+                o.result().detail()))).toList());
+        assertTrue(moodAfterTheWeek(without, dropped) < 0);
+    }
+
+    @Test
+    void overASeasonsSelectionsNobodyAtWorkOrInjuredIsBlamedForIt() {
+        Career now = partTimers(_ -> true);
+        int missed = 0;
+        for (int stops = 0; stops < 12 && now.season() == career.season(); stops++) {
+            List<Fixture> own = Worlds.QUICK.own(now);
+            Set<Integer> everReady = new HashSet<>();
+            for (Fixture fixture : own) {
+                everReady.addAll(ready(now, fixture));
+                now = Worlds.QUICK.simulateOwn(now, fixture.id());
+            }
+            now = now.withSquads(now.squads().withDressingRoom(DressingRoom.EMPTY));
+            List<Integer> couldnt = own.isEmpty() ? List.of()
+                    : hopefuls(now).stream().filter(id -> !everReady.contains(id)).toList();
+            now = Worlds.QUICK.advance(now, UserEvents.NONE).career();
+            for (int id : couldnt) {
+                missed++;
+                assertTrue(now.squads().dressingRoom().mood(id).value() >= 0, "week " + now.week() + ": " + id);
+            }
+        }
+        assertTrue(missed > 0, "somebody was at work");
     }
 }
