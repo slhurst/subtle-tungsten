@@ -24,6 +24,8 @@ html[data-st-motion] {
     --st-busy-bar: #f2c14e;
     --st-sheen: rgba(255, 255, 255, .4);
     --st-confetti: #f2c14e, #ffffff, #7ec8ff, #6fcf97, #e0533f;
+    /* The ring that spreads from a button play was waiting on, once it's ready again */
+    --st-ready-ring: rgba(var(--st-green-rgb), .5);
     /* Lets a folded part open and shut to its own height, where the browser can */
     interpolate-size: allow-keywords;
 }
@@ -68,9 +70,13 @@ html[data-st-motion] .st-nav-label {
     position: relative;
 }
 
-/* The header stays where it is while the page under it changes */
+/* The header stays where it is while the page under it changes, and so does the row of tabs */
 html[data-st-motion] .st-navbar {
     view-transition-name: st-navbar;
+}
+
+html[data-st-motion] .st-career-nav {
+    view-transition-name: st-career-nav;
 }
 
 /* While the server plays on (busy.js), a bar runs along the foot of the header */
@@ -131,6 +137,7 @@ html[data-st-motion].st-busy .st-navbar::after {
 
     /* The header and its marks are part of that picture rather than moving on their own */
     html.st-switching .st-navbar,
+    html.st-switching .st-career-nav,
     html.st-switching .st-tab-line,
     html.st-switching .st-pill {
         view-transition-name: none;
@@ -242,6 +249,11 @@ html[data-st-motion].st-busy .st-navbar::after {
         animation: st-figure-in 420ms var(--st-ease-out);
     }
 
+    /* A figure that is its own plate (the overs) keeps the plate still as its ink comes in */
+    html[data-st-motion] .st-figure-ink {
+        animation: st-figure-ink 420ms var(--st-ease-out);
+    }
+
     html[data-st-motion] .st-ghost {
         animation: st-figure-out 420ms var(--st-ease-out) forwards;
     }
@@ -294,6 +306,38 @@ html[data-st-motion].st-busy .st-navbar::after {
         animation: st-pop 520ms var(--st-ease-spring);
     }
 
+    /* So is the ball that has just pitched, on the pitch map */
+    html[data-st-motion] .pitch-map .pitched-latest {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: st-pop 520ms var(--st-ease-spring);
+    }
+
+    /* Words that change in place come in from the side they're read from */
+    html[data-st-motion] .st-swap {
+        animation: st-swap var(--st-dur-2) var(--st-ease-out);
+    }
+
+    /* A button that play was waiting on sends out a ring when it's ready again */
+    html[data-st-motion] .btn.st-ready {
+        animation: st-ready 900ms var(--st-ease-out);
+    }
+
+    /* The club's latest results come up one after another, inside their card */
+    html[data-st-motion] .latest-result {
+        animation: st-rise var(--st-dur-3) var(--st-ease-out) 250ms backwards;
+    }
+
+    html[data-st-motion] .latest-result:nth-of-type(2) { animation-delay: 330ms; }
+    html[data-st-motion] .latest-result:nth-of-type(3) { animation-delay: 410ms; }
+    html[data-st-motion] .latest-result:nth-of-type(4) { animation-delay: 490ms; }
+    html[data-st-motion] .latest-result:nth-of-type(n+5) { animation-delay: 570ms; }
+
+    /* A 3D moment fades up over its card */
+    html[data-st-motion] .moment-overlay {
+        animation: st-fade 300ms ease-out;
+    }
+
     /* The toss: the coin goes up turning over, and settles with a wobble when it lands */
     html[data-st-motion] .toss-coin.spinning {
         animation: st-coin-toss 1.2s cubic-bezier(.3, 0, .5, 1) infinite;
@@ -342,6 +386,10 @@ html[data-st-motion].st-busy .st-navbar::after {
     from { opacity: 0; transform: translateY(.55em); }
 }
 
+@keyframes st-figure-ink {
+    from { color: transparent; text-shadow: none; }
+}
+
 @keyframes st-figure-out {
     to { opacity: 0; transform: translateY(-.55em); }
 }
@@ -353,6 +401,15 @@ html[data-st-motion].st-busy .st-navbar::after {
 @keyframes st-pop {
     from { opacity: 0; transform: scale(.3); }
     30% { opacity: 1; }
+}
+
+@keyframes st-swap {
+    from { opacity: 0; transform: translateX(-.4rem); }
+}
+
+@keyframes st-ready {
+    from { box-shadow: 0 0 0 0 var(--st-ready-ring); }
+    to { box-shadow: 0 0 0 .8rem transparent; }
 }
 
 @keyframes st-line-in {

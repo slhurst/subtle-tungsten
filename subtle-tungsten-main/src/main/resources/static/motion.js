@@ -234,11 +234,12 @@
         ghost.textContent = before;
         ghost.style.left = box.left + "px";
         ghost.style.top = box.top + "px";
-        ghost.style.font = style.font;
+        // One by one, as the shorthand for a font is empty when it can't say all of them (tabular figures, say)
+        ["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontStretch", "fontVariantNumeric", "fontFeatureSettings",
+            "letterSpacing", "color", "textShadow"].forEach(function (property) {
+            ghost.style[property] = style[property];
+        });
         ghost.style.lineHeight = box.height + "px";
-        ghost.style.color = style.color;
-        ghost.style.textShadow = style.textShadow;
-        ghost.style.fontVariantNumeric = style.fontVariantNumeric;
         document.body.appendChild(ghost);
         ghost.addEventListener("animationend", function () {
             ghost.remove();
@@ -247,7 +248,9 @@
         setTimeout(function () {
             ghost.remove();
         }, 1000);
-        play(element, "st-figure-in");
+        // A figure on a plate of its own keeps the plate still, and only its ink comes in
+        var plate = style.backgroundColor !== "rgba(0, 0, 0, 0)" || style.backgroundImage !== "none";
+        play(element, plate ? "st-figure-ink" : "st-figure-in");
     }
 
     function bump(element) {
@@ -319,6 +322,81 @@
         }).observe(document.body, { childList: true, subtree: true });
     }
 
+    // The fielders are drawn afresh for each field (ground.js), so where they were is remembered here, and each new
+    // one walks in from the nearest place one stood before
+
+    function watchField(group) {
+        var places = function () {
+            return Array.prototype.map.call(group.querySelectorAll("circle"), function (dot) {
+                return { dot: dot, x: Number(dot.getAttribute("cx")), y: Number(dot.getAttribute("cy")) };
+            });
+        };
+        var before = places();
+        new MutationObserver(function () {
+            var now = places();
+            var from = before.slice();
+            before = now;
+            if (!moving() || !from.length || !shown(group)) {
+                return;
+            }
+            now.forEach(function (to) {
+                if (!from.length) {
+                    return;
+                }
+                var nearest = from.reduce(function (best, place) {
+                    return Math.hypot(place.x - to.x, place.y - to.y) < Math.hypot(best.x - to.x, best.y - to.y) ? place : best;
+                });
+                from.splice(from.indexOf(nearest), 1);
+                var dx = nearest.x - to.x;
+                var dy = nearest.y - to.y;
+                if (Math.hypot(dx, dy) > .5) {
+                    to.dot.animate({ transform: ["translate(" + dx + "px, " + dy + "px)", "translate(0, 0)"] },
+                            { duration: 650, easing: "cubic-bezier(.22, 1, .36, 1)" });
+                }
+            });
+        }).observe(group, { childList: true });
+    }
+
+    // A button that play was waiting on (the next over's, the next batter's) shows that it's ready again
+
+    function watchReady(button) {
+        var was = button.disabled;
+        new MutationObserver(function () {
+            if (was && !button.disabled && moving() && shown(button)) {
+                play(button, "st-ready");
+            }
+            was = button.disabled;
+        }).observe(button, { attributes: true, attributeFilter: ["disabled"] });
+    }
+
+    // What the club is celebrating on the hub (seasonMoments.js) is greeted once, however often the hub is opened
+
+    function cheer(celebrations) {
+        var keys = Array.prototype.map.call(celebrations, function (item) {
+            return item.getAttribute("data-key");
+        });
+        var cheered = [];
+        try {
+            cheered = JSON.parse(localStorage.getItem("st-cheered") || "[]");
+        } catch (e) {
+            // Greeted again, then
+        }
+        if (keys.every(function (key) {
+            return cheered.indexOf(key) >= 0;
+        })) {
+            return;
+        }
+        try {
+            // Only the latest few, so the list never grows long
+            localStorage.setItem("st-cheered", JSON.stringify(cheered.concat(keys).slice(-20)));
+        } catch (e) {
+            // Greeted again next time
+        }
+        setTimeout(function () {
+            cannons(110);
+        }, 600);
+    }
+
     // The toss's coin settles when it stops turning (newMatch.js)
 
     function watchCoin(coin) {
@@ -351,6 +429,32 @@
                 });
             }
         });
+        // Words that change in place (who's on strike, what the last ball did, a moment's caption) come in afresh
+        ["striker", "nonStriker", "nextBowler", "lastBall", "summary", "momentCaption", "momentScore", "tossMessage",
+            "intervalSummary"].forEach(function (id) {
+            var words = document.getElementById(id);
+            if (words) {
+                watchText(words, function (now) {
+                    if (now.trim() && moving() && shown(words)) {
+                        play(words, "st-swap");
+                    }
+                });
+            }
+        });
+        ["bowlNextOver", "sendBowler", "sendBatter", "resumePlay"].forEach(function (id) {
+            var button = document.getElementById(id);
+            if (button) {
+                watchReady(button);
+            }
+        });
+        var field = document.getElementById("groundField");
+        if (field) {
+            watchField(field);
+        }
+        var celebrations = document.querySelectorAll(".season-moment[data-key]");
+        if (celebrations.length) {
+            cheer(celebrations);
+        }
         var over = document.getElementById("thisOver");
         if (over) {
             watchOver(over);
