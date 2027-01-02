@@ -71,9 +71,10 @@ ball calculator profiles.
   `engine.mind.Captaincy` turns their management and composure into rating points for the side (`Delivery.leadership`)
   and their tactics into calls `RulebookCaptain` misses. A side with no captain, as every one outside a career, plays
   exactly as before. `docs/captaincy.md` has the design.
-- A career's batter may prefer a place in the order (`Player.preference`, a `BattingPreference` of a `BattingRole`
-  and a strength, derived by `league.cricket.BattingPreferences`): `MatchMinds` finds where each came in, and the
-  fit (`PlayerMind.roleFit`, `Delivery.roleFit`) is added to their ratings as form is. Everyone outside a career has
+- A career's batter may prefer a place in the order (`Player.preference`, a `BattingPreference` of a `BattingRole` and a
+  strength, derived by `league.cricket.BattingPreferences`, never for a place below seven): `MatchMinds` finds where
+  each came in, and the fit (`PlayerMind.roleFit`, `Delivery.roleFit`) is added to their ratings as form is. The
+  selectors arrange their XI by it (`league.cricket.PreferredOrder`). Everyone outside a career has
   `BattingPreference.NONE`, which plays exactly as before. `docs/batting-roles.md` has the design.
 - A bowler's finer detail (`model.players.BowlingDetail`: a seamer's swing, seam and bounce, a spinner's flight and
   variation, and anyone's composure) is held as gaps from the ratings each is measured against, which

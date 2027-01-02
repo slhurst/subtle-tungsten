@@ -16,6 +16,7 @@ import org.merrihurst.career.squad.PlayerCondition;
 import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
+import org.merrihurst.subtletungsten.model.players.BattingRole;
 import org.merrihurst.subtletungsten.league.cricket.records.Achievement;
 import org.merrihurst.subtletungsten.league.cricket.records.Feat;
 import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
@@ -122,6 +123,23 @@ class CareerMapperTest {
         StoredSnapshot older = new StoredSnapshot(snapshot.season(), snapshot.week(), snapshot.seasonStart(),
                 snapshot.formatVersion(), gzip(json));
         preferences(CareerMapper.decode(older)).values().forEach(p -> assertSame(BattingPreference.NONE, p));
+    }
+
+    /**
+     * Batters could once prefer the lower order, and a career saved then is put right as it's read.
+     */
+    @Test
+    void aBatterSavedPreferringTheLowerOrderReadsBackPreferringAHigherPlace() throws Exception {
+        Career career = Worlds.founded();
+        StoredSnapshot snapshot = CareerMapper.encode(career);
+        String json = json(snapshot).replace("\"role\":\"MIDDLE_ORDER\"", "\"role\":\"LOWER_ORDER\"");
+        assertTrue(json.contains("\"LOWER_ORDER\""));
+        Map<Integer, BattingPreference> read = preferences(CareerMapper.decode(new StoredSnapshot(snapshot.season(),
+                snapshot.week(), snapshot.seasonStart(), snapshot.formatVersion(), gzip(json))));
+        preferences(career).forEach((id, before) -> {
+            assertNotEquals(BattingRole.LOWER_ORDER, read.get(id).role());
+            assertEquals(before.strength(), read.get(id).strength());
+        });
     }
 
     private static Map<Integer, BattingPreference> preferences(Career career) {
