@@ -74,6 +74,16 @@
                 }
             });
         });
+        // Nor is one the browser gave up on because this page was seconds in being drawn. That happens before the page
+        // is told of its transition (pagereveal), so there's nothing to catch: it's only ever reported as a promise
+        // nobody handled, in the browser's own words
+        window.addEventListener("unhandledrejection", function (event) {
+            var reason = event.reason;
+            if (reason instanceof DOMException && reason.name === "InvalidStateError"
+                    && /^Transition was aborted/.test(reason.message)) {
+                event.preventDefault();
+            }
+        });
         // Cycles through following the system, light and dark
         window.toggleTheme = function () {
             choice = choice === null ? "light" : choice === "light" ? "dark" : null;
