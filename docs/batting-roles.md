@@ -91,8 +91,9 @@ nightwatchman and promoted hitter are judged as before.
   `NONE` (`Player`'s constructor takes a missing preference as none). So an old career's players don't mind where
   they bat; players who join it later do.
 - Batters could once prefer the lower order. One saved so reads back preferring whichever higher role their traits suit
-  best, as strongly as before (`BattingPreferences.corrected`, by `AthleteCodec`), so no career needs founding again. A
-  match already under way keeps the preferences it was saved with.
+  best, as strongly as before (`BattingPreferences.corrected`, by `AthleteCodec`), so no career needs founding again. It's
+  chosen without the noise a new player's is drawn with, as the reader doesn't know whose player it is, so those put
+  right play to type. A match already under way keeps the preferences it was saved with.
 - A match saves each player's preference (`SavedPreference`, match format 26); a match saved in version 25 reads
   every player as having none.
 
