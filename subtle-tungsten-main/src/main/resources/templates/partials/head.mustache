@@ -32,13 +32,25 @@
         } catch (e) {
             // The first look, for this page only
         }
+        // One page gives way to the next with a transition, where the browser can and the user hasn't asked for less
+        // motion. The rule can't be said of one look in a stylesheet, so it's written here, and put on the page or
+        // taken off it as the look is changed: the page being left has to ask for the transition as well as the one
+        // arrived at
+        var transition = document.createElement("style");
+        transition.textContent = "@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }";
         var applyLook = function () {
             if (looks.indexOf(look) < 0) {
                 look = looks[0];
             }
             root.setAttribute("data-st-look", look);
             // What moves on a page (motion.css, motion.js) does so only where this says it may
-            root.toggleAttribute("data-st-motion", look !== "classic");
+            var moves = look !== "classic";
+            root.toggleAttribute("data-st-motion", moves);
+            if (!moves) {
+                transition.remove();
+            } else if (!transition.parentNode) {
+                document.head.appendChild(transition);
+            }
         };
         applyLook();
         window.setLook = function (name) {
@@ -53,22 +65,15 @@
             }
             applyLook();
         };
-        // One page gives way to the next with a transition, where the browser can and the user hasn't asked for less
-        // motion. The rule can't be said of one look in a stylesheet, so it's written here
-        if (look !== "classic") {
-            var transition = document.createElement("style");
-            transition.textContent = "@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }";
-            document.head.appendChild(transition);
-            // A transition cut short, such as by going straight on to another page, is nothing to report as an error
-            ["pagereveal", "pageswap"].forEach(function (name) {
-                window.addEventListener(name, function (event) {
-                    if (event.viewTransition) {
-                        event.viewTransition.ready.catch(function () {});
-                        event.viewTransition.finished.catch(function () {});
-                    }
-                });
+        // A transition cut short, such as by going straight on to another page, is nothing to report as an error
+        ["pagereveal", "pageswap"].forEach(function (name) {
+            window.addEventListener(name, function (event) {
+                if (event.viewTransition) {
+                    event.viewTransition.ready.catch(function () {});
+                    event.viewTransition.finished.catch(function () {});
+                }
             });
-        }
+        });
         // Cycles through following the system, light and dark
         window.toggleTheme = function () {
             choice = choice === null ? "light" : choice === "light" ? "dark" : null;

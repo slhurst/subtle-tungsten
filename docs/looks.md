@@ -45,7 +45,8 @@ having to out-specify it. The scoreboard's glow at a flourish is named the same 
 keyframes of `atmosphere.css` unless a look names its own, or `none`: Almanack is print, and doesn't glow).
 
 - **Between pages:** a cross-document view transition (`@view-transition`, written by the head's script so that it
-  can depend on the look). The header and the row of tabs stay still, the tab's line and the group's pill slide, and
+  can depend on the look, and put on the page or taken off it when the look is changed, as the page being left has
+  to ask for it too). The header and the row of tabs stay still, the tab's line and the group's pill slide, and
   the page under them fades up. A browser without it just loads the page.
 - **As a page loads:** its cards and alerts come up one after another. The animation fills backwards only, so a card
   at rest has no transform to hold what's fixed inside it (a 3D moment over the whole window).

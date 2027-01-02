@@ -54,6 +54,34 @@ async function choose(page, look) {
     await expect(page.locator("html")).toHaveAttribute("data-st-look", look);
 }
 
+test("a look chosen on a page decides whether that page gives way to the next with a transition", async ({ page }) => {
+    // Whether each page was left with a transition, kept where the next page can read it
+    await page.addInitScript(function () {
+        window.addEventListener("pageswap", function (event) {
+            sessionStorage.setItem("leftWithTransition", String(Boolean(event.viewTransition)));
+        });
+    });
+    const leftWithTransition = async function () {
+        // The list of looks, if it's open, is over the page
+        await page.keyboard.press("Escape");
+        await page.locator("#newMatch").click();
+        await expect(page).toHaveURL(/\/teams/);
+        return page.evaluate(() => sessionStorage.getItem("leftWithTransition"));
+    };
+    await page.goto("/");
+    expect(await leftWithTransition()).toBe("true");
+
+    // Opened in a look that moves, and changed for the classic one
+    await page.goto("/");
+    await choose(page, "classic");
+    expect(await leftWithTransition()).toBe("false");
+
+    // Opened in the classic look, and changed for one that moves
+    await page.goto("/");
+    await choose(page, "floodlit");
+    expect(await leftWithTransition()).toBe("true");
+});
+
 test("a figure on the scoreboard rolls over as it changes, unless less motion has been asked for", async ({ page }) => {
     await startT20(page, "batting");
     // The ghost of each old value, noted as it's laid over its figure, since it's gone again in under half a second
