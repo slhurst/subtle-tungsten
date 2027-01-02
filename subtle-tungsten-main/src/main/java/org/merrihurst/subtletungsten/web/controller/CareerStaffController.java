@@ -74,7 +74,7 @@ public class CareerStaffController {
      *
      * @param headroom what's left of the board's wage budget, if it has set one
      */
-    record StaffPage(CareerMoney.Menu menu, List<LineView> lines, String total, String standardTotal, String ceiling,
+    record StaffPage(CareerPages.Menu menu, List<LineView> lines, String total, String standardTotal, String ceiling,
                      boolean overCeiling, String headroom, List<PostView> posts, boolean embargoed, int mostSeasons,
                      int severanceShare) {
     }
@@ -107,7 +107,7 @@ public class CareerStaffController {
                     c.coach().age(), c.coach().skill(), CareerMoney.pounds(c.demand()), c.demand(), c.effect()))
                     .toList());
         }).toList();
-        return PageModel.view("careerStaff", new StaffPage(CareerMoney.menu(CareerMoney.Tab.STAFF, career), lines,
+        return PageModel.view("careerStaff", new StaffPage(CareerPages.menu(CareerPages.Page.STAFF, career), lines,
                 CareerMoney.pounds(report.total()), CareerMoney.pounds(report.standardTotal()),
                 CareerMoney.pounds(report.ceiling()), report.total() > report.ceiling(),
                 report.headroom().map(CareerMoney::pounds).orElse(null), posts, coaching.embargoed(),
