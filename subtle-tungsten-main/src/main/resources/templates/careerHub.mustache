@@ -210,9 +210,9 @@
                 <div class="card-body p-4">
                     <h2 id="glanceTitle" class="h5">At a glance</h2>
                     <dl class="row mb-0 st-glance">
-                        <dt class="col-5">Position</dt><dd class="col-7">{{#started}}{{position}} ({{points}} points from {{played}}){{/started}}{{^started}}Not started{{/started}}</dd>
-                        <dt class="col-5">Bank</dt><dd class="col-7">{{balance}}{{#embargoed}} (in administration){{/embargoed}}</dd>
-                        <dt class="col-5">Wages</dt><dd class="col-7">{{wageBill}} a year{{#wageBudget}}, budget {{wageBudget}}{{/wageBudget}}{{#overBudget}} <span class="text-danger">(over)</span>{{/overBudget}}</dd>
+                        <dt class="col-5">Position</dt><dd class="col-7">{{#started}}{{position}}<span class="st-sub"> ({{points}} points from {{played}})</span>{{/started}}{{^started}}Not started{{/started}}</dd>
+                        <dt class="col-5">Bank</dt><dd class="col-7">{{balance}}{{#embargoed}}<span class="st-sub"> (in administration)</span>{{/embargoed}}</dd>
+                        <dt class="col-5">Wages</dt><dd class="col-7">{{wageBill}}<span class="st-sub"> a year{{#wageBudget}}, budget {{wageBudget}}{{/wageBudget}}{{#overBudget}} <span class="text-danger">(over)</span>{{/overBudget}}</span></dd>
                         <dt class="col-5">Tickets</dt><dd class="col-7"><a href="/career/tickets" class="text-reset" id="hubTicketPrices">{{ticketPrices}}</a></dd>
                         {{#shirtSponsor}}<dt class="col-5">Shirt sponsor</dt><dd class="col-7"><a href="/career/sponsors" class="d-inline-flex align-items-center gap-2 text-reset text-decoration-none" title="{{about}}">{{#badge}}{{> partials/sponsorBadge}}{{/badge}}<span>{{name}}</span></a></dd>{{/shirtSponsor}}
                         {{#squadNote}}<dt class="col-5">Squad</dt><dd class="col-7"><a href="/career/squad" class="text-reset">{{squadNote}}</a></dd>{{/squadNote}}
