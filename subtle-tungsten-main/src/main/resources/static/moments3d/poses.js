@@ -189,8 +189,10 @@ export function sidestepping(made, phase, way, amount) {
 // Which way a runner's elbows point: behind them, where a standing figure's are out to the side
 const RUNNING_ELBOW = [.25, -.4, -.9];
 
-// A stride, at a place in its cycle: legs and arms swing against each other, and more the faster the figure goes
-export function running(phase, amount) {
+// A stride, at a place in its cycle: legs and arms swing against each other, and more the faster the figure goes.
+// reach: how far in front of the hips a foot comes down, in metres, which is as far as the stride needs
+export function running(phase, amount, reach) {
+    const ahead = reach === undefined ? .5 * amount : reach;
     const sin = Math.sin(phase);
     const cos = Math.cos(phase);
     // An arm is bent and pumped: the hand comes up to the chest and in as it goes forward, and down past the hip as it
@@ -205,8 +207,8 @@ export function running(phase, amount) {
     };
     return pose({
         hip: [0, BODY.hip - .05 * amount + .05 * amount * Math.abs(cos), 0], lean: .22 * amount,
-        footL: [.11, BODY.ankle + .3 * amount * Math.max(0, cos), .5 * amount * sin],
-        footR: [-.11, BODY.ankle + .3 * amount * Math.max(0, -cos), -.5 * amount * sin],
+        footL: [.11, BODY.ankle + .3 * amount * Math.max(0, cos), ahead * sin],
+        footR: [-.11, BODY.ankle + .3 * amount * Math.max(0, -cos), -ahead * sin],
         handL: hand(1, -sin), handR: hand(-1, sin), elbowL: elbow(1), elbowR: elbow(-1)
     });
 }

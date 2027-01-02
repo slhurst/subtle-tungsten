@@ -16,6 +16,9 @@ record Party(boolean batting, boolean win, int atMs, int endMs) {
     /** How long a celebration is held for, which is what makes these moments longer than the rest. */
     static final int HOLD_MS = 2_600;
 
+    /** And for a win by the batters, who have half the pitch each to run before they can celebrate it together. */
+    static final int WON_HOLD_MS = 3_600;
+
     /** How long after the ball is done with the batters take to see what they've done. */
     private static final int DAWNS_MS = 300;
 
@@ -38,7 +41,8 @@ record Party(boolean batting, boolean win, int atMs, int endMs) {
         int done = flight.running() == null ? timeline.eventMs()
                 : Math.max(timeline.eventMs(), flight.running().doneMs());
         int atMs = wicket ? wicketCelebratedMs : done + DAWNS_MS;
-        return Optional.of(new Party(batting, win, atMs, Math.max(timeline.endMs(), atMs + HOLD_MS)));
+        return Optional.of(new Party(batting, win, atMs, 
+                Math.max(timeline.endMs(), atMs + (batting && win ? WON_HOLD_MS : HOLD_MS))));
     }
 
     /**

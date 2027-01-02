@@ -39,7 +39,8 @@ to improve next, with a status table.
   variety (which way the bails fly), it comes from the match, innings, over and ball numbers, as the made-up shots of
   old saves do, so a moment looks the same every time it's replayed. `InningsSimulatorDeterminismTest` isn't touched.
 - **Nothing is saved.** Scripts are rebuilt from the scorecard on each request, as minds are.
-- **Rare, short and skippable.** A moment takes four to nine seconds to watch, a review up to twelve (it has a
+- **Rare, short and skippable.** A moment takes four to nine seconds to watch, a ball run for two or three as
+  much longer as the running takes (beyond four seconds of it, as it's never cut), a review up to twelve (it has a
   second look and a verdict as well), and most overs have none. The skip key skips it,
   `prefers-reduced-motion` never shows one, and the user can turn them down or off. The replay speed doesn't
   decide whether one is shown: the instant speed shows an over at once but for a ball whose moment is played.
@@ -133,9 +134,13 @@ changes one should watch `hitOnGlove` (a single, cut off and thrown in) and `win
 A run out adds the batters' running and the throw: the ball goes where its `Shot` says, the fielder gathers it and
 throws to the end the batter out was running to (which follows from the runs completed and `nonStrikerOut`), and how
 fast the batters ran is solved from how long that took, so that the one out is a stride or three short as the wicket is
-broken. Batters who would have had to dawdle hesitated first, and for ones who would have had to sprint the ball was
-hit softer and gathered later. Whether the throw hits or is taken at the stumps comes from the ball's numbers, unless
-the scorecard gives the run out to the keeper or the bowler.
+broken. Batters who would have had to dawdle hesitated first. For ones who would have had to sprint, a fielder who had
+the ball before another run was taken on held it for up to `HELD_AT_MOST_MS`, and beyond that the ball was hit softer
+and gathered later. Between runs the batters pull up for the crease, turn in a fifth of a second and get into their
+stride again (`Flight.Running`), so two runs take longer than twice one. Whoever goes to the ball or up to the stumps
+does so at a jog at least, setting off later for a ball there's no hurry to, as a figure creeping along looks to be
+sliding. Whether the throw hits or is taken at the stumps comes from the ball's numbers, unless the scorecard gives the
+run out to the keeper or the bowler.
 
 A ball that is the occasion for more (`Moment.Celebration`: a batting or bowling milestone or record, or a win for
 either side) is scripted as what it is, and then held for a couple of seconds more: the cue says whose it is, the fielding
@@ -325,10 +330,14 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **`shots`** is a list of `CameraShot(kind, fromMs, toMs, rate, replay)`, shown in order. Each plays the script from
   `fromMs` to `toMs` at `rate` times real speed, so a second shot that goes back over the wicket at 0.3 is the
   slow-motion replay, and `replay` puts the tag up. What the user watches is the sum of the spans over their rates.
-  Spans needn't follow on: two or three runs are too long to watch, so the middle of them is skipped. The kinds are
-  `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`, which follows the play from a gantry behind the striker
-  (it has the whole pitch until the ball leaves it, goes out with the ball, looking a little ahead of it, comes back
-  to the batters with a throw or when the ball is only held, and closes in on a catch or a ball at the rope), `CATCH`,
+  The live spans follow on from one another, all through the batters' running: the middle of two or three runs used to
+  be skipped, and the batters were somewhere else all at once. (Only what follows a replay may start a little late.) The
+  kinds are `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`, which follows the play from a gantry behind the
+  striker (it has the whole pitch until the ball leaves it, goes out with the ball, looking a little ahead of it, comes
+  back to the batters with a throw or when the ball is only held, and closes in on a catch or a ball at the rope; but
+  when the batters run to the other end it stays where it is, behind the striker from where the ball is fielded, with
+  the whole pitch always in the picture, which opens out to take in the fielder beyond and closes again with the throw,
+  as chasing the ball out and back while it's held and thrown shook the picture), `CATCH`,
   which is close on where a ball in the field
   is caught or put down, from the striker's side of it, and moves in as the ball comes down, `UMPIRE`, which is
   close on the umpire of the `FINGER` or the `SIGNAL`, or of the
@@ -369,9 +378,11 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **What the page makes of a script.** A `CELEBRATE` with no actor is the fielding side's when the script has a
   `STUMPS`, `CATCH` or `FINGER` cue, and otherwise the striker's, who raises the bat. For a `MILESTONE` the striker
   also takes the helmet off, or the bowler holds the ball up; for a `WIN` both batters, or all the fielders, have
-  their arms up. A stump the ball hits comes out of the ground and falls flat, or goes end over end, by the script's
-  seed. A wicket broken by hand loses its bails and is only knocked askew, and the ball stays in that hand.
-  The fielder of a `GATHER` turns to the ball, goes down on their haunches to it as it reaches them and comes up
+  their arms up; the batters run to each other with a bat and a fist raised, and leap about once they get there. Legs
+  take strides as long as their speed has them (`strideAt` in `script.js`), at any pace from a walk to a run, so that
+  the feet keep up with the ground. A stump the ball hits comes out of the ground and falls flat, or goes end over end,
+  by the script's seed. A wicket broken by hand loses its bails and is only knocked askew, and the ball stays in that
+  hand. The fielder of a `GATHER` turns to the ball, goes down on their haunches to it as it reaches them and comes up
   with it in the hand, where it is drawn, whatever its track says, until the `THROW`: for that they turn to where it
   goes, draw the arm back and throw at the cue, and with no `THROW` they keep it; a catcher who drops it
   puts their hands on their head; batters carry their bats as they run and stretch to ground them at the crease; and
@@ -609,7 +620,8 @@ has simulated keeps only a summary, so it has none (see the open questions).
   check every dismissal can be scripted, and count how many need more than a set correction.
 - **Pace.** A moment every over would make a Test unplayable. The default threshold aims for about one a session in a
   four-day match and three or four in a T20 innings, measured over simulated matches. One takes four to nine seconds to
-  watch, and a review up to twelve, which `SimulatedMomentsTest` holds every script of its matches to.
+  watch, longer when the batters run two or three, and a review up to twelve, which `SimulatedMomentsTest` holds every
+  script of its matches to.
 - **Payload.** A script is a few kilobytes (about 3 KB of JSON for a ball that bowls the batter and 6 KB for a six,
   against 30 KB for the rest of a reply in the middle of a T20 innings), and "every wicket and six" in a T20 over could
   carry three. They're sent with the over, as its balls are, so the server sends each script once, and only to a page

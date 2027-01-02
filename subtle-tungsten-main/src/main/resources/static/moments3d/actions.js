@@ -1,7 +1,7 @@
 // Who does what on the 3D stage (moments3d.js), and when: each figure posed from its track and the script's cues.
 
 import { STUMPS_Z, CREASE_Z, clamp, smooth, settle, bump, lerp, lerp3, add3, unit3, turn } from "./sums.js";
-import { along, eased, moving, moveOf, ballAt } from "./script.js";
+import { along, eased, moving, moveOf, strideAt, ballAt, betweenTheWickets } from "./script.js";
 import { BODY, onBody, strike, seenBy, fromFigure, holdHelmet } from "./figures.js";
 import { STAND, pose, mix, mixParts, flow, stepping, swung, keyed, running, walking, sidestepping, READY, CLOSE,
     CROUCHED,
@@ -27,8 +27,16 @@ export function place(figure, track, t, rest, turnsAt, turns) {
     const cos = Math.cos(figure.heading);
     const sin = Math.sin(figure.heading);
     const speed = motion.speed || 1;
-    return { where: where, speed: motion.speed, gone: where.gone,
+    return { where: where, speed: motion.speed, gone: where.gone, strides: where.strides,
         way: [(motion.x * cos - motion.z * sin) * figure.mirror / speed, (motion.x * sin + motion.z * cos) / speed] };
+}
+
+// The legs and arms of a figure going as its track has it, at any pace from a walk to a run, by how much of a runner it
+// is. Each foot comes down as far in front as a stride at that speed needs, so that it stays near where it lands while
+// the body goes over it
+export function onTheMove(motion, amount) {
+    const reach = (.33 + .155 * (strideAt(motion.speed) - 1.4)) * smooth(0, 1.2, motion.speed);
+    return running(motion.strides * 2 * Math.PI, amount, reach);
 }
 
 // Where a figure is in movements that everyone makes in their own time, as an angle, from the script's seed
@@ -300,14 +308,18 @@ function facingTheBall(playing, held, here, rest, t) {
 
 // A pose with the fielding of a ball laid over it: down to it as it comes, up with it in the hand, and for one that is
 // thrown in, the arm drawn back and then through
-function fielding(figure, playing, held, made, t) {
+function fielding(figure, playing, held, made, t, speed) {
     const down = held.from - GOES_DOWN_MS;
     if (t <= down) {
         return made;
     }
     const stoop = stooping(caughtFrom(figure, playing, { actor: held.actor, t: held.from }, held.from));
     if (t <= held.from) {
-        return flow(made, stoop, down, held.from, t, false);
+        // Somebody who goes down on the run is still running until they get there
+        const legs = smooth(.8, 2.5, speed);
+        const low = flow(made, stoop, down, held.from, t, false);
+        return Object.assign({}, low, { footL: lerp3(low.footL, made.footL, legs),
+            footR: lerp3(low.footR, made.footR, legs) });
     }
     const up = held.from + COMES_UP_MS;
     if (held.to === Infinity) {
@@ -336,10 +348,11 @@ function appealedTo(playing, t) {
 function stretching(track, t) {
     const here = along(track, t);
     const before = along(track, t - 200);
+    // Pulling up for the crease they're slower than they were on the way to it, but still faster than anybody walks
     const z = (here.z - before.z) * 5;
     const short = CREASE_Z - Math.abs(here.z);
     // Only towards the crease they're nearest, and not once they're past it
-    return z * here.z > 0 ? smooth(2.5, 4.5, Math.abs(z)) * (1 - smooth(.3, 1.9, short)) * smooth(-1.2, -.5, short) : 0;
+    return z * here.z > 0 ? smooth(1.5, 2.6, Math.abs(z)) * (1 - smooth(.3, 1.9, short)) * smooth(-1.2, -.5, short) : 0;
 }
 
 // How far a head turns from the shoulders to watch a ball, in radians, before the feet have to turn as well
@@ -409,7 +422,10 @@ export function poseBowler(figure, playing, t) {
     }
     const motion = place(figure, track, t, rest, .8);
     const run = smooth(.5, 4.5, motion.speed);
-    let made = mix(STAND, running(motion.gone / strideOf(playing) * 2 * Math.PI, run), smooth(0, .3, run));
+    // The run-up has the strides of the bowler's pace, and what they do after it those of anybody
+    const stride = t < playing.released + 300 ? running(motion.gone / strideOf(playing) * 2 * Math.PI, run)
+            : onTheMove(motion, run);
+    let made = mix(STAND, stride, t < playing.released + 300 ? smooth(0, .3, run) : smooth(.2, 1.1, motion.speed));
 
     const pace = playing.cast.bowlerPace;
     // How this bowler's action looks, which a script made up by hand may not say: then it's the plain one of the pace
@@ -654,6 +670,25 @@ function awaiting(figure, playing, made, t, speed) {
     return Object.assign({}, made, { look: lerp(made.look, way, asked) });
 }
 
+// The pose of a batter who has won the match, so long after they know it: the bat up and a fist in the air. Their legs
+// go on running until they have got to their partner, and only there do they leap about with them
+function triumphant(made, track, t, cheer, beat) {
+    const last = track.keys[track.keys.length - 1].t;
+    const there = Math.max(t - cheer, last - 60);
+    const bat = waved(SALUTING.bat, cheer);
+    const up = Object.assign(punching(made, cheer, beat, true), { bat: bat });
+    const leaping = t > there ? mix(up, Object.assign(cheering(t - there, beat), { bat: bat }),
+            smooth(there, there + 200, t)) : up;
+    return mix(made, leaping, smooth(0, 450, cheer));
+}
+
+// The way a batter faces who would otherwise face the given way: as they run between the wickets and turn, and then
+// towards a partner they have run to, by how much they have
+function facingPartner(playing, track, partner, rest, t, amount) {
+    const other = playing.tracks[partner];
+    return amount > 0 && other ? rest + turn(rest, towards(along(track, t), along(other, t))) * amount : rest;
+}
+
 // The striker stands in the stance, picks the bat up as the ball is let go, and plays the stroke the script names
 // so that the bat is where the script's ball is when it gets there
 export function poseStriker(figure, playing, t) {
@@ -664,8 +699,11 @@ export function poseStriker(figure, playing, t) {
     const track = playing.tracks.striker;
     // A batter who asks for a review turns to the umpire at the bowler's end to do it
     const leaves = leavingAt(playing, "striker");
+    const between = betweenTheWickets(playing, track, t, side);
+    const won = playing.party === "WIN" ? smooth(0, 300, celebrating(playing, t, along(track, t), false)) : 0;
+    const facing = facingPartner(playing, track, "nonStriker", between.facing, t, won);
     const motion = place(figure, track, t,
-            leavingTowards(track, leaves, t, side + (Math.PI - side) * asking * figure.mirror), 2);
+            leavingTowards(track, leaves, t, facing + (Math.PI - side) * asking * figure.mirror), 2);
     // The step a script has the striker take to the ball, forward or back, is the stroke's own stride, which the
     // pose makes with the legs. So the figure isn't slid along by it as well, which would stride twice. Further
     // than a stride is running, and follows the track, as does every step of a striker who goes further at any time:
@@ -714,23 +752,25 @@ export function poseStriker(figure, playing, t) {
     // One whose own wicket is broken looks round at that instead of at the ball
     const cheer = celebrating(playing, t, motion.where, false);
     const watches = playing.cues.STUMPS && dismissedAt(playing) !== null ? 0
-            : staying(leaves, t) * (1 - asking) * (1 - smooth(0, 450, cheer)) * (1 - tending(playing, t));
+            : staying(leaves, t) * (1 - asking) * (1 - smooth(0, 450, cheer)) * (1 - tending(playing, t))
+                    * (1 - between.turning);
     made = awaiting(figure, playing, watching(figure, playing, made, t, watches, motion.speed, chest), t,
             motion.speed);
     made = beaten(made, playing, t);
     // Once the striker has run, the stroke is over and the bat is carried
     made = mix(made, looking(CARRYING, made), smooth(3, 5, motion.gone));
     made = walkingOff(track, leaves, made, t);
-    const run = smooth(2, 4.5, motion.speed);
+    // The step to the ball is the stroke's, but once they have run any movement is a stride, however slow
+    const run = lerp(smooth(2, 4.5, motion.speed), smooth(.3, 1.4, motion.speed),
+            leaves !== null && t > leaves ? 0 : smooth(3, 5, motion.gone));
     if (run > 0) {
-        made = mix(made, looking(carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), made), run);
+        made = mix(made, looking(carried(onTheMove(motion, smooth(.6, 4.5, motion.speed))), made), run);
     }
     made = mix(made, T_SIGN_WITH_BAT, asking);
     made = mix(made, STRETCHING, stretching(playing.tracks.striker, t));
     const milestone = playing.party === "MILESTONE";
     if (cheer > 0) {
-        made = playing.party === "WIN" ? mix(made, Object.assign(cheering(cheer, beat),
-                { bat: waved(SALUTING.bat, cheer) }), smooth(0, 450, cheer))
+        made = playing.party === "WIN" ? triumphant(made, track, t, cheer, beat)
                 : milestone ? acknowledged(made, cheer) : flow(made, saluting(false, cheer), 0, 560, cheer, true);
     }
     finish(figure, alive(hurt(made, playing, t), beat, t));
@@ -744,20 +784,22 @@ export function poseNonStriker(figure, playing, t) {
     const leaves = leavingAt(playing, "nonStriker");
     // A partner who is hurt is who they look at, wherever the ball has gone
     const tends = tending(playing, t);
-    const partner = tends > 0 && playing.tracks.striker
-            ? turn(0, towards(along(track, t), along(playing.tracks.striker, t))) * tends : 0;
+    // So is one who has something to celebrate, whom they run over to
+    const joins = playing.party === "WIN" || playing.party === "MILESTONE"
+            ? smooth(0, 300, celebrating(playing, t, along(track, t), false)) : 0;
+    const between = betweenTheWickets(playing, track, t, 0);
+    const partner = facingPartner(playing, track, "striker", between.facing, t, Math.max(tends, joins));
     const motion = place(figure, track, t, leavingTowards(track, leaves, t, partner), leaves === null ? 1.2 : 2);
     const run = smooth(leaves !== null && t > leaves ? 2 : .6, 4.5, motion.speed);
-    let made = mix(CARRYING, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), smooth(0, .3, run));
+    let made = mix(CARRYING, carried(onTheMove(motion, run)),
+            leaves !== null && t > leaves ? smooth(0, .3, run) : smooth(.2, 1.1, motion.speed));
     const cheer = celebrating(playing, t, motion.where, false);
-    made = watching(figure, playing, made, t, staying(leaves, t) * (1 - smooth(0, 450, cheer)) * (1 - tends),
-            motion.speed, 0);
+    made = watching(figure, playing, made, t, staying(leaves, t) * (1 - smooth(0, 450, cheer)) * (1 - tends)
+            * (1 - between.turning), motion.speed, 0);
     made = mix(made, STRETCHING, stretching(track, t));
     made = walkingOff(track, leaves, made, t);
     if (cheer > 0 && playing.party === "WIN") {
-        // The match is won, and both batters have their arms up
-        const up = Object.assign(cheering(cheer, beat), { bat: waved(SALUTING.bat, cheer + 300) });
-        made = mix(made, motion.speed > 1.5 ? Object.assign({}, made, { handR: up.handR }) : up, smooth(0, 450, cheer));
+        made = triumphant(made, track, t, cheer, beat);
     }
     finish(figure, alive(made, beat, t));
 }
@@ -834,7 +876,7 @@ export function poseFielder(figure, playing, actor, t, ball) {
     }
     // And it's taken as they stand, with the feet stepping across, where a run has a runner's stride
     const run = smooth(.6, 5, motion.speed) * runs;
-    made = mix(made, running(motion.gone / 2.5 * 2 * Math.PI, run), smooth(0, .35, run));
+    made = mix(made, onTheMove(motion, run), smooth(.2, 1.1, motion.speed) * runs);
     if (runs < 1 && t >= playing.released) {
         made = sidestepping(made, motion.gone / SIDESTEP_M * 2 * Math.PI, motion.way,
                 smooth(.3, 1.2, motion.speed) * (1 - runs));
@@ -855,7 +897,7 @@ export function poseFielder(figure, playing, actor, t, ball) {
             made = mix(made, DESPAIRING, smooth(cue.t + 600, cue.t + 1000, t));
         }
     } else if (held) {
-        made = fielding(figure, playing, held, made, t);
+        made = fielding(figure, playing, held, made, t, motion.speed);
     } else if (keeper && ball) {
         // The keeper's gloves go to a ball that comes within reach
         const chest = fromFigure(figure, [0, 1, .2]);

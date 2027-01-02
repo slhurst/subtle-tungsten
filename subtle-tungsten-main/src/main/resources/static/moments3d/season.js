@@ -4,8 +4,8 @@ import * as THREE from "three";
 import { smooth, bump, unit3, seeded } from "./sums.js";
 import { along } from "./script.js";
 import { BODY } from "./figures.js";
-import { STAND, pose, mix, running } from "./poses.js";
-import { place, finish } from "./actions.js";
+import { STAND, pose, mix } from "./poses.js";
+import { place, finish, onTheMove } from "./actions.js";
 
 // ---- A season's moment ----
 
@@ -135,7 +135,7 @@ export function poseSquad(figure, playing, actor, number, t) {
     figure.mirror = 1;
     const motion = place(figure, track, t, lifted ? out + Math.PI : out, .5);
     const run = smooth(.6, 4.5, motion.speed);
-    let made = mix(STAND, running(motion.gone / 2.3 * 2 * Math.PI, run), smooth(0, .35, run));
+    let made = mix(STAND, onTheMove(motion, run), smooth(.2, 1.1, motion.speed));
     const party = playing.cues.CELEBRATE;
     const since = party ? (t - party.t - number * 45) / 1000 : -1;
     // Everyone jumps in their own time, and goes on jumping: half of each jump in the air, and the other half on the
