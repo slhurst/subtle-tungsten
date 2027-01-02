@@ -2,9 +2,18 @@
 // stays where it is
 const { test, expect, startT20, playAnOver } = require("./fixtures");
 
-// Where something is on the page, however far down it the page has been scrolled, as it is to choose a new batter
+// Where something is on the page, however far down it the page has been scrolled, as it is to choose a new batter.
+// That's where it comes to rest: a card is still on its way up as the page loads (motion.css)
 function placeOf(locator) {
-    return locator.evaluate(function (element) {
+    return locator.evaluate(async function (element) {
+        await Promise.all(document.getAnimations().filter(function (animation) {
+            // One that never ends, such as a spinner, isn't waited for
+            return animation.effect && animation.effect.getComputedTiming().endTime !== Infinity;
+        }).map(function (animation) {
+            return animation.finished.catch(function () {
+                // One that was cancelled has stopped moving as well
+            });
+        }));
         const box = element.getBoundingClientRect();
         return { x: box.x + window.scrollX, y: box.y + window.scrollY, width: box.width, height: box.height };
     });
@@ -39,6 +48,8 @@ test("tells the batters how to play beside the button that bowls the over", asyn
         await page.locator("#replaySpeed").selectOption("instant");
         await playAnOver(page);
         await expect(bowl).toBeEnabled();
+        // A look may lift a button under the pointer, which isn't where it is in the page
+        await page.mouse.move(0, 0);
         expect(await placeOf(bowl)).toEqual(before);
     });
 });

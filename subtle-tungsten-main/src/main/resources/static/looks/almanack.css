@@ -1,0 +1,2183 @@
+/* The almanack look: the cricket annual on the bookshelf. Cream paper, black ink, one yellow used in blocks and a red
+   kept for what's linked, out or wrong. Where the other looks use depth or light, this one uses type and rules: a
+   display serif for headlines and the scoreboard's figures, a text serif for everything read, and a gothic for the
+   small capitals of labels, table headings and buttons. Nothing has a soft shadow or a round corner; what stands
+   proud of the page has a hard-edged block printed behind it.
+
+   Every rule is nested under the look's name on the root element (looks.css says why). The fonts are declared
+   outside it, as they must be, and are only fetched by a page that sets text in them. */
+
+@font-face {
+    font-family: "Almanack Display";
+    font-style: normal;
+    font-weight: 400 900;
+    font-display: swap;
+    src: url("/fonts/almanack/playfair-display-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Almanack Display";
+    font-style: italic;
+    font-weight: 400 900;
+    font-display: swap;
+    src: url("/fonts/almanack/playfair-display-latin-wght-italic.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Almanack Text";
+    font-style: normal;
+    font-weight: 200 900;
+    font-display: swap;
+    src: url("/fonts/almanack/source-serif-4-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Almanack Text";
+    font-style: italic;
+    font-weight: 200 900;
+    font-display: swap;
+    src: url("/fonts/almanack/source-serif-4-latin-wght-italic.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Almanack Gothic";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("/fonts/almanack/libre-franklin-latin-wght-normal.woff2") format("woff2");
+}
+
+html[data-st-look=almanack] {
+    /* The inks and the paper. The ink and paper change places by lamplight (the dark theme, below); the yellow is
+       the same in both, and whatever is printed on it is always the black */
+    --al-paper: #f3edda;
+    --al-leaf: #faf6e9;
+    --al-well: #fffdf4;
+    --al-ink: #1b1916;
+    --al-ink-rgb: 27, 25, 22;
+    --al-ink-soft: #5d574b;
+    --al-hair: rgba(27, 25, 22, .17);
+    --al-rule: rgba(27, 25, 22, .42);
+    --al-yellow: #f3c716;
+    --al-yellow-rgb: 243, 199, 22;
+    --al-yellow-deep: #d9ad00;
+    --al-black: #1b1916;
+    --al-cream: #f3edda;
+    --al-red: #8e1b1b;
+    --al-red-rgb: 142, 27, 27;
+    --al-red-bright: #b5281f;
+    --al-green: #2c6a45;
+    --al-green-rgb: 44, 106, 69;
+    /* Behind the user's own row of a table, like a highlighter pen */
+    --al-marker: rgba(243, 199, 22, .5);
+    /* The block printed behind whatever stands proud of the page */
+    --al-block: var(--al-ink);
+    /* Paper's grain: a little noise, far too faint to read as a pattern */
+    --al-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .19 0 0 0 0 .1 0 0 0 .36 -.15'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+    --al-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%231b1916' stroke-width='1.75' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+    --al-knob: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Crect x='-2.5' y='-2.5' width='5' height='5' fill='%231b1916'/%3E%3C/svg%3E");
+    --al-knob-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Crect x='-2.5' y='-2.5' width='5' height='5' fill='%231b1916'/%3E%3C/svg%3E");
+    --al-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%231b1916' stroke-linecap='square' stroke-width='3' d='m5.5 10.5 3 3 6-7'/%3E%3C/svg%3E");
+    --al-dot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='2' fill='%231b1916'/%3E%3C/svg%3E");
+
+    --al-display: "Almanack Display", "Playfair Display", "Didot", "Bodoni 72", "Georgia", "Times New Roman", serif;
+    --al-text: "Almanack Text", "Source Serif 4", "Source Serif Pro", "Charter", "Iowan Old Style", "Georgia", serif;
+    --al-gothic: "Almanack Gothic", "Libre Franklin", "Franklin Gothic Medium", "Helvetica Neue", "Arial", sans-serif;
+
+    /* The app's own variables (style.css): what was green is ink, and what glowed green is the highlighter */
+    --st-green: var(--al-ink);
+    --st-green-dark: #000;
+    --st-green-text: var(--al-ink);
+    --st-green-rgb: var(--al-yellow-rgb);
+    --st-page-bg: var(--al-paper);
+    --st-amber-text: #8a5300;
+    --st-ball: #a3262a;
+    --st-ball-seam: #f3e6c8;
+    --st-series-you: #1b1916;
+    --st-series-them: #c0471a;
+    --st-board-top: #1b1916;
+    --st-board-bottom: #1b1916;
+    --st-grass: #dfe3c4;
+    --st-grass-edge: #cbd2ac;
+    --st-pitch: #f1e2b4;
+
+    /* Bootstrap's */
+    --bs-body-font-family: var(--al-text);
+    --bs-font-sans-serif: var(--al-gothic);
+    --bs-body-bg: var(--al-paper);
+    --bs-body-bg-rgb: 243, 237, 218;
+    --bs-body-color: var(--al-ink);
+    --bs-body-color-rgb: var(--al-ink-rgb);
+    --bs-emphasis-color: #000;
+    --bs-emphasis-color-rgb: 0, 0, 0;
+    --bs-secondary-color: var(--al-ink-soft);
+    --bs-secondary-color-rgb: 93, 87, 75;
+    --bs-secondary-bg: #e6dfc9;
+    --bs-secondary-bg-rgb: 230, 223, 201;
+    --bs-tertiary-color: rgba(27, 25, 22, .55);
+    --bs-tertiary-bg: #efe8d3;
+    --bs-tertiary-bg-rgb: 239, 232, 211;
+    --bs-border-color: var(--al-rule);
+    --bs-border-color-translucent: var(--al-hair);
+    --bs-border-radius: 0;
+    --bs-border-radius-sm: 0;
+    --bs-border-radius-lg: 0;
+    --bs-border-radius-xl: 0;
+    --bs-border-radius-xxl: 0;
+    --bs-box-shadow: 5px 5px 0 var(--al-block);
+    --bs-box-shadow-sm: 3px 3px 0 var(--al-block);
+    --bs-box-shadow-lg: 8px 8px 0 var(--al-block);
+    --bs-primary: var(--al-ink);
+    --bs-primary-rgb: var(--al-ink-rgb);
+    --bs-primary-text-emphasis: var(--al-ink);
+    --bs-primary-bg-subtle: #f6e7a1;
+    --bs-primary-border-subtle: var(--al-ink);
+    --bs-secondary: var(--al-ink-soft);
+    --bs-secondary-rgb: 93, 87, 75;
+    --bs-secondary-text-emphasis: var(--al-ink);
+    --bs-secondary-bg-subtle: #ece5d0;
+    --bs-secondary-border-subtle: var(--al-rule);
+    --bs-success: var(--al-green);
+    --bs-success-rgb: var(--al-green-rgb);
+    --bs-success-text-emphasis: #1d4a30;
+    --bs-success-bg-subtle: #e2ead2;
+    --bs-success-border-subtle: var(--al-green);
+    --bs-danger: var(--al-red);
+    --bs-danger-rgb: var(--al-red-rgb);
+    --bs-danger-text-emphasis: #741414;
+    --bs-danger-bg-subtle: #f3dccf;
+    --bs-danger-border-subtle: var(--al-red);
+    --bs-warning: var(--al-yellow);
+    --bs-warning-rgb: var(--al-yellow-rgb);
+    --bs-warning-text-emphasis: var(--al-ink);
+    --bs-warning-bg-subtle: #f8e9a4;
+    --bs-warning-border-subtle: var(--al-ink);
+    --bs-info: #b9cdd0;
+    --bs-info-rgb: 185, 205, 208;
+    --bs-info-text-emphasis: var(--al-ink);
+    --bs-info-bg-subtle: #e4eae0;
+    --bs-info-border-subtle: var(--al-rule);
+    --bs-light: var(--al-leaf);
+    --bs-light-rgb: 250, 246, 233;
+    --bs-light-text-emphasis: var(--al-ink);
+    --bs-light-bg-subtle: var(--al-leaf);
+    --bs-light-border-subtle: var(--al-rule);
+    --bs-dark: var(--al-black);
+    --bs-dark-rgb: 27, 25, 22;
+    --bs-link-color: var(--al-red);
+    --bs-link-color-rgb: var(--al-red-rgb);
+    --bs-link-hover-color: #5c0f0f;
+    --bs-link-hover-color-rgb: 92, 15, 15;
+    --bs-code-color: var(--al-red);
+    --bs-highlight-bg: var(--al-marker);
+    --bs-focus-ring-color: var(--al-ink);
+    --bs-form-valid-color: var(--al-green);
+    --bs-form-valid-border-color: var(--al-green);
+    --bs-form-invalid-color: var(--al-red);
+    --bs-form-invalid-border-color: var(--al-red);
+
+    scrollbar-color: rgba(var(--al-ink-rgb), .45) transparent;
+
+    /* What moves, moves as a page is turned: a little slower than the other looks, and with hardly a bounce. Said
+       again with the motion layer's own attribute, as its defaults come later in the page */
+    &[data-st-motion] {
+        --st-ease-out: cubic-bezier(.2, .75, .25, 1);
+        --st-ease-in-out: cubic-bezier(.6, 0, .3, 1);
+        --st-ease-spring: cubic-bezier(.3, 1.28, .5, 1);
+        --st-dur-1: 160ms;
+        --st-dur-2: 300ms;
+        --st-dur-3: 540ms;
+        --st-tab-line: var(--al-ink);
+        --st-pill: var(--al-yellow);
+        --st-busy-bar: var(--al-ink);
+        --st-sheen: rgba(243, 237, 218, .3);
+        /* Torn paper */
+        --st-confetti: #f3c716, #1b1916, #fffdf4, #8e1b1b, #f3c716, #d8cfb6;
+        /* Print doesn't glow: a flourish is the stamp and the block behind the board, and a wicket still shakes it */
+        --st-glow-four: none;
+        --st-glow-six: none;
+        --st-glow-wicket: none;
+        --st-glow-milestone: none;
+        --st-glow-result: none;
+    }
+
+    /* Read by lamplight: warm charcoal paper and cream ink, still print and never glowing */
+    &[data-bs-theme=dark] {
+        --al-paper: #1d1b18;
+        --al-leaf: #25221e;
+        --al-well: #171513;
+        --al-ink: #ece4d0;
+        --al-ink-rgb: 236, 228, 208;
+        --al-ink-soft: #ada491;
+        --al-hair: rgba(236, 228, 208, .16);
+        --al-rule: rgba(236, 228, 208, .4);
+        --al-red: #e8907c;
+        --al-red-rgb: 232, 144, 124;
+        --al-red-bright: #c4372c;
+        --al-green: #8fc49d;
+        --al-green-rgb: 143, 196, 157;
+        --al-marker: rgba(243, 199, 22, .92);
+        --al-block: #000;
+        --al-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .93 0 0 0 0 .78 0 0 0 .13 -.055'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+        --al-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23ece4d0' stroke-width='1.75' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+        --al-knob: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Crect x='-2.5' y='-2.5' width='5' height='5' fill='%23ece4d0'/%3E%3C/svg%3E");
+
+        --st-green-dark: #fff;
+        --st-amber-text: #f29a5c;
+        --st-ball: #b8322a;
+        --st-series-you: #f3c716;
+        --st-series-them: #ec8f76;
+        --st-board-top: #0f0e0c;
+        --st-board-bottom: #0f0e0c;
+        --st-grass: #34402f;
+        --st-grass-edge: #2a3426;
+        --st-pitch: #8f8260;
+
+        --bs-body-bg-rgb: 29, 27, 24;
+        --bs-emphasis-color: #fff;
+        --bs-emphasis-color-rgb: 255, 255, 255;
+        --bs-secondary-color-rgb: 173, 164, 145;
+        --bs-secondary-bg: #36322c;
+        --bs-secondary-bg-rgb: 54, 50, 44;
+        --bs-tertiary-color: rgba(236, 228, 208, .55);
+        --bs-tertiary-bg: #2d2a25;
+        --bs-tertiary-bg-rgb: 45, 42, 37;
+        --bs-primary-bg-subtle: #4a4012;
+        --bs-secondary-rgb: 173, 164, 145;
+        --bs-secondary-bg-subtle: #2d2a25;
+        --bs-success-text-emphasis: #b5dcc0;
+        --bs-success-bg-subtle: #23322a;
+        --bs-danger-text-emphasis: #f3b5a6;
+        --bs-danger-bg-subtle: #3a2320;
+        --bs-warning-bg-subtle: #41380f;
+        --bs-info: #9fb6ba;
+        --bs-info-rgb: 159, 182, 186;
+        --bs-info-bg-subtle: #283031;
+        --bs-light-rgb: 37, 34, 30;
+        --bs-dark-rgb: 15, 14, 12;
+        --bs-link-color: #ecc95e;
+        --bs-link-color-rgb: 236, 201, 94;
+        --bs-link-hover-color: #ffe083;
+        --bs-link-hover-color-rgb: 255, 224, 131;
+
+        &[data-st-motion] {
+            --st-busy-bar: var(--al-yellow);
+            --st-sheen: rgba(243, 237, 218, .22);
+            --st-confetti: #f3c716, #ece4d0, #fffdf4, #c4372c, #f3c716, #8f8672;
+        }
+    }
+
+    /* ---- The page ---- */
+
+    body {
+        background: var(--al-paper) var(--al-grain);
+        font-family: var(--al-text);
+        font-feature-settings: "kern", "liga";
+        font-optical-sizing: auto;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+        background: var(--al-yellow);
+        color: var(--al-black);
+    }
+
+    /* Headlines are the display serif, with lining figures: its own are old-style, which a score can't be read in */
+    h1, h2, h3, h4, .h1, .h2, .h3, .h4, .h5, .display-6 {
+        font-family: var(--al-display);
+        font-variant-numeric: lining-nums;
+        font-weight: 800;
+        letter-spacing: -.008em;
+        line-height: 1.12;
+        text-wrap: balance;
+    }
+
+    h1, .h1 { font-weight: 900; }
+    .h3 { font-size: 2.125rem; font-weight: 900; }
+    .h4 { font-size: 1.625rem; }
+    .h5 { font-size: 1.3125rem; font-weight: 700; letter-spacing: 0; }
+
+    /* The smallest heading is a label: the gothic's capitals, spaced */
+    h5:not([class]), h6, .h6, h3.small, h4.small {
+        font-family: var(--al-gothic);
+        font-size: .71875rem;
+        font-weight: 700;
+        letter-spacing: .11em;
+        line-height: 1.35;
+        text-transform: uppercase;
+        font-variant-numeric: lining-nums;
+        text-wrap: balance;
+    }
+
+    .label,
+    .st-match-group,
+    .st-looks-title {
+        font-family: var(--al-gothic);
+        font-size: .6875rem;
+        font-weight: 600;
+        letter-spacing: .13em;
+        text-transform: uppercase;
+        opacity: 1;
+        color: var(--al-ink-soft);
+    }
+
+    /* Between two sides, as on a fixture card */
+    .vs {
+        font-family: var(--al-display);
+        font-size: 1.25rem;
+        font-style: italic;
+        font-weight: 700;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    p > .vs {
+        font-size: 1.05em;
+    }
+
+    .row:has(> .vs) .h4 {
+        font-size: clamp(1.5rem, 3vw, 1.875rem);
+        font-weight: 900;
+        letter-spacing: -.015em;
+    }
+
+    .label.fs-6 {
+        font-size: .6875rem !important;
+    }
+
+    .lead {
+        font-size: 1.1875rem;
+        font-weight: 400;
+    }
+
+    b, strong {
+        font-weight: 650;
+    }
+
+    .fw-semibold {
+        font-weight: 650 !important;
+    }
+
+    .fw-bold {
+        font-weight: 750 !important;
+    }
+
+    /* Running prose has old-style figures, as a book's does; anything tabulated keeps lining ones */
+    main p,
+    main li:not(.list-group-item),
+    .form-text,
+    .commentary {
+        font-variant-numeric: oldstyle-nums proportional-nums;
+    }
+
+    .form-text {
+        font-style: italic;
+        color: var(--al-ink-soft);
+    }
+
+    /* A link is the red ink. In running text it's underlined with a hairline, which fills in under the pointer as the
+       highlighter goes over it */
+    a {
+        text-decoration-thickness: 1px;
+        text-underline-offset: .17em;
+        text-decoration-color: rgba(var(--bs-link-color-rgb), .5);
+    }
+
+    main a:not(.btn, .nav-link, .st-match, .text-reset):hover {
+        background-color: var(--al-marker);
+        color: var(--al-black);
+        text-decoration-color: currentColor;
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    summary:focus-visible,
+    [tabindex]:focus-visible {
+        outline: 2px solid var(--al-ink);
+        outline-offset: 2px;
+        border-radius: 0;
+    }
+
+    hr {
+        border-color: var(--al-ink);
+        opacity: 1;
+    }
+
+    kbd {
+        padding: .1rem .4rem;
+        border: 1px solid var(--al-ink);
+        border-bottom-width: 3px;
+        border-radius: 2px;
+        background: var(--al-well);
+        color: var(--al-ink);
+        font-family: var(--al-gothic);
+        font-size: .75rem;
+        font-weight: 600;
+    }
+
+    mark, .mark {
+        background: var(--al-marker);
+        color: var(--al-black);
+    }
+
+    /* ---- The masthead: the name as a wordmark on the paper itself, under the cover's yellow and over a thick and a
+       thin rule, with the career's groups as its index ---- */
+
+    .st-navbar {
+        padding: .45rem 0 .5rem;
+        background: var(--al-paper) var(--al-grain);
+        border-top: 5px solid var(--al-yellow);
+        border-bottom: 3px solid var(--al-ink);
+        box-shadow: 0 3px 0 var(--al-paper), 0 4px 0 var(--al-ink);
+    }
+
+    .st-navbar .navbar-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        margin-right: 1.25rem;
+        padding: 0;
+        color: var(--al-ink);
+        font-family: var(--al-display);
+        font-size: 1.625rem;
+        font-weight: 900;
+        letter-spacing: -.015em;
+        line-height: 1.2;
+    }
+
+    @media (max-width: 575.98px) {
+        .st-navbar .navbar-brand {
+            gap: .35rem;
+            margin-right: .5rem;
+            font-size: 1.25rem;
+        }
+
+        .st-career-groups .nav-link {
+            padding-left: .55rem;
+            padding-right: .55rem;
+            letter-spacing: .08em;
+        }
+    }
+
+    @media (max-width: 399.98px) {
+        .st-navbar .navbar-brand {
+            font-size: 1.0625rem;
+        }
+    }
+
+    /* On a phone the controls stick to the foot of the screen, under their own rule rather than a shadow */
+    @media (max-width: 991.98px) {
+        .action-card {
+            box-shadow: 0 -1px 0 var(--al-ink);
+        }
+    }
+
+    .st-brand-mark {
+        width: .82em;
+        height: .82em;
+        vertical-align: 0;
+    }
+
+    .st-career-groups {
+        gap: 0;
+        margin-left: 0;
+        align-self: stretch;
+        align-items: center;
+    }
+
+    .st-career-groups .nav-link {
+        padding: .42rem .85rem .36rem;
+        border-radius: 0;
+        color: var(--al-ink-soft);
+        font-family: var(--al-gothic);
+        font-size: .71875rem;
+        font-weight: 600;
+        letter-spacing: .13em;
+        text-transform: uppercase;
+    }
+
+    /* A hairline between one entry of the index and the next */
+    .st-career-groups .nav-link + .nav-link::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 30%;
+        bottom: 30%;
+        border-left: 1px solid var(--al-hair);
+    }
+
+    .st-career-groups .nav-link:hover {
+        color: var(--al-ink);
+        background: rgba(var(--al-ink-rgb), .07);
+    }
+
+    .st-career-groups .nav-link.active {
+        color: var(--al-black);
+        font-weight: 700;
+    }
+
+    /* The shown group is gone over with the highlighter, which lets the ink under it show as it slides */
+    .st-career-groups .st-pill {
+        border-radius: 0;
+        background: var(--al-yellow);
+        mix-blend-mode: multiply;
+    }
+
+    .theme-toggle {
+        --bs-btn-color: var(--al-ink-soft);
+        --bs-btn-hover-color: var(--al-ink);
+        --bs-btn-active-color: var(--al-ink);
+        --bs-btn-hover-bg: rgba(var(--al-ink-rgb), .07);
+        --bs-btn-active-bg: rgba(var(--al-ink-rgb), .14);
+        --bs-btn-border-width: 0;
+        font-size: .9rem;
+    }
+
+    .theme-toggle.main-menu,
+    .theme-toggle .st-words,
+    .st-look-toggle .st-words,
+    .st-theme .st-words {
+        font-size: .6875rem;
+    }
+
+    /* The shown group's pages: a rule the width of the page, thicker under the one shown */
+    .st-career-tabs {
+        gap: 1.75rem;
+        border-bottom: 1px solid var(--al-ink);
+    }
+
+    .st-career-tabs .nav-link {
+        padding: .3rem 0 .6rem;
+        color: var(--al-ink-soft);
+        font-family: var(--al-gothic);
+        font-size: .71875rem;
+        font-weight: 600;
+        letter-spacing: .11em;
+        text-transform: uppercase;
+    }
+
+    .st-career-tabs .nav-link:hover,
+    .st-career-tabs .nav-link.active {
+        color: var(--al-ink);
+    }
+
+    .st-career-tabs .nav-link.active {
+        font-weight: 700;
+    }
+
+    .st-career-tabs .st-tab-line {
+        bottom: -1px;
+        height: 4px;
+        border-radius: 0;
+    }
+
+    .nav-link:focus-visible {
+        box-shadow: none;
+        outline: 2px solid var(--al-ink);
+        outline-offset: -2px;
+    }
+
+    .st-back {
+        font-family: var(--al-gothic);
+        font-size: .71875rem;
+        font-weight: 600;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    /* The Look list: a slip of paper pinned under the header */
+    .st-looks {
+        padding: .4rem;
+        border: 1.5px solid var(--al-ink);
+        border-radius: 0;
+        background: var(--al-leaf);
+        box-shadow: 6px 6px 0 var(--al-block);
+    }
+
+    .st-looks-title {
+        padding-bottom: .5rem;
+        margin-bottom: .25rem;
+        border-bottom: 1px solid var(--al-hair);
+    }
+
+    .st-look-choice {
+        border-radius: 0;
+    }
+
+    .st-look-choice strong {
+        font-family: var(--al-display);
+        font-size: 1.0625rem;
+        font-weight: 800;
+    }
+
+    .st-look-choice small {
+        font-style: italic;
+    }
+
+    .st-look-swatch {
+        border: 1px solid var(--al-ink);
+        border-radius: 0;
+    }
+
+    /* ---- Sections: a card is a ruled panel of the page, under a heavy rule ---- */
+
+    .card {
+        --bs-card-bg: var(--al-leaf);
+        --bs-card-border-color: var(--al-rule);
+        --bs-card-border-radius: 0;
+        --bs-card-inner-border-radius: 0;
+        --bs-card-cap-bg: transparent;
+        --bs-card-color: var(--al-ink);
+        border-top: 3px solid var(--al-ink);
+        background-image: var(--al-grain);
+    }
+
+    .card-header {
+        border-bottom: 1px solid var(--al-hair);
+    }
+
+    .card-header.fw-semibold,
+    .card-header.small {
+        font-family: var(--al-gothic);
+        font-size: .71875rem;
+        font-weight: 700 !important;
+        letter-spacing: .11em;
+        text-transform: uppercase;
+        color: var(--al-ink) !important;
+    }
+
+    .list-group {
+        --bs-list-group-bg: transparent;
+        --bs-list-group-color: var(--al-ink);
+        --bs-list-group-border-color: var(--al-hair);
+        --bs-list-group-border-radius: 0;
+        --bs-list-group-action-color: var(--al-ink);
+        --bs-list-group-action-hover-color: var(--al-ink);
+        --bs-list-group-action-hover-bg: rgba(var(--al-ink-rgb), .05);
+        --bs-list-group-action-active-color: var(--al-ink);
+        --bs-list-group-action-active-bg: rgba(var(--al-ink-rgb), .1);
+        --bs-list-group-active-bg: var(--al-ink);
+        --bs-list-group-active-border-color: var(--al-ink);
+        --bs-list-group-active-color: var(--al-paper);
+    }
+
+    .st-tile {
+        border-color: var(--al-rule);
+        border-radius: 0;
+    }
+
+    .st-tile.st-earned {
+        border-color: var(--al-ink);
+        background: var(--al-marker);
+        color: var(--al-black);
+    }
+
+    .st-tile.st-earned .text-body-secondary {
+        color: rgba(27, 25, 22, .75) !important;
+    }
+
+    details.st-more > summary {
+        font-style: italic;
+    }
+
+    /* A list of facts: each label runs to its fact along a row of dots, as a contents page does */
+    dl.row > dt {
+        display: flex;
+        align-items: baseline;
+        color: var(--al-ink-soft);
+    }
+
+    dl.row > dt::after {
+        content: "";
+        flex: 1 1 .75rem;
+        min-width: .75rem;
+        margin-left: .45rem;
+        border-bottom: 1px dotted var(--al-rule);
+        translate: 0 -.22em;
+    }
+
+    dl.row.st-two > dt::after {
+        display: none;
+    }
+
+    dl.row > dd {
+        font-variant-numeric: lining-nums;
+    }
+
+    /* ---- Tables, as a printed scorecard: headings in small capitals over a rule, rows on dotted lines ---- */
+
+    .table {
+        --bs-table-color: var(--al-ink);
+        --bs-table-border-color: var(--al-hair);
+        --bs-table-striped-color: var(--al-ink);
+        --bs-table-striped-bg: rgba(var(--al-ink-rgb), .035);
+        --bs-table-active-color: var(--al-black);
+        --bs-table-active-bg: var(--al-marker);
+        --bs-table-hover-color: var(--al-ink);
+        --bs-table-hover-bg: rgba(var(--al-ink-rgb), .05);
+        font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .table > :not(caption) > * > * {
+        border-bottom-style: dotted;
+        border-bottom-color: var(--al-rule);
+    }
+
+    .table > thead th {
+        padding-bottom: .4rem;
+        border-bottom: 1px solid var(--al-ink);
+        color: var(--al-ink-soft);
+        font-family: var(--al-gothic);
+        font-size: .65625rem;
+        font-weight: 700;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        vertical-align: bottom;
+    }
+
+    .table > thead th[aria-sort] {
+        color: var(--al-ink);
+    }
+
+    /* The widest tables are fitted to a laptop's page by their headings as much as their figures, so there the
+       capitals are set a little smaller and closer */
+    @media (max-width: 1399.98px) {
+        .st-career .table.st-rows > thead th {
+            font-size: .625rem;
+            letter-spacing: .04em;
+        }
+    }
+
+    .table > tfoot > tr > * {
+        border-top: 1px solid var(--al-ink);
+    }
+
+    .table > tbody > tr:last-child > *,
+    .table > tfoot > tr:last-child > * {
+        border-bottom-style: solid;
+        border-bottom-color: var(--al-hair);
+    }
+
+    .table-light {
+        --bs-table-color: var(--al-ink);
+        --bs-table-bg: rgba(var(--al-ink-rgb), .06);
+        --bs-table-border-color: var(--al-hair);
+        --bs-table-striped-color: var(--al-ink);
+        --bs-table-active-color: var(--al-ink);
+        --bs-table-hover-color: var(--al-ink);
+    }
+
+    /* A table as wide as its figures gives each column a little more air than the page's own rules do, as the
+       serif's figures are narrow */
+    @media (min-width: 768px) {
+        .table.st-fit:not(.st-rows) > :not(caption) > * > * {
+            padding-left: .5rem;
+            padding-right: .5rem;
+        }
+    }
+
+    /* On a phone every column counts, so the headings' capitals are set closer there */
+    @media (max-width: 767.98px) {
+        .table > thead th {
+            font-size: .625rem;
+            letter-spacing: .03em;
+        }
+    }
+
+    .st-flow > span + span::before {
+        content: "\00b7";
+        margin: 0 .4em 0 .2em;
+        color: var(--al-ink);
+        font-weight: 700;
+    }
+
+    .squad td.small {
+        white-space: nowrap;
+    }
+
+    /* The user's own row is gone over with the highlighter, and whatever is written on it is black */
+    .table > tbody > tr.table-active > * {
+        color: var(--al-black);
+    }
+
+    .table > tbody > tr.table-active a {
+        color: var(--al-black);
+    }
+
+    .st-headed > .table > thead th,
+    .st-headed-wide > .table > thead th {
+        background: var(--al-leaf);
+        box-shadow: inset 0 -1px var(--al-ink);
+    }
+
+    .table caption {
+        font-style: italic;
+        color: var(--al-ink-soft);
+    }
+
+    .table tr.st-up > td:first-child { box-shadow: inset 4px 0 0 var(--al-green); }
+    .table tr.st-down > td:first-child { box-shadow: inset 4px 0 0 var(--al-red); }
+    .table tr.st-up > td { --bs-table-bg: rgba(var(--al-green-rgb), .1); }
+    .table tr.st-down > td { --bs-table-bg: rgba(var(--al-red-rgb), .09); }
+
+    .st-key {
+        border-radius: 0;
+    }
+
+    .st-key.st-up { background: rgba(var(--al-green-rgb), .2); box-shadow: inset 4px 0 0 var(--al-green); }
+    .st-key.st-down { background: rgba(var(--al-red-rgb), .18); box-shadow: inset 4px 0 0 var(--al-red); }
+
+    .st-glossary dt {
+        font-family: var(--al-gothic);
+        font-size: .8em;
+        font-weight: 700;
+        letter-spacing: .06em;
+    }
+
+    .st-mine {
+        padding-left: .6rem;
+        border-left: 4px solid var(--al-yellow);
+        font-weight: 650;
+    }
+
+    /* ---- Buttons: printed labels. The one that matters is a block of the yellow, the rest ink outlines; under the
+       pointer each lifts off the page and leaves its block behind ---- */
+
+    .btn {
+        --bs-btn-font-family: var(--al-gothic);
+        --bs-btn-font-size: .78125rem;
+        --bs-btn-font-weight: 650;
+        --bs-btn-padding-y: .5rem;
+        --bs-btn-padding-x: .95rem;
+        --bs-btn-border-width: 1.5px;
+        --bs-btn-border-radius: 0;
+        --bs-btn-disabled-opacity: .45;
+        letter-spacing: .075em;
+        text-transform: uppercase;
+        font-variant-numeric: lining-nums;
+    }
+
+    .btn-sm,
+    .btn-group-sm > .btn {
+        --bs-btn-font-size: .6875rem;
+        --bs-btn-padding-y: .34rem;
+        --bs-btn-padding-x: .65rem;
+        --bs-btn-border-radius: 0;
+    }
+
+    .btn-lg {
+        --bs-btn-font-size: .90625rem;
+        --bs-btn-padding-y: .72rem;
+        --bs-btn-padding-x: 1.35rem;
+        --bs-btn-border-radius: 0;
+    }
+
+    .btn-primary {
+        --bs-btn-color: var(--al-black);
+        --bs-btn-bg: var(--al-yellow);
+        --bs-btn-border-color: var(--al-ink);
+        --bs-btn-hover-color: var(--al-black);
+        --bs-btn-hover-bg: var(--al-yellow);
+        --bs-btn-hover-border-color: var(--al-ink);
+        --bs-btn-active-color: var(--al-black);
+        --bs-btn-active-bg: var(--al-yellow-deep);
+        --bs-btn-active-border-color: var(--al-ink);
+        --bs-btn-disabled-color: var(--al-black);
+        --bs-btn-disabled-bg: var(--al-yellow);
+        --bs-btn-disabled-border-color: var(--al-ink);
+    }
+
+    .btn-outline-primary,
+    .btn-outline-dark {
+        --bs-btn-color: var(--al-ink);
+        --bs-btn-border-color: var(--al-ink);
+        --bs-btn-hover-color: var(--al-paper);
+        --bs-btn-hover-bg: var(--al-ink);
+        --bs-btn-hover-border-color: var(--al-ink);
+        --bs-btn-active-color: var(--al-paper);
+        --bs-btn-active-bg: var(--al-ink);
+        --bs-btn-active-border-color: var(--al-ink);
+        --bs-btn-disabled-color: var(--al-ink);
+        --bs-btn-disabled-border-color: var(--al-ink);
+    }
+
+    .btn-secondary {
+        --bs-btn-color: var(--al-paper);
+        --bs-btn-bg: var(--al-ink);
+        --bs-btn-border-color: var(--al-ink);
+        --bs-btn-hover-color: var(--al-paper);
+        --bs-btn-hover-bg: var(--al-ink);
+        --bs-btn-hover-border-color: var(--al-ink);
+        --bs-btn-active-color: var(--al-paper);
+        --bs-btn-active-bg: var(--al-ink);
+        --bs-btn-active-border-color: var(--al-ink);
+        --bs-btn-disabled-color: var(--al-paper);
+        --bs-btn-disabled-bg: var(--al-ink);
+        --bs-btn-disabled-border-color: var(--al-ink);
+    }
+
+    .btn-outline-secondary {
+        --bs-btn-color: var(--al-ink);
+        --bs-btn-border-color: var(--al-rule);
+        --bs-btn-hover-color: var(--al-ink);
+        --bs-btn-hover-bg: rgba(var(--al-ink-rgb), .06);
+        --bs-btn-hover-border-color: var(--al-ink);
+        --bs-btn-active-color: var(--al-paper);
+        --bs-btn-active-bg: var(--al-ink);
+        --bs-btn-active-border-color: var(--al-ink);
+        --bs-btn-disabled-color: var(--al-ink-soft);
+        --bs-btn-disabled-border-color: var(--al-rule);
+    }
+
+    .btn-danger {
+        --bs-btn-color: #fff8ea;
+        --bs-btn-bg: #8e1b1b;
+        --bs-btn-border-color: #8e1b1b;
+        --bs-btn-hover-color: #fff8ea;
+        --bs-btn-hover-bg: #7a1414;
+        --bs-btn-hover-border-color: #7a1414;
+        --bs-btn-active-color: #fff8ea;
+        --bs-btn-active-bg: #6a1010;
+        --bs-btn-active-border-color: #6a1010;
+        --bs-btn-disabled-color: #fff8ea;
+        --bs-btn-disabled-bg: #8e1b1b;
+        --bs-btn-disabled-border-color: #8e1b1b;
+    }
+
+    .btn-outline-danger {
+        --bs-btn-color: var(--al-red);
+        --bs-btn-border-color: var(--al-red);
+        --bs-btn-hover-color: #fff8ea;
+        --bs-btn-hover-bg: #8e1b1b;
+        --bs-btn-hover-border-color: #8e1b1b;
+        --bs-btn-active-color: #fff8ea;
+        --bs-btn-active-bg: #8e1b1b;
+        --bs-btn-active-border-color: #8e1b1b;
+        --bs-btn-disabled-color: var(--al-red);
+        --bs-btn-disabled-border-color: var(--al-red);
+    }
+
+    .btn-dark {
+        --bs-btn-color: #f3edda;
+        --bs-btn-bg: #1b1916;
+        --bs-btn-border-color: rgba(243, 237, 218, .6);
+        --bs-btn-hover-color: #1b1916;
+        --bs-btn-hover-bg: #f3c716;
+        --bs-btn-hover-border-color: #f3c716;
+        --bs-btn-active-color: #1b1916;
+        --bs-btn-active-bg: #d9ad00;
+        --bs-btn-active-border-color: #d9ad00;
+    }
+
+    /* A button that reads as a link is set as the text around it */
+    .btn-link {
+        --bs-btn-font-family: var(--al-text);
+        --bs-btn-font-size: 1rem;
+        --bs-btn-font-weight: 400;
+        --bs-btn-color: var(--bs-link-color);
+        --bs-btn-hover-color: var(--bs-link-hover-color);
+        --bs-btn-active-color: var(--bs-link-hover-color);
+        --bs-btn-disabled-color: var(--al-ink-soft);
+        letter-spacing: 0;
+        text-transform: none;
+        text-decoration-thickness: 1px;
+        text-underline-offset: .17em;
+    }
+
+    .btn-link.btn-sm {
+        --bs-btn-font-size: .875rem;
+    }
+
+    .btn.text-capitalize {
+        text-transform: uppercase !important;
+    }
+
+    #groundToggle {
+        font-family: var(--al-gothic);
+        font-size: .71875rem;
+        font-weight: 700;
+        letter-spacing: .11em;
+        text-transform: uppercase;
+        color: var(--al-ink) !important;
+    }
+
+    .btn:focus-visible,
+    .btn-check:focus-visible + .btn {
+        border-color: var(--bs-btn-border-color);
+        box-shadow: none;
+        outline: 2px solid var(--al-ink);
+        outline-offset: 2px;
+    }
+
+    .btn-close {
+        border-radius: 0;
+    }
+
+    .btn-close:focus {
+        box-shadow: none;
+        outline: 2px solid var(--al-ink);
+        outline-offset: 1px;
+    }
+
+    /* Lifting off the page. Not the parts of a group, which would come apart, nor the header's */
+    .btn:not(.btn-link, .btn-close, .theme-toggle, .btn-group > *, .input-group > *):hover:not(:disabled, .disabled) {
+        translate: -2px -2px;
+        box-shadow: 3px 3px 0 var(--al-block);
+    }
+
+    .btn-sm:not(.btn-link, .btn-close, .theme-toggle, .btn-group > *, .input-group > *):hover:not(:disabled, .disabled) {
+        translate: -1px -1px;
+        box-shadow: 2px 2px 0 var(--al-block);
+    }
+
+    .btn-lg:not(.btn-link, .btn-group > *, .input-group > *):hover:not(:disabled, .disabled) {
+        translate: -3px -3px;
+        box-shadow: 5px 5px 0 var(--al-block);
+    }
+
+    .btn:not(.btn-link, .btn-close, .theme-toggle):active:not(:disabled, .disabled) {
+        translate: 0 0;
+        box-shadow: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .btn:not(.btn-close) {
+            transition: color var(--st-dur-1), background-color var(--st-dur-1), border-color var(--st-dur-1),
+                    box-shadow var(--st-dur-1) var(--st-ease-out), translate var(--st-dur-1) var(--st-ease-out),
+                    transform var(--st-dur-1) var(--st-ease-out), opacity var(--st-dur-1);
+        }
+
+        main a {
+            transition: background-color var(--st-dur-1), color var(--st-dur-1);
+        }
+    }
+
+    /* ---- Badges, alerts and bars ---- */
+
+    .badge {
+        --bs-badge-border-radius: 0;
+        --bs-badge-font-size: .68em;
+        --bs-badge-font-weight: 700;
+        --bs-badge-padding-x: .5em;
+        --bs-badge-padding-y: .34em;
+        font-family: var(--al-gothic);
+        letter-spacing: .07em;
+        text-transform: uppercase;
+        font-variant-numeric: lining-nums;
+    }
+
+    /* The app's own badge is a block of the yellow; a neutral one is an outline; the rest are printed solid */
+    .text-bg-st,
+    .text-bg-warning {
+        background: var(--al-yellow) !important;
+        color: var(--al-black) !important;
+    }
+
+    .text-bg-secondary {
+        background: transparent !important;
+        color: var(--al-ink) !important;
+        box-shadow: inset 0 0 0 1px var(--al-ink);
+    }
+
+    .text-bg-light {
+        background: transparent !important;
+        color: var(--al-ink-soft) !important;
+    }
+
+    .text-bg-success {
+        background: #2c6a45 !important;
+        color: #fff8ea !important;
+    }
+
+    .text-bg-danger {
+        background: #8e1b1b !important;
+        color: #fff8ea !important;
+    }
+
+    .text-bg-dark {
+        background: var(--al-ink) !important;
+        color: var(--al-paper) !important;
+    }
+
+    .alert {
+        --bs-alert-border-radius: 0;
+        --bs-alert-border: 1px solid var(--bs-alert-border-color);
+        border-left-width: 5px;
+    }
+
+    .alert-light {
+        --bs-alert-bg: var(--al-leaf);
+        --bs-alert-color: var(--al-ink);
+        --bs-alert-border-color: var(--al-rule);
+        --bs-alert-link-color: var(--bs-link-color);
+    }
+
+    .alert-light.border {
+        border-left-width: 5px !important;
+        border-left-color: var(--al-ink) !important;
+    }
+
+    .alert-warning {
+        --bs-alert-link-color: var(--al-ink);
+    }
+
+    .alert-info {
+        --bs-alert-border-color: var(--al-ink);
+    }
+
+    .alert-link {
+        font-weight: 650;
+    }
+
+    .alert-heading {
+        color: var(--al-ink);
+    }
+
+    .progress {
+        --bs-progress-height: .8rem;
+        --bs-progress-bg: transparent;
+        --bs-progress-border-radius: 0;
+        --bs-progress-bar-bg: var(--al-ink);
+        border: 1px solid var(--al-ink);
+    }
+
+    /* Hatched, as an engraving shades */
+    .progress-bar {
+        background-image: repeating-linear-gradient(-45deg, transparent 0 2px, var(--al-leaf) 2px 3px);
+    }
+
+    .tiredness-gauge {
+        height: .45rem;
+        border: 1px solid var(--al-ink);
+        border-radius: 0;
+        background: transparent;
+    }
+
+    .tiredness-gauge > span {
+        background: var(--al-ink);
+    }
+
+    /* Tabs and pills within a page: labels along a rule, the one shown printed solid */
+    .nav-pills {
+        --bs-nav-pills-border-radius: 0;
+        --bs-nav-pills-link-active-bg: var(--al-ink);
+        --bs-nav-pills-link-active-color: var(--al-paper);
+        gap: .125rem;
+    }
+
+    .nav-tabs {
+        --bs-nav-tabs-border-width: 0;
+        --bs-nav-tabs-border-radius: 0;
+        --bs-nav-tabs-link-active-bg: var(--al-ink);
+        --bs-nav-tabs-link-active-color: var(--al-paper);
+        gap: .125rem;
+        border-bottom: 1px solid var(--al-ink);
+    }
+
+    .nav-tabs .nav-link,
+    .nav-pills .nav-link {
+        padding: .45rem .8rem;
+        border: 0;
+        color: var(--al-ink-soft);
+        font-family: var(--al-gothic);
+        font-size: .6875rem;
+        font-weight: 700;
+        letter-spacing: .11em;
+        text-transform: uppercase;
+    }
+
+    .nav-tabs .nav-link:hover,
+    .nav-pills .nav-link:hover {
+        color: var(--al-ink);
+        background: rgba(var(--al-ink-rgb), .07);
+    }
+
+    .nav-tabs .nav-link.active,
+    .nav-pills .nav-link.active {
+        background: var(--al-ink);
+        color: var(--al-paper);
+    }
+
+    .card-header-tabs {
+        border-bottom: 0;
+    }
+
+    /* ---- Forms ---- */
+
+    .form-control,
+    .form-select {
+        border: 1px solid var(--al-ink);
+        border-radius: 0;
+        background-color: var(--al-well);
+        color: var(--al-ink);
+        font-variant-numeric: lining-nums;
+    }
+
+    .form-select {
+        --bs-form-select-bg-img: var(--al-chevron);
+    }
+
+    .form-control::placeholder {
+        color: var(--al-ink-soft);
+        font-style: italic;
+        opacity: .8;
+    }
+
+    .form-control:disabled,
+    .form-select:disabled {
+        border-color: var(--al-rule);
+        background-color: var(--bs-tertiary-bg);
+        color: var(--al-ink-soft);
+    }
+
+    .form-select:focus,
+    .form-control:focus {
+        border-color: var(--al-ink);
+        box-shadow: 0 0 0 1px var(--al-ink), 4px 4px 0 var(--al-yellow);
+    }
+
+    .match-settings .form-select {
+        color: var(--al-ink);
+    }
+
+    .form-label,
+    .st-career .form-label {
+        margin-bottom: .3rem;
+        color: var(--al-ink-soft);
+        font-family: var(--al-gothic);
+        font-size: .6875rem;
+        font-weight: 600;
+        letter-spacing: .11em;
+        text-transform: uppercase;
+    }
+
+    .input-group-text {
+        border: 1px solid var(--al-ink);
+        border-radius: 0;
+        background: var(--bs-tertiary-bg);
+        color: var(--al-ink);
+    }
+
+    /* A tick is made in ink on the highlighter, in either theme */
+    .form-check-input {
+        border: 1.5px solid var(--al-ink);
+        background-color: var(--al-well);
+    }
+
+    .form-check-input[type=checkbox] {
+        border-radius: 0;
+    }
+
+    .form-check-input:checked,
+    .form-check-input[type=checkbox]:indeterminate,
+    .bowler-option .form-check-input:checked,
+    #shortcutsOn:checked,
+    &[data-bs-theme=dark] .form-check-input:checked {
+        background-color: var(--al-yellow);
+        border-color: var(--al-ink);
+    }
+
+    .form-check-input:checked[type=checkbox] {
+        --bs-form-check-bg-image: var(--al-tick);
+    }
+
+    .form-check-input:checked[type=radio] {
+        --bs-form-check-bg-image: var(--al-dot);
+    }
+
+    .form-check-input:focus {
+        border-color: var(--al-ink);
+        box-shadow: 0 0 0 2px var(--al-leaf), 0 0 0 4px var(--al-ink);
+    }
+
+    .form-check-input:disabled {
+        opacity: .45;
+    }
+
+    /* A switch is a slide in a slot rather than a pill */
+    .form-switch .form-check-input,
+    .form-switch .form-check-input:focus,
+    .form-switch .form-check-input:checked {
+        border-radius: 0;
+        background-image: var(--al-knob);
+    }
+
+    .form-switch .form-check-input:checked,
+    .form-switch #shortcutsOn:checked {
+        background-color: var(--al-yellow);
+        background-image: var(--al-knob-on);
+        border-color: var(--al-ink);
+    }
+
+    .form-range::-webkit-slider-thumb {
+        border-radius: 0;
+        background-color: var(--al-ink);
+    }
+
+    .form-range::-moz-range-thumb {
+        border-radius: 0;
+        background-color: var(--al-ink);
+    }
+
+    .form-range::-webkit-slider-runnable-track {
+        border-radius: 0;
+        background-color: var(--al-rule);
+    }
+
+    .form-range::-moz-range-track {
+        border-radius: 0;
+        background-color: var(--al-rule);
+    }
+
+    /* ---- Dialogs ---- */
+
+    .st-dialog,
+    .field-editor {
+        --bs-border-color: var(--al-ink);
+        --bs-border-width: 2px;
+        border: 2px solid var(--al-ink);
+        border-radius: 0;
+        background: var(--al-leaf) var(--al-grain);
+        color: var(--al-ink);
+        box-shadow: 9px 9px 0 var(--al-yellow);
+    }
+
+    .st-dialog::backdrop,
+    .field-editor::backdrop {
+        background: rgba(20, 18, 15, .6);
+    }
+
+    .shortcut-list dd {
+        font-variant-numeric: oldstyle-nums;
+    }
+
+    /* ---- The match: the scoreboard is a board of black plates, its score on a block of the yellow ---- */
+
+    .scoreboard {
+        --st-gold: var(--al-yellow);
+        --bs-card-color: #f3edda;
+        --bs-heading-color: #f3edda;
+        border: 0;
+        border-radius: 0;
+        /* A printer's screen of dots over the black, only just there */
+        background: #1b1916 radial-gradient(rgba(243, 237, 218, .075) .7px, transparent 1.1px) 0 0 / 4px 4px;
+        color: #f3edda;
+        box-shadow: 7px 7px 0 var(--al-yellow);
+    }
+
+    /* A fine rule just inside the board's edge, as round a printed panel */
+    .scoreboard::before {
+        content: "";
+        position: absolute;
+        inset: 6px;
+        border: 1px solid rgba(243, 199, 22, .55);
+        pointer-events: none;
+    }
+
+    .scoreboard .label {
+        color: var(--al-yellow);
+        letter-spacing: .15em;
+    }
+
+    .scoreboard #battingTeam {
+        margin-top: .15rem;
+        color: #fffdf4;
+        font-size: 2rem;
+        font-weight: 800;
+    }
+
+    .scoreboard .score {
+        padding: .06em .2em .1em;
+        border-radius: 0;
+        background: var(--al-yellow);
+        box-shadow: none;
+        color: #1b1916;
+        font-family: var(--al-display);
+        font-size: 4.5rem;
+        font-weight: 900;
+        font-variant-numeric: lining-nums;
+        letter-spacing: -.01em;
+        line-height: 1;
+        text-shadow: none;
+    }
+
+    .scoreboard #overs {
+        padding: .05rem .6rem .15rem;
+        border: 1.5px solid #f3edda;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+        font-family: var(--al-display);
+        font-size: 2rem;
+        font-weight: 800;
+        font-variant-numeric: lining-nums;
+    }
+
+    .scoreboard .muted {
+        margin-top: .3rem;
+        font-family: var(--al-gothic);
+        font-size: .71875rem;
+        font-weight: 500;
+        letter-spacing: .08em;
+        font-variant-numeric: lining-nums tabular-nums;
+        opacity: .85;
+    }
+
+    .scoreboard #summary {
+        font-size: 1.0625rem;
+        font-style: italic;
+    }
+
+    .scoreboard #reviewVerdict {
+        color: var(--al-yellow);
+    }
+
+    /* The over's balls, as printed discs */
+    .this-over .ball {
+        box-sizing: border-box;
+        min-width: 2rem;
+        height: 2rem;
+        padding: 0 .35rem;
+        margin-right: .3rem;
+        border: 1.5px solid rgba(243, 237, 218, .8);
+        border-radius: 1rem;
+        background: none;
+        font-family: var(--al-gothic);
+        font-size: .8125rem;
+        font-weight: 700;
+        line-height: calc(2rem - 3px);
+        font-variant-numeric: lining-nums;
+        vertical-align: middle;
+    }
+
+    .this-over .ball.boundary {
+        border-color: var(--al-yellow);
+        background: var(--al-yellow);
+        color: #1b1916;
+    }
+
+    .this-over .ball.wicket {
+        border-color: var(--al-red-bright);
+        background: var(--al-red-bright);
+        color: #fffdf4;
+    }
+
+    .this-over .ball.extra {
+        border-style: dashed;
+        font-weight: 500;
+    }
+
+    /* A flourish is stamped on the board's top edge, a little askew, and the block behind the board takes its colour
+       and stands further out while it lasts */
+    .flourish-badge {
+        padding: .28rem 1.1rem .34rem;
+        border: 2px solid #1b1916;
+        border-radius: 0;
+        background: var(--al-yellow);
+        box-shadow: inset 0 0 0 2px var(--al-yellow), inset 0 0 0 3px #1b1916, 4px 4px 0 #1b1916;
+        color: #1b1916;
+        font-family: var(--al-display);
+        font-size: 1.25rem;
+        font-style: italic;
+        font-weight: 900;
+        letter-spacing: .06em;
+        line-height: 1.1;
+        text-transform: uppercase;
+        rotate: -2.5deg;
+    }
+
+    .flourish-four .flourish-badge {
+        background: #fffdf4;
+        box-shadow: inset 0 0 0 2px #fffdf4, inset 0 0 0 3px #1b1916, 4px 4px 0 #1b1916;
+    }
+
+    .flourish-milestone .flourish-badge {
+        background: var(--al-yellow);
+    }
+
+    .flourish-wicket .flourish-badge {
+        background: #a3221b;
+        box-shadow: inset 0 0 0 2px #a3221b, inset 0 0 0 3px #fffdf4, 4px 4px 0 #1b1916;
+        color: #fffdf4;
+        rotate: 2deg;
+    }
+
+    .flourish-result .flourish-badge {
+        background: #1b1916;
+        border-color: var(--al-yellow);
+        box-shadow: inset 0 0 0 2px #1b1916, inset 0 0 0 3px var(--al-yellow), 4px 4px 0 var(--al-yellow);
+        color: var(--al-yellow);
+    }
+
+    .scoreboard.flourish-four { box-shadow: 0 0 0 3px var(--al-yellow), 12px 12px 0 var(--al-yellow); }
+    .scoreboard.flourish-six { box-shadow: 0 0 0 4px var(--al-yellow), 16px 16px 0 var(--al-yellow); }
+    .scoreboard.flourish-wicket { box-shadow: 0 0 0 4px var(--al-red-bright), 14px 14px 0 var(--al-red-bright); }
+    .scoreboard.flourish-milestone { box-shadow: 0 0 0 4px var(--al-yellow), 16px 16px 0 var(--al-yellow); }
+    .scoreboard.flourish-result { box-shadow: 0 0 0 5px var(--al-yellow), 18px 18px 0 var(--al-yellow); }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .scoreboard {
+            transition: box-shadow var(--st-dur-2) var(--st-ease-out);
+        }
+    }
+
+    /* The batters at the crease: their scores in the display serif */
+    #strikerScore,
+    #nonStrikerScore {
+        font-family: var(--al-display);
+        font-size: 1.375rem;
+        font-weight: 800;
+        font-variant-numeric: lining-nums;
+        line-height: 1;
+    }
+
+    #striker,
+    #nonStriker {
+        font-size: 1.0625rem;
+    }
+
+    .player-link:hover,
+    .player-link:focus-visible {
+        color: var(--bs-link-color);
+    }
+
+    #bowlerList > summary,
+    .shortcuts-link {
+        color: var(--bs-link-color);
+    }
+
+    .bowler-option:has(input:checked) {
+        background: var(--al-marker);
+        color: var(--al-black);
+    }
+
+    .bowler-option:has(input:checked) .text-body-secondary {
+        color: rgba(27, 25, 22, .78) !important;
+    }
+
+    .bowler-option:has(input:checked) .tiredness-gauge {
+        border-color: #1b1916;
+    }
+
+    .bowler-option:has(input:checked) .tiredness-gauge > span {
+        background: #1b1916;
+    }
+
+    .bowler-figures {
+        font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    /* Commentary, ball by ball down a ruled column */
+    .commentary {
+        scrollbar-width: thin;
+    }
+
+    .commentary:focus-visible {
+        outline: 2px solid var(--al-ink);
+    }
+
+    .commentary li {
+        border-top: 1px dotted var(--al-rule);
+    }
+
+    .commentary-ball {
+        padding-top: .12rem;
+        font-family: var(--al-gothic);
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .04em;
+        font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .commentary-callout {
+        padding-left: .55rem;
+        border-left: 3px solid var(--al-ink);
+        font-weight: 650;
+    }
+
+    .commentary-callout[data-kind=WICKET] {
+        border-left-color: var(--al-red-bright);
+    }
+
+    .commentary-callout[data-kind=CHANCE],
+    .commentary-callout[data-kind=REVIEW],
+    .commentary-callout[data-kind=FREE_HIT],
+    .commentary-callout[data-kind=INJURY],
+    .commentary-callout[data-kind=OVER_RATE],
+    .commentary-callout[data-kind=UMPIRE] {
+        border-left-color: var(--al-yellow);
+    }
+
+    #scorecard > .card-header {
+        border-bottom: 1px solid var(--al-ink);
+    }
+
+    /* The last overs' balls, as the scoreboard's but in ink on the paper */
+    .recent-balls > span {
+        min-width: 1.55rem;
+        border-color: var(--al-rule);
+        font-family: var(--al-gothic);
+        font-size: .75rem;
+        font-weight: 600;
+        line-height: 1.45rem;
+        font-variant-numeric: lining-nums;
+    }
+
+    .recent-balls > .boundary {
+        border-color: var(--al-ink);
+        background: var(--al-yellow);
+        color: #1b1916;
+    }
+
+    .recent-balls > .wicket {
+        border-color: var(--al-red-bright);
+        background: var(--al-red-bright);
+        color: #fffdf4;
+    }
+
+    .recent-runs {
+        font-family: var(--al-display);
+        font-size: 1.05rem;
+        font-weight: 800;
+        font-variant-numeric: lining-nums;
+    }
+
+    /* Charts: ink lines on the paper */
+    .chart-plot text {
+        font-family: var(--al-gothic);
+        font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .chart-grid {
+        stroke: var(--al-hair);
+    }
+
+    .chart-target,
+    .chart-cursor {
+        stroke: var(--al-ink-soft);
+    }
+
+    .chart-dot {
+        stroke: var(--al-leaf);
+    }
+
+    .chart-legend {
+        font-family: var(--al-gothic);
+        font-size: .71875rem;
+        font-weight: 600;
+        letter-spacing: .06em;
+    }
+
+    .st-chart .grid { stroke: var(--al-hair); }
+    .st-chart .zero { stroke: var(--al-ink); }
+    .st-chart .tick,
+    .st-chart .limit-label { font-family: var(--al-gothic); }
+    .st-chart .area { fill: rgba(var(--al-yellow-rgb), .3); }
+    .st-chart .line { stroke: var(--al-ink); stroke-linejoin: miter; stroke-linecap: butt; }
+    .st-chart .low,
+    .st-chart .latest { fill: var(--al-ink); stroke: var(--al-leaf); }
+
+    /* The ground, as a plate engraved for the annual: a pale field with everything on it drawn in ink */
+    .ground-rope { stroke: var(--al-ink); stroke-width: .9; }
+    .ground-ring { stroke: rgba(var(--al-ink-rgb), .55); stroke-width: .6; }
+    .ground-creases { stroke: var(--al-ink); stroke-width: .6; }
+    .ground-stumps { stroke: var(--al-ink); }
+    .ground .fielder { fill: var(--al-well); stroke: var(--al-ink); stroke-width: .9; }
+    .ground .fielder-active { fill: var(--al-yellow); stroke: var(--al-ink); }
+    .ground .shot { color: var(--al-ink); opacity: .4; filter: none; }
+    .ground .shot-four { color: var(--al-ink); }
+    .ground .shot-six { color: #a77f00; }
+    .ground .shot-wicket { color: var(--al-red-bright); }
+    .ground .shot-latest { opacity: 1; }
+    .field-editor .spot { fill: rgba(var(--al-ink-rgb), .06); stroke: rgba(var(--al-ink-rgb), .55); }
+    .field-editor .spot:hover { fill: var(--al-yellow); }
+
+    .pitch-map-creases { stroke: var(--al-ink); stroke-width: .8; }
+    .pitch-map-stumps { stroke: var(--al-ink); }
+    .pitch-map-strip { stroke: var(--al-ink); stroke-width: .8; }
+    .pitch-map .pitched { fill: var(--al-well); stroke: var(--al-ink); }
+    .pitch-map .pitched-four { fill: var(--al-ink); }
+    .pitch-map .pitched-six { fill: var(--al-yellow); }
+    .pitch-map .pitched-wicket { fill: var(--al-red-bright); }
+
+    #groundCaption {
+        font-style: italic;
+    }
+
+    /* A moment in 3D: its captions are set as a picture's, on black */
+    .moment-overlay,
+    .moment-card {
+        background: #14120f;
+    }
+
+    .moment-caption {
+        padding: .25rem .65rem;
+        border-radius: 0;
+        background: rgba(20, 18, 15, .86);
+        color: #f3edda;
+        font-style: italic;
+    }
+
+    .moment-score {
+        border-left: 4px solid var(--al-yellow);
+        font-family: var(--al-gothic);
+        font-size: .75rem;
+        font-style: normal;
+        font-weight: 600;
+        letter-spacing: .05em;
+        font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .moment-card {
+        color: #f3edda;
+    }
+
+    .moment-card-title {
+        color: var(--al-yellow);
+        font-family: var(--al-display);
+        font-style: italic;
+        font-weight: 900;
+        font-variant-numeric: lining-nums;
+    }
+
+    .moment-buttons .btn {
+        background: rgba(20, 18, 15, .86);
+        border-color: rgba(243, 237, 218, .55);
+    }
+
+    .moment-buttons .btn:hover {
+        background: var(--al-yellow);
+        border-color: var(--al-yellow);
+    }
+
+    .record-toast {
+        border: 1.5px solid #1b1916;
+        border-left-width: 1.5px;
+        background: var(--al-yellow);
+        color: #1b1916;
+    }
+
+    /* ---- Between the innings, and the end ---- */
+
+    .headline-score,
+    .innings-score {
+        font-family: var(--al-display);
+        font-weight: 900;
+        font-variant-numeric: lining-nums;
+    }
+
+    .innings-score {
+        font-weight: 800;
+    }
+
+    .innings-card > summary .fw-semibold {
+        font-family: var(--al-display);
+        font-size: 1.25rem;
+        font-weight: 800 !important;
+    }
+
+    .highlight[aria-current="true"] {
+        background: var(--al-marker);
+        color: var(--al-black);
+    }
+
+    .toss-coin {
+        border: .3rem double #1b1916;
+        background: var(--al-yellow);
+        color: #1b1916;
+        font-family: var(--al-display);
+        font-style: italic;
+        font-weight: 800;
+    }
+
+    /* The result is the front page's splash: a headline across the panel, and the cover's yellow when it's a win */
+    .st-result {
+        border: 2px solid var(--al-ink);
+        border-top-width: 2px;
+        box-shadow: inset 0 0 0 4px var(--al-leaf), inset 0 0 0 5px var(--al-ink);
+    }
+
+    .st-result > .card-body {
+        padding: 2.25rem 2rem 2rem !important;
+    }
+
+    .st-result #resultHeadline {
+        margin: .35rem 0 .6rem;
+        font-size: clamp(2.25rem, 5.4vw, 3.5rem);
+        font-weight: 900;
+        letter-spacing: -.02em;
+        line-height: 1.02;
+    }
+
+    .st-result #resultHeadline + p {
+        font-size: 1.125rem;
+        font-style: italic;
+    }
+
+    /* The trophy gives way to a kicker over the headline */
+    .st-result-mark {
+        margin-bottom: 0 !important;
+        font-size: 0;
+        line-height: 1;
+    }
+
+    .st-result-mark::before {
+        content: "Stumps";
+        display: inline-block;
+        padding: .3rem .8rem;
+        border: 1.5px solid var(--al-ink);
+        font-family: var(--al-gothic);
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .22em;
+        text-indent: .22em;
+        text-transform: uppercase;
+    }
+
+    .st-result[data-st-won] .st-result-mark::before {
+        content: "Victory";
+        border-color: #1b1916;
+        background: #1b1916;
+        color: var(--al-yellow);
+    }
+
+    .st-result[data-st-won] {
+        --bs-card-bg: var(--al-yellow);
+        --bs-card-color: #1b1916;
+        --bs-list-group-color: #1b1916;
+        --bs-list-group-border-color: rgba(27, 25, 22, .5);
+        --bs-secondary-color: rgba(27, 25, 22, .8);
+        border-color: #1b1916;
+        background-image: none;
+        box-shadow: inset 0 0 0 4px var(--al-yellow), inset 0 0 0 5px #1b1916, 9px 9px 0 var(--al-block);
+        color: #1b1916;
+    }
+
+    .st-result[data-st-won] .list-group {
+        --bs-list-group-color: #1b1916;
+        --bs-list-group-border-color: rgba(27, 25, 22, .5);
+    }
+
+    .st-result[data-st-won] .text-bg-st {
+        background: #1b1916 !important;
+        color: var(--al-yellow) !important;
+    }
+
+    .st-result[data-st-won] .btn-primary {
+        --bs-btn-color: #f3edda;
+        --bs-btn-bg: #1b1916;
+        --bs-btn-border-color: #1b1916;
+        --bs-btn-hover-color: #f3edda;
+        --bs-btn-hover-bg: #1b1916;
+        --bs-btn-hover-border-color: #1b1916;
+        --bs-btn-active-color: #f3edda;
+        --bs-btn-active-bg: #000;
+        --al-block: rgba(27, 25, 22, .45);
+    }
+
+    .st-result[data-st-won] .btn-outline-primary,
+    .st-result[data-st-won] .btn-outline-secondary {
+        --bs-btn-color: #1b1916;
+        --bs-btn-border-color: #1b1916;
+        --bs-btn-hover-color: #f3edda;
+        --bs-btn-hover-bg: #1b1916;
+        --bs-btn-hover-border-color: #1b1916;
+        --al-block: rgba(27, 25, 22, .45);
+    }
+
+    .team-score {
+        padding-top: .7rem;
+        padding-bottom: .7rem;
+    }
+
+    .team-score > span:first-child {
+        font-family: var(--al-display);
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
+    .team-score.winner > span:first-child {
+        font-weight: 900;
+    }
+
+    .team-score .badge {
+        vertical-align: .2em;
+    }
+
+    #playerOfMatch {
+        padding: .9rem 0;
+        border-top: 3px solid var(--al-ink);
+        border-bottom: 1px solid var(--al-ink);
+        font-style: italic;
+    }
+
+    #playerOfMatch .fw-semibold {
+        font-family: var(--al-display);
+        font-style: normal;
+        font-weight: 800 !important;
+    }
+
+    .performer-figures {
+        font-family: var(--al-display);
+        font-size: 1.125rem;
+        font-weight: 700;
+        font-variant-numeric: lining-nums;
+    }
+
+    #commentaryEmpty,
+    #noWickets {
+        font-style: italic;
+    }
+
+    /* An innings whose figures weren't kept has an empty row, whose gutter would pull the card's foot up to its
+       heading */
+    .scorecard-innings .row:not(:has(> *)) {
+        display: none;
+    }
+
+    /* ---- The main menu: a contents page, each thing to do numbered in the display serif ---- */
+
+    .st-menu {
+        counter-reset: al-menu;
+    }
+
+    .st-menu-row {
+        counter-increment: al-menu;
+        padding: 1.4rem 1.6rem;
+    }
+
+    .st-menu-row + .st-menu-row {
+        border-top: 1px solid var(--al-rule);
+    }
+
+    .st-menu-icon {
+        flex-basis: 3rem;
+        font-size: 0;
+    }
+
+    .st-menu-icon::before {
+        content: counter(al-menu, upper-roman);
+        color: var(--al-ink);
+        font-family: var(--al-display);
+        font-size: 2.125rem;
+        font-style: italic;
+        font-weight: 900;
+        line-height: 1;
+    }
+
+    .st-menu-row h2 {
+        font-size: 1.5rem;
+        font-weight: 800;
+    }
+
+    .st-match {
+        border-radius: 0;
+    }
+
+    .st-match:hover {
+        background: var(--al-marker);
+        color: var(--al-black);
+    }
+
+    .st-match:hover .st-match-state {
+        color: rgba(27, 25, 22, .78);
+    }
+
+    .st-match-teams {
+        font-weight: 650;
+    }
+
+    .st-match-state {
+        font-style: italic;
+    }
+
+    .st-match-group {
+        margin-top: 1.1rem;
+        padding-bottom: .2rem;
+        border-bottom: 1px solid var(--al-hair);
+    }
+
+    /* ---- The hub: the front page. The club is the headline over a dateline, what's next is the lead story, the
+       press's piece is set as an article, and the club's facts are a panel down the side ---- */
+
+    main:has(#nextTitle) .vstack > div:has(> h1) {
+        padding-bottom: .1rem;
+    }
+
+    main:has(#nextTitle) .vstack > div > h1 {
+        margin-bottom: .55rem !important;
+        font-size: clamp(2.75rem, 6vw, 4.25rem);
+        font-weight: 900;
+        letter-spacing: -.025em;
+        line-height: .98;
+    }
+
+    main:has(#nextTitle) .vstack > div > h1 + p {
+        padding: .42rem 0 .36rem;
+        border-top: 1px solid var(--al-ink);
+        border-bottom: 3px double var(--al-ink);
+        color: var(--al-ink) !important;
+        font-family: var(--al-gothic);
+        font-size: .71875rem;
+        font-weight: 600;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+        font-variant-numeric: lining-nums;
+    }
+
+    #nextTitle {
+        display: inline-block;
+        margin-bottom: .9rem;
+        padding: .3rem .7rem;
+        background: var(--al-yellow);
+        color: #1b1916;
+        font-family: var(--al-gothic);
+        font-size: .71875rem;
+        font-weight: 700;
+        letter-spacing: .2em;
+        text-indent: .1em;
+        text-transform: uppercase;
+    }
+
+    /* The fixture is the story's headline, between the words that lead up to it and what follows them */
+    section[aria-labelledby=nextTitle] p.mb-1 {
+        color: var(--al-ink-soft);
+        font-style: italic;
+    }
+
+    section[aria-labelledby=nextTitle] p.mb-1 > strong {
+        display: block;
+        margin: .1rem 0 .2rem;
+        color: var(--al-ink);
+        font-family: var(--al-display);
+        font-size: clamp(1.625rem, 3vw, 2.125rem);
+        font-style: normal;
+        font-weight: 800;
+        font-variant-numeric: lining-nums;
+        letter-spacing: -.01em;
+        line-height: 1.08;
+        text-wrap: balance;
+    }
+
+    #pressPreview > .card-body > p:first-child {
+        margin-bottom: .45rem !important;
+        color: var(--al-red) !important;
+        font-family: var(--al-gothic);
+        font-size: .6875rem;
+        font-weight: 700;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+        font-variant-numeric: lining-nums;
+    }
+
+    #previewTitle {
+        margin-bottom: .6rem;
+        font-size: 1.75rem;
+        font-style: italic;
+        font-weight: 800;
+    }
+
+    #pressPreview p.mb-0 {
+        font-size: 1.0625rem;
+        line-height: 1.55;
+        hyphens: auto;
+    }
+
+    /* The article opens on a dropped capital */
+    #pressPreview p.mb-0::first-letter {
+        float: left;
+        margin: .06em .1em 0 0;
+        font-family: var(--al-display);
+        font-size: 3.45em;
+        font-weight: 900;
+        line-height: .78;
+    }
+
+    /* News in brief: each week under its own small heading, each item on a ruled line */
+    section[aria-labelledby=newsTitle] h3 {
+        padding-bottom: .3rem;
+        border-bottom: 1px solid var(--al-ink);
+        color: var(--al-ink) !important;
+    }
+
+    section[aria-labelledby=newsTitle] li {
+        margin: 0 !important;
+        padding: .36rem 0;
+        border-bottom: 1px dotted var(--al-rule);
+    }
+
+    section[aria-labelledby=newsTitle] li.st-mine {
+        padding-left: .6rem;
+        border-left: 0;
+        background: linear-gradient(var(--al-marker), var(--al-marker)) no-repeat 0 50% / 100% 100%;
+        color: var(--al-black);
+    }
+
+    section[aria-labelledby=newsTitle] li.st-mine a {
+        color: var(--al-black);
+    }
+
+    .latest-result {
+        padding-bottom: .5rem;
+        border-bottom: 1px dotted var(--al-rule);
+    }
+
+    /* A rule down the page between the stories and the panel beside them */
+    @media (min-width: 992px) {
+        main:has(#nextTitle) .row > aside.col-lg-4 {
+            border-left: 1px solid var(--al-rule);
+        }
+    }
+
+    .st-form .badge {
+        min-width: 1.7rem;
+    }
+
+    /* ---- Lamplight: what differs beyond the colours above ---- */
+
+    &[data-bs-theme=dark] {
+        .st-career-groups .st-pill {
+            mix-blend-mode: normal;
+        }
+
+        .form-control,
+        .form-select {
+            border-color: var(--al-rule);
+        }
+
+        .st-dialog::backdrop,
+        .field-editor::backdrop {
+            background: rgba(0, 0, 0, .66);
+        }
+
+        .scoreboard {
+            background-color: #0f0e0c;
+        }
+
+        .text-bg-success {
+            background: #3b7f57 !important;
+        }
+
+        .text-bg-danger,
+        .btn-danger {
+            --bs-btn-bg: #a3221b;
+            --bs-btn-border-color: #a3221b;
+        }
+
+        .text-bg-danger {
+            background: #a3221b !important;
+        }
+
+        .btn-close {
+            filter: invert(1) sepia(.3);
+        }
+
+        .record-toast .btn-close,
+        .alert-warning .btn-close {
+            filter: none;
+        }
+
+        .ground .shot-six { color: var(--al-yellow); }
+    }
+}

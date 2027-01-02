@@ -1,0 +1,2582 @@
+/* The Pavilion look: an English county ground's pavilion on a summer afternoon. Racing green, warm cream and gold
+   leaf, with the red of the ball kept for what matters; by night, the same ground under its lights.
+
+   Every rule is under the look's name on the root element, so it touches no other look. The pages' own stylesheets
+   (style.css and the match pages') load around this one, and a selector here beats theirs by starting at the root.
+
+   Three surfaces carry the look:
+   - the page, cream paper that cards sit on with a soft shadow;
+   - a card, where most things are read and done, kept calm so that a dense table stays a table;
+   - a board, painted green wood lettered in gold, for the one thing a page is about: the scoreboard, a match's
+     result and what comes next on the hub. On a board the button that plays on is gold. */
+
+/* The families are named for the look, so another look's copy of the same face can't take their place */
+@font-face {
+    font-family: "Pavilion Serif";
+    src: url("/fonts/pavilion/fraunces-latin-full-normal.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Pavilion Serif";
+    src: url("/fonts/pavilion/fraunces-latin-opsz-italic.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Pavilion Sans";
+    src: url("/fonts/pavilion/figtree-latin-wght-normal.woff2") format("woff2");
+    font-weight: 300 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Pavilion Sans";
+    src: url("/fonts/pavilion/figtree-latin-wght-italic.woff2") format("woff2");
+    font-weight: 300 900;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Pavilion Board";
+    src: url("/fonts/pavilion/barlow-condensed-latin-600-normal.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* The club's crest on the hub is this look's own, so the others don't show it */
+html:not([data-st-look=pavilion]) .pv-only {
+    display: none;
+}
+
+html[data-st-look=pavilion] {
+    /* ------------------------------------------------------------------------------------------------------------
+       The palette and the faces
+       ------------------------------------------------------------------------------------------------------------ */
+    --pv-serif: "Pavilion Serif", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --pv-sans: "Pavilion Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif;
+    --pv-figures: "Pavilion Board", "Roboto Condensed", "Arial Narrow", "Pavilion Sans", system-ui, sans-serif;
+
+    --pv-green-950: #07180f;
+    --pv-green-900: #0c2518;
+    --pv-green-800: #103221;
+    --pv-green-700: #15432d;
+    --pv-green-600: #1c5639;
+    --pv-green-500: #27704b;
+    --pv-green-400: #3f8d63;
+    --pv-cream: #f6efdc;
+    --pv-gold-200: #f6e2a6;
+    --pv-gold-300: #eed07f;
+    --pv-gold-400: #e2bc5b;
+    --pv-gold-500: #c9a045;
+    --pv-gold-600: #a57e27;
+    --pv-gold-700: #7d5d10;
+    --pv-red: #b0302c;
+    --pv-red-dark: #8f2225;
+
+    /* What the surfaces are made of */
+    --pv-card: #fffdf6;
+    --pv-card-border: rgba(64, 72, 36, .16);
+    --pv-hairline: rgba(64, 72, 36, .13);
+    --pv-inset: #f1e9d3;
+    --pv-field: #fffefa;
+    --pv-field-border: #cfc5a6;
+    --pv-label: #7d5d10;
+    --pv-gold-line: rgba(201, 160, 69, .7);
+    --pv-focus: #1c5639;
+    --pv-shadow-card: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 1px 2px rgba(45, 52, 24, .06),
+            0 10px 24px -14px rgba(45, 52, 24, .28);
+    --pv-shadow-raised: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 2px 4px rgba(45, 52, 24, .07),
+            0 18px 36px -18px rgba(45, 52, 24, .38);
+    --pv-shadow-board: inset 0 1px 0 rgba(255, 255, 255, .13), 0 2px 4px rgba(7, 24, 15, .22),
+            0 20px 38px -20px rgba(7, 24, 15, .62);
+    --pv-plate: #0b120e;
+    --pv-plate-figure: #fbf4de;
+
+    /* The primary button's colours, and the gold one's shadows */
+    --pv-btn-color: #fbf5e3;
+    --pv-btn-hover-color: #fffaf0;
+    --pv-btn-bg: #1c5639;
+    --pv-btn-border: #123b27;
+    --pv-btn-hover-bg: #216443;
+    --pv-btn-active-bg: #164931;
+    --pv-btn-active-border: #0c2518;
+    --pv-btn-glint: linear-gradient(105deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, .2) 50%, rgba(255, 255, 255, 0) 60%);
+    --pv-btn-gloss: linear-gradient(180deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, 0) 52%, rgba(0, 0, 0, .08));
+    --pv-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 2px rgba(12, 37, 24, .28), 0 4px 10px -4px rgba(12, 37, 24, .45);
+    --pv-btn-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 2px 3px rgba(12, 37, 24, .26), 0 9px 18px -6px rgba(12, 37, 24, .5);
+    --pv-btn-text-shadow: 0 1px 0 rgba(0, 0, 0, .22);
+    --pv-gold-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 0 rgba(125, 93, 16, .3),
+            0 1px 2px rgba(80, 58, 8, .35), 0 6px 14px -6px rgba(125, 93, 16, .6);
+    --pv-gold-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), inset 0 -1px 0 rgba(125, 93, 16, .3),
+            0 2px 3px rgba(80, 58, 8, .3), 0 10px 22px -6px rgba(125, 93, 16, .7);
+
+    /* A board's paint: planks, with a little grain along them */
+    --pv-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .42' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .34 -.06'/%3E%3C/filter%3E%3Crect width='320' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+    --pv-planks: repeating-linear-gradient(180deg, transparent 0 4.25rem, rgba(0, 0, 0, .26) 4.25rem calc(4.25rem + 1px),
+            rgba(255, 255, 255, .045) calc(4.25rem + 1px) calc(4.25rem + 2px));
+    --pv-board-paint: linear-gradient(180deg, #185036 0%, #113823 58%, #0d2b1b 100%);
+    /* The page's paper: a grain too faint to notice until it's gone */
+    --pv-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36  0 0 0 0 .29  0 0 0 0 .12  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+    --pv-diamond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .6 9.4 5 5 9.4 .6 5z' fill='%23c9a045'/%3E%3C/svg%3E");
+    --pv-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%231c5639' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3.5 6 4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+
+    /* The app's own colours (style.css, atmosphere.css) */
+    --st-green: #1c5639;
+    --st-green-dark: #13402a;
+    --st-green-text: #1a5236;
+    --st-green-rgb: 28, 86, 57;
+    --st-page-bg: #f3ecd8;
+    --st-amber-text: #7d5500;
+    --st-board-top: #185036;
+    --st-board-bottom: #0d2b1b;
+    --st-grass: #4c9660;
+    --st-grass-edge: #2f6b45;
+    --st-pitch: #e3cf9c;
+    --st-ball: #b0302c;
+    --st-ball-seam: #f6e7c4;
+
+    /* Bootstrap's, each set here and again for the dark theme, as these would otherwise hide its dark ones */
+    --bs-font-sans-serif: var(--pv-sans);
+    --bs-body-font-family: var(--pv-sans);
+    --bs-body-color: #1b271f;
+    --bs-body-color-rgb: 27, 39, 31;
+    --bs-body-bg: #fffdf6;
+    --bs-body-bg-rgb: 255, 253, 246;
+    --bs-emphasis-color: #0c150f;
+    --bs-emphasis-color-rgb: 12, 21, 15;
+    --bs-secondary-color: #57635a;
+    --bs-secondary-color-rgb: 87, 99, 90;
+    --bs-secondary-bg: #ebe2c9;
+    --bs-secondary-bg-rgb: 235, 226, 201;
+    --bs-tertiary-color: rgba(27, 39, 31, .5);
+    --bs-tertiary-color-rgb: 27, 39, 31;
+    --bs-tertiary-bg: #f6f0df;
+    --bs-tertiary-bg-rgb: 246, 240, 223;
+    --bs-heading-color: #14301f;
+    --bs-link-color: #1a5236;
+    --bs-link-color-rgb: 26, 82, 54;
+    --bs-link-hover-color: #0f3a25;
+    --bs-link-hover-color-rgb: 15, 58, 37;
+    --bs-border-color: #ddd3b6;
+    --bs-border-color-translucent: rgba(64, 72, 36, .15);
+    --bs-primary: #1c5639;
+    --bs-primary-rgb: 28, 86, 57;
+    --bs-primary-text-emphasis: #123b27;
+    --bs-primary-bg-subtle: #dcebdc;
+    --bs-primary-border-subtle: #a9cdb4;
+    --bs-secondary: #667267;
+    --bs-secondary-rgb: 102, 114, 103;
+    --bs-secondary-text-emphasis: #333d35;
+    --bs-secondary-bg-subtle: #ece6d4;
+    --bs-secondary-border-subtle: #d3cab0;
+    --bs-success: #2c7a4c;
+    --bs-success-rgb: 44, 122, 76;
+    --bs-success-text-emphasis: #175233;
+    --bs-success-bg-subtle: #deeedb;
+    --bs-success-border-subtle: #aacfae;
+    --bs-danger: #b0302c;
+    --bs-danger-rgb: 176, 48, 44;
+    --bs-danger-text-emphasis: #7d1d1f;
+    --bs-danger-bg-subtle: #f8e1da;
+    --bs-danger-border-subtle: #e6b3a8;
+    --bs-warning: #e2bc5b;
+    --bs-warning-rgb: 226, 188, 91;
+    --bs-warning-text-emphasis: #5f4500;
+    --bs-warning-bg-subtle: #fbf0cd;
+    --bs-warning-border-subtle: #e6cd8a;
+    --bs-info: #3c8494;
+    --bs-info-rgb: 188, 221, 226;
+    --bs-info-text-emphasis: #1d4e5a;
+    --bs-info-bg-subtle: #e2f0ee;
+    --bs-info-border-subtle: #b4d5d5;
+    --bs-light: #f6f0df;
+    --bs-light-rgb: 246, 240, 223;
+    --bs-light-text-emphasis: #3b443a;
+    --bs-light-bg-subtle: #fffdf6;
+    --bs-light-border-subtle: #ddd3b6;
+    --bs-dark: #16231b;
+    --bs-dark-rgb: 22, 35, 27;
+    --bs-dark-text-emphasis: #2b352d;
+    --bs-dark-bg-subtle: #d9d3c0;
+    --bs-dark-border-subtle: #b9b29c;
+    --bs-focus-ring-color: rgba(28, 86, 57, .28);
+    --bs-border-radius: .55rem;
+    --bs-border-radius-sm: .45rem;
+    --bs-border-radius-lg: .8rem;
+    --bs-border-radius-xl: 1.1rem;
+    --bs-code-color: #8f2225;
+    --bs-highlight-bg: #f6e2a6;
+    --bs-form-invalid-color: #b0302c;
+    --bs-form-invalid-border-color: #b0302c;
+    --bs-form-valid-color: #2c7a4c;
+    --bs-form-valid-border-color: #2c7a4c;
+
+    /* What moves (motion.css): a touch slower and softer than the default, as befits an afternoon. Said of the root
+       element twice over, as motion.css sets its own on the same element and is loaded after this */
+    &, &[data-st-motion] {
+        --st-dur-1: 150ms;
+        --st-dur-2: 280ms;
+        --st-dur-3: 500ms;
+        --st-tab-line: linear-gradient(90deg, #a57e27, #e2bc5b 50%, #a57e27);
+        --st-pill: linear-gradient(180deg, rgba(246, 239, 220, .2), rgba(246, 239, 220, .1));
+        --st-busy-bar: #f6e2a6;
+        --st-sheen: rgba(246, 226, 166, .42);
+        --st-confetti: #e2bc5b, #f6e2a6, #f6efdc, #2c7a4c, #1c5639, #b0302c;
+    }
+
+    color-scheme: light;
+    scrollbar-color: rgba(28, 86, 57, .38) transparent;
+
+    /* ------------------------------------------------------------------------------------------------------------
+       The dark theme: evening at the ground. The page is the dusk beyond the lights, cards are in their pool, and
+       the gold glows a little.
+       ------------------------------------------------------------------------------------------------------------ */
+    &[data-bs-theme=dark] {
+        --pv-card: #121e17;
+        --pv-card-border: rgba(236, 226, 196, .1);
+        --pv-hairline: rgba(236, 226, 196, .1);
+        --pv-inset: #0c1611;
+        --pv-field: #0d1812;
+        --pv-field-border: #34473a;
+        --pv-label: #e0bf6a;
+        --pv-gold-line: rgba(226, 188, 91, .6);
+        --pv-focus: #eed07f;
+        --pv-shadow-card: 0 1px 0 rgba(255, 255, 255, .045) inset, 0 1px 2px rgba(0, 0, 0, .4),
+                0 14px 30px -16px rgba(0, 0, 0, .75);
+        --pv-shadow-raised: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 2px 4px rgba(0, 0, 0, .45),
+                0 22px 44px -18px rgba(0, 0, 0, .85);
+        --pv-shadow-board: inset 0 1px 0 rgba(255, 255, 255, .09), 0 2px 4px rgba(0, 0, 0, .5),
+                0 22px 44px -20px rgba(0, 0, 0, .9);
+        --pv-plate: #050a07;
+        --pv-btn-bg: #23694a;
+        --pv-btn-border: #2f8059;
+        --pv-btn-hover-bg: #2a7855;
+        --pv-btn-active-bg: #1c5639;
+        --pv-btn-active-border: #2f8059;
+        --pv-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 2px rgba(0, 0, 0, .5), 0 4px 10px -4px rgba(0, 0, 0, .6);
+        --pv-btn-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 2px 3px rgba(0, 0, 0, .5), 0 9px 18px -6px rgba(0, 0, 0, .7);
+        --pv-gold-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 0 rgba(125, 93, 16, .3),
+                0 1px 2px rgba(0, 0, 0, .5), 0 0 22px -4px rgba(226, 188, 91, .5);
+        --pv-gold-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), inset 0 -1px 0 rgba(125, 93, 16, .3),
+                0 2px 3px rgba(0, 0, 0, .5), 0 0 30px -2px rgba(226, 188, 91, .7);
+        --pv-board-paint: linear-gradient(180deg, #123f2a 0%, #0c2a1b 58%, #081f13 100%);
+        --pv-diamond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .6 9.4 5 5 9.4 .6 5z' fill='%23e2bc5b'/%3E%3C/svg%3E");
+        --pv-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%2390cfa8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3.5 6 4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+
+        --st-green: #1f6040;
+        --st-green-dark: #174b32;
+        --st-green-text: #90cfa8;
+        --st-green-rgb: 144, 207, 168;
+        --st-page-bg: #09110d;
+        --st-amber-text: #f0cf74;
+        --st-board-top: #123f2a;
+        --st-board-bottom: #081f13;
+        --st-grass: #2b5b3b;
+        --st-grass-edge: #183a26;
+        --st-pitch: #b39f70;
+
+        --bs-body-color: #ebe4d0;
+        --bs-body-color-rgb: 235, 228, 208;
+        --bs-body-bg: #121e17;
+        --bs-body-bg-rgb: 18, 30, 23;
+        --bs-emphasis-color: #fffaf0;
+        --bs-emphasis-color-rgb: 255, 250, 240;
+        --bs-secondary-color: #a5ae9f;
+        --bs-secondary-color-rgb: 165, 174, 159;
+        --bs-secondary-bg: #22342a;
+        --bs-secondary-bg-rgb: 34, 52, 42;
+        --bs-tertiary-color: rgba(235, 228, 208, .5);
+        --bs-tertiary-color-rgb: 235, 228, 208;
+        --bs-tertiary-bg: #18271e;
+        --bs-tertiary-bg-rgb: 24, 39, 30;
+        --bs-heading-color: #f4ecd6;
+        --bs-link-color: #90cfa8;
+        --bs-link-color-rgb: 144, 207, 168;
+        --bs-link-hover-color: #b7e3c6;
+        --bs-link-hover-color-rgb: 183, 227, 198;
+        --bs-border-color: #2b3d32;
+        --bs-border-color-translucent: rgba(236, 226, 196, .12);
+        --bs-primary-text-emphasis: #a9dbbc;
+        --bs-primary-bg-subtle: #14301f;
+        --bs-primary-border-subtle: #2c6646;
+        --bs-secondary-text-emphasis: #c3c9bb;
+        --bs-secondary-bg-subtle: #1b2921;
+        --bs-secondary-border-subtle: #34473a;
+        --bs-success-text-emphasis: #a4dbb4;
+        --bs-success-bg-subtle: #12301e;
+        --bs-success-border-subtle: #2a6541;
+        --bs-danger-text-emphasis: #f3aca2;
+        --bs-danger-bg-subtle: #3a1614;
+        --bs-danger-border-subtle: #7a2c28;
+        --bs-warning-text-emphasis: #f3d98c;
+        --bs-warning-bg-subtle: #33290d;
+        --bs-warning-border-subtle: #6e5a1f;
+        --bs-info-text-emphasis: #a9d8df;
+        --bs-info-bg-subtle: #10292d;
+        --bs-info-border-subtle: #27575f;
+        --bs-light-text-emphasis: #ebe4d0;
+        --bs-light-bg-subtle: #16241b;
+        --bs-light-border-subtle: #2b3d32;
+        --bs-dark-text-emphasis: #d6d0be;
+        --bs-dark-bg-subtle: #0c1611;
+        --bs-dark-border-subtle: #2b3d32;
+        --bs-focus-ring-color: rgba(144, 207, 168, .35);
+        --bs-code-color: #f3aca2;
+        --bs-highlight-bg: #6e5a1f;
+        --bs-form-invalid-color: #f08f84;
+        --bs-form-invalid-border-color: #f08f84;
+        --bs-form-valid-color: #7fcf9a;
+        --bs-form-valid-border-color: #7fcf9a;
+
+        color-scheme: dark;
+        scrollbar-color: rgba(144, 207, 168, .32) transparent;
+
+        &, &[data-st-motion] {
+            --st-tab-line: linear-gradient(90deg, #c9a045, #f6e2a6 50%, #c9a045);
+            --st-sheen: rgba(246, 226, 166, .34);
+        }
+    }
+
+    /* For someone who has asked for less motion, every change this look times happens at once: its transitions all
+       take their time from these, and the motion layer uses them only for those who haven't asked */
+    @media (prefers-reduced-motion: reduce) {
+        &, &[data-st-motion] {
+            --st-dur-1: 0ms;
+            --st-dur-2: 0ms;
+            --st-dur-3: 0ms;
+        }
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       The page
+       ------------------------------------------------------------------------------------------------------------ */
+    body {
+        font-family: var(--pv-sans);
+        font-feature-settings: "ss01" 0;
+        color: var(--bs-body-color);
+        background: var(--pv-paper), radial-gradient(70rem 26rem at 50% -6rem, rgba(255, 253, 244, .85), transparent 72%),
+                linear-gradient(180deg, #f5eedb 0%, #f1e9d3 100%);
+        background-color: var(--st-page-bg);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+
+    &[data-bs-theme=dark] body {
+        background: radial-gradient(64rem 30rem at 50% -8rem, rgba(52, 104, 74, .34), transparent 70%),
+                radial-gradient(38rem 18rem at 88% -5rem, rgba(226, 188, 91, .1), transparent 70%),
+                linear-gradient(180deg, #0b1510 0%, #080f0b 100%);
+        background-color: var(--st-page-bg);
+    }
+
+    ::selection {
+        background: #f0d689;
+        color: #14200f;
+    }
+
+    /* Headings are the serif's: opened up at size, a little soft, and never wonky */
+    h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, legend:not(.label):not(.visually-hidden) {
+        font-family: var(--pv-serif);
+        font-weight: 600;
+        font-variation-settings: "SOFT" 40, "WONK" 0;
+        font-optical-sizing: auto;
+        letter-spacing: -.012em;
+        color: var(--bs-heading-color);
+    }
+
+    h1, .h1, .h2, .h3 {
+        font-weight: 560;
+        letter-spacing: -.02em;
+    }
+
+    h6, .h6 {
+        font-size: 1.0625rem;
+        letter-spacing: -.005em;
+    }
+
+    /* A page's own title, on the page or at the head of its card */
+    main > h1, main h1.h3, main h1.h4 {
+        font-size: 1.9rem;
+    }
+
+    .card h1.h4, .card h1.h3 {
+        font-size: 1.7rem;
+    }
+
+    b, strong, .fw-bold {
+        font-weight: 700;
+    }
+
+    .fw-semibold {
+        font-weight: 600 !important;
+    }
+
+    .lead {
+        font-weight: 400;
+    }
+
+    /* Links in running text: the green, on a gold line that darkens under the pointer */
+    a {
+        text-decoration-color: rgba(var(--bs-link-color-rgb), .35);
+        text-decoration-thickness: 1px;
+        text-underline-offset: .2em;
+        transition: color var(--st-dur-1), text-decoration-color var(--st-dur-1);
+    }
+
+    a:hover {
+        text-decoration-color: currentColor;
+    }
+
+    a:focus-visible, button.player-link:focus-visible, summary:focus-visible, .btn-link:focus-visible {
+        outline: 2px solid var(--pv-focus);
+        outline-offset: 2px;
+        border-radius: .2rem;
+    }
+
+    hr {
+        border-color: var(--bs-border-color);
+        opacity: 1;
+    }
+
+    kbd {
+        padding: .15rem .45rem;
+        border: 1px solid var(--pv-field-border);
+        border-bottom-width: 2px;
+        border-radius: .4rem;
+        background: var(--pv-field);
+        color: var(--bs-body-color);
+        font-family: var(--pv-sans);
+        font-size: .8125rem;
+        font-weight: 600;
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       The header: a mown outfield, with a gold pinstripe under it
+       ------------------------------------------------------------------------------------------------------------ */
+    .st-navbar {
+        padding-top: .4rem;
+        padding-bottom: .45rem;
+        background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .045) 0 5.5rem, rgba(0, 0, 0, .04) 5.5rem 11rem),
+                linear-gradient(180deg, #1d5a3c 0%, #154630 55%, #103824 100%);
+        box-shadow: 0 1px 0 rgba(7, 24, 15, .5), 0 10px 24px -14px rgba(7, 24, 15, .55);
+    }
+
+    .st-navbar::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        background: linear-gradient(90deg, #a57e27 0%, #eed07f 18%, #c9a045 50%, #eed07f 82%, #a57e27 100%);
+    }
+
+    &[data-bs-theme=dark] .st-navbar {
+        background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .03) 0 5.5rem, rgba(0, 0, 0, .05) 5.5rem 11rem),
+                linear-gradient(180deg, #123b27 0%, #0c2a1b 60%, #09200f 100%);
+        box-shadow: 0 1px 0 #000, 0 12px 28px -12px rgba(0, 0, 0, .8);
+    }
+
+    &[data-bs-theme=dark] .st-navbar::before {
+        box-shadow: 0 0 12px rgba(238, 208, 127, .45);
+    }
+
+    .st-navbar .navbar-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        color: #fbf5e3;
+        font-family: var(--pv-serif);
+        font-size: 1.32rem;
+        font-weight: 600 !important;
+        font-variation-settings: "SOFT" 60, "WONK" 0;
+        letter-spacing: -.01em;
+    }
+
+    .st-brand-mark {
+        width: 1.3em;
+        height: 1.3em;
+        border-radius: 50%;
+        box-shadow: 0 0 0 1.5px rgba(238, 208, 127, .85), 0 2px 5px rgba(0, 0, 0, .4);
+        transition: rotate calc(var(--st-dur-3) * 1.4) var(--st-ease-out, ease-out);
+    }
+
+    .st-brand-ball {
+        fill: var(--st-ball);
+    }
+
+    .st-brand-seam {
+        stroke: var(--st-ball-seam);
+    }
+
+    .st-career-groups {
+        gap: .2rem;
+        margin-left: .85rem;
+    }
+
+    .st-career-groups .nav-link {
+        padding: .38rem .85rem;
+        border-radius: 2rem;
+        color: rgba(246, 239, 220, .82);
+        font-weight: 500;
+        letter-spacing: .005em;
+        transition: color var(--st-dur-1), background-color var(--st-dur-1);
+    }
+
+    .st-career-groups .nav-link:hover {
+        color: #fffaf0;
+        background: rgba(246, 239, 220, .1);
+    }
+
+    .st-career-groups .nav-link.active {
+        color: #fffaf0;
+        font-weight: 600;
+    }
+
+    .st-pill {
+        box-shadow: inset 0 0 0 1px rgba(238, 208, 127, .5), inset 0 1px 0 rgba(255, 255, 255, .12);
+    }
+
+    .st-career-groups .nav-link:focus-visible, .theme-toggle:focus-visible {
+        outline: 2px solid #eed07f;
+        outline-offset: 1px;
+        border-color: transparent;
+        box-shadow: none;
+    }
+
+    .theme-toggle {
+        --bs-btn-color: rgba(246, 239, 220, .88);
+        --bs-btn-hover-color: #fffaf0;
+        --bs-btn-active-color: #fffaf0;
+        --bs-btn-hover-bg: rgba(246, 239, 220, .12);
+        --bs-btn-active-bg: rgba(246, 239, 220, .2);
+        --bs-btn-border-radius: 2rem;
+        --bs-btn-font-weight: 500;
+    }
+
+    .theme-toggle.st-theme, .st-look-toggle {
+        padding-left: .7rem;
+        padding-right: .7rem;
+    }
+
+    /* The shown group's pages */
+    .st-career-tabs {
+        gap: 1.75rem;
+        border-bottom-color: var(--bs-border-color);
+    }
+
+    .st-career-tabs .nav-link {
+        padding: .25rem 0 .7rem;
+        color: var(--bs-secondary-color);
+        font-weight: 500;
+        transition: color var(--st-dur-1);
+    }
+
+    .st-career-tabs .nav-link:hover, .st-career-tabs .nav-link.active {
+        color: var(--bs-heading-color);
+    }
+
+    .st-career-tabs .nav-link.active {
+        font-weight: 600;
+    }
+
+    .st-tab-line {
+        height: 3px;
+        bottom: -2px;
+        border-radius: 3px;
+    }
+
+    /* A faint line grows under the tab the pointer is on */
+    .st-career-tabs .nav-link:not(.active)::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -2px;
+        height: 3px;
+        border-radius: 3px;
+        background: var(--pv-gold-line);
+        opacity: 0;
+        scale: .3 1;
+        transition: opacity var(--st-dur-2), scale var(--st-dur-2) var(--st-ease-out, ease-out);
+    }
+
+    .st-career-tabs .nav-link:not(.active):hover::after {
+        opacity: .7;
+        scale: 1;
+    }
+
+    .st-career-tabs .nav-link:focus-visible {
+        outline: 2px solid var(--pv-focus);
+        outline-offset: 3px;
+        border-radius: .2rem;
+        box-shadow: none;
+    }
+
+    .st-back {
+        font-weight: 500;
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       Cards
+       ------------------------------------------------------------------------------------------------------------ */
+    .card {
+        --bs-card-bg: var(--pv-card);
+        --bs-card-border-color: var(--pv-card-border);
+        --bs-card-border-radius: 1rem;
+        --bs-card-inner-border-radius: calc(1rem - 1px);
+        --bs-card-cap-bg: transparent;
+        --bs-card-cap-padding-y: .8rem;
+        --bs-card-cap-padding-x: 1.25rem;
+        border: 1px solid var(--pv-card-border);
+        box-shadow: var(--pv-shadow-card);
+    }
+
+    .card .card {
+        --bs-card-border-radius: .75rem;
+        --bs-card-inner-border-radius: calc(.75rem - 1px);
+        box-shadow: none;
+    }
+
+    .card-header {
+        border-bottom-color: var(--pv-hairline);
+    }
+
+    /* What ends a card keeps to its corners */
+    .card > .table-responsive:last-child,
+    .card > .tab-content:last-child,
+    .card > .tab-content:last-child .table-responsive:last-child,
+    .card > .commentary:last-child {
+        border-bottom-left-radius: var(--bs-card-inner-border-radius);
+        border-bottom-right-radius: var(--bs-card-inner-border-radius);
+    }
+
+    .card-body > h2.h5:first-child, .card-body > .d-flex:first-child > h2.h5 {
+        font-size: 1.3rem;
+    }
+
+    /* A fixture's scorecard whose figures weren't kept has an empty row, whose gutter would pull the card's foot up
+       into its heading */
+    .scorecard-innings .row:not(:has(> *)) {
+        display: none;
+    }
+
+    .scorecard-innings h2:has(+ .row:not(:has(> *))) {
+        margin-bottom: 0;
+    }
+
+    .scorecard-innings h2 {
+        align-items: baseline;
+    }
+
+    /* An aside in a heading is said in the text's own face */
+    :is(h1, h2, h3, h4, h5, h6) :is(small, .small) {
+        font-family: var(--pv-sans);
+        font-variation-settings: normal;
+        letter-spacing: 0;
+    }
+
+    .scorecard-innings .innings-total, #scorecardScore {
+        font-family: var(--pv-figures);
+        font-size: 1.25em;
+        font-weight: 600;
+        letter-spacing: .01em;
+    }
+
+    /* A label: small capitals, in gold leaf */
+    .label {
+        font-size: .6875rem;
+        font-weight: 700;
+        letter-spacing: .11em;
+        color: var(--pv-label);
+        opacity: 1;
+    }
+
+    .target .label {
+        letter-spacing: .04em;
+    }
+
+    legend.label {
+        float: none;
+        width: auto;
+        margin-bottom: .35rem;
+        font-size: .6875rem !important;
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       Buttons: a little dimension, and a lift under the pointer
+       ------------------------------------------------------------------------------------------------------------ */
+    .btn {
+        --bs-btn-border-radius: .6rem;
+        --bs-btn-font-weight: 600;
+        --bs-btn-focus-box-shadow: none;
+        letter-spacing: .005em;
+    }
+
+    .btn-sm {
+        --bs-btn-border-radius: .5rem;
+    }
+
+    .btn-lg {
+        --bs-btn-border-radius: .75rem;
+        --bs-btn-padding-y: .6rem;
+        --bs-btn-font-size: 1.15rem;
+    }
+
+    .btn:focus-visible, .btn-check:focus-visible + .btn {
+        outline: 2px solid var(--pv-focus);
+        outline-offset: 2px;
+    }
+
+    .btn-danger, .btn-dark, .btn-secondary, .btn-success {
+        background-image: linear-gradient(180deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, 0) 52%, rgba(0, 0, 0, .08));
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 2px rgba(12, 37, 24, .28),
+                0 4px 10px -4px rgba(12, 37, 24, .45);
+        text-shadow: 0 1px 0 rgba(0, 0, 0, .22);
+    }
+
+    /* The primary button is green, and gold where it plays on (below). Its colours are variables, so that a board
+       can turn every primary button on it gold by setting them once */
+    .btn-primary {
+        --bs-btn-color: var(--pv-btn-color);
+        --bs-btn-bg: var(--pv-btn-bg);
+        --bs-btn-border-color: var(--pv-btn-border);
+        --bs-btn-hover-color: var(--pv-btn-hover-color);
+        --bs-btn-hover-bg: var(--pv-btn-hover-bg);
+        --bs-btn-hover-border-color: var(--pv-btn-border);
+        --bs-btn-active-color: var(--pv-btn-color);
+        --bs-btn-active-bg: var(--pv-btn-active-bg);
+        --bs-btn-active-border-color: var(--pv-btn-active-border);
+        --bs-btn-disabled-color: var(--pv-btn-color);
+        --bs-btn-disabled-bg: var(--pv-btn-bg);
+        --bs-btn-disabled-border-color: var(--pv-btn-border);
+        background-image: var(--pv-btn-glint), var(--pv-btn-gloss);
+        background-size: 260% 100%, 100% 100%;
+        background-position: 165% 0, 0 0;
+        background-repeat: no-repeat;
+        box-shadow: var(--pv-btn-shadow);
+        text-shadow: var(--pv-btn-text-shadow);
+    }
+
+    .btn-danger {
+        --bs-btn-color: #fff6ee;
+        --bs-btn-bg: #b0302c;
+        --bs-btn-border-color: #8f2225;
+        --bs-btn-hover-color: #fff;
+        --bs-btn-hover-bg: #bf3a35;
+        --bs-btn-hover-border-color: #8f2225;
+        --bs-btn-active-bg: #992824;
+        --bs-btn-active-border-color: #7d1d1f;
+        --bs-btn-disabled-bg: #b0302c;
+        --bs-btn-disabled-border-color: #8f2225;
+    }
+
+    .btn-outline-primary, .btn-outline-secondary, .btn-outline-danger {
+        --bs-btn-bg: var(--pv-card);
+        box-shadow: 0 1px 1px rgba(45, 52, 24, .06);
+    }
+
+    .btn-outline-primary {
+        --bs-btn-color: var(--st-green-text);
+        --bs-btn-border-color: rgba(var(--st-green-rgb), .5);
+        --bs-btn-hover-color: #fffaf0;
+        --bs-btn-hover-bg: #1c5639;
+        --bs-btn-hover-border-color: #123b27;
+        --bs-btn-active-color: #fffaf0;
+        --bs-btn-active-bg: #1c5639;
+        --bs-btn-active-border-color: #123b27;
+        --bs-btn-disabled-color: var(--st-green-text);
+        --bs-btn-disabled-bg: transparent;
+        --bs-btn-disabled-border-color: rgba(var(--st-green-rgb), .5);
+    }
+
+    .btn-outline-secondary {
+        --bs-btn-color: var(--bs-secondary-color);
+        --bs-btn-border-color: var(--pv-field-border);
+        --bs-btn-hover-color: var(--bs-body-color);
+        --bs-btn-hover-bg: var(--bs-tertiary-bg);
+        --bs-btn-hover-border-color: var(--bs-secondary-color);
+        --bs-btn-active-color: var(--bs-body-color);
+        --bs-btn-active-bg: var(--bs-secondary-bg);
+        --bs-btn-active-border-color: var(--bs-secondary-color);
+        --bs-btn-disabled-color: var(--bs-secondary-color);
+        --bs-btn-disabled-border-color: var(--pv-field-border);
+    }
+
+    .btn-outline-danger {
+        --bs-btn-color: var(--bs-danger-text-emphasis);
+        --bs-btn-border-color: rgba(var(--bs-danger-rgb), .55);
+        --bs-btn-hover-color: #fff6ee;
+        --bs-btn-hover-bg: #b0302c;
+        --bs-btn-hover-border-color: #8f2225;
+        --bs-btn-active-color: #fff6ee;
+        --bs-btn-active-bg: #992824;
+        --bs-btn-active-border-color: #7d1d1f;
+        --bs-btn-disabled-color: var(--bs-danger-text-emphasis);
+        --bs-btn-disabled-border-color: rgba(var(--bs-danger-rgb), .55);
+    }
+
+    .btn-link {
+        --bs-btn-font-weight: 500;
+        text-decoration-color: rgba(var(--bs-link-color-rgb), .35);
+        text-underline-offset: .2em;
+        text-decoration-thickness: 1px;
+    }
+
+    .btn-link:hover {
+        text-decoration-color: currentColor;
+    }
+
+    .btn-close:focus {
+        box-shadow: 0 0 0 .2rem var(--bs-focus-ring-color);
+    }
+
+    /* The button that plays on is gold: a page's large primary button, the one the N key presses, the action card's,
+       the main menu's, and any on a board */
+    :is(.scoreboard, .st-result, .pv-board, section.card[aria-labelledby=nextTitle],
+            .card:has(> .card-body > :is(#coin, #abandoned)), .card:has(> .card-body > .headline-score),
+            .action-card .btn-primary:not(.btn-sm), .st-menu .btn-primary, .btn-primary.btn-lg,
+            .btn-primary[aria-keyshortcuts], #playWithSide) {
+        --pv-btn-color: #1c2610;
+        --pv-btn-hover-color: #1c2610;
+        --pv-btn-bg: #e2bc5b;
+        --pv-btn-border: #a57e27;
+        --pv-btn-hover-bg: #ebc96d;
+        --pv-btn-active-bg: #d3ac4a;
+        --pv-btn-active-border: #8b6a1c;
+        --pv-btn-glint: linear-gradient(105deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, .6) 50%, rgba(255, 255, 255, 0) 60%);
+        --pv-btn-gloss: linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 55%, rgba(125, 93, 16, .16));
+        --pv-btn-shadow: var(--pv-gold-shadow);
+        --pv-btn-hover-shadow: var(--pv-gold-hover-shadow);
+        --pv-btn-text-shadow: 0 1px 0 rgba(255, 255, 255, .4);
+    }
+
+    /* The three-way choices (how a batter plays, the roller): one track, and the chosen part raised on it */
+    .btn-group:has(> .btn-check) {
+        padding: 3px;
+        border: 1px solid var(--pv-hairline);
+        border-radius: .7rem;
+        background: var(--pv-inset);
+        box-shadow: inset 0 1px 2px rgba(45, 52, 24, .1);
+    }
+
+    .btn-group:has(> .btn-check) > .btn {
+        --bs-btn-bg: transparent;
+        --bs-btn-color: var(--bs-secondary-color);
+        --bs-btn-border-color: transparent;
+        --bs-btn-hover-color: var(--bs-body-color);
+        --bs-btn-hover-bg: rgba(var(--st-green-rgb), .09);
+        --bs-btn-hover-border-color: transparent;
+        --bs-btn-active-border-color: transparent;
+        --bs-btn-disabled-color: var(--bs-secondary-color);
+        --bs-btn-disabled-border-color: transparent;
+        margin-left: 0;
+        padding-left: .8rem;
+        padding-right: .8rem;
+        border-radius: .5rem;
+        box-shadow: none;
+    }
+
+    .btn-group:has(> .btn-check) > .btn-check:checked + .btn {
+        --bs-btn-active-color: #fbf5e3;
+        --bs-btn-active-bg: #1c5639;
+        --bs-btn-active-border-color: #123b27;
+        background-image: linear-gradient(180deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, 0) 52%, rgba(0, 0, 0, .08));
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 2px rgba(12, 37, 24, .3);
+    }
+
+    &[data-bs-theme=dark] .btn-group:has(> .btn-check) > .btn-check:checked + .btn {
+        --bs-btn-active-bg: #23694a;
+        --bs-btn-active-border-color: #2f8059;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        /* As motion.css has it, and what a hover moves here as well */
+        body .btn {
+            transition: color var(--st-dur-1), background-color var(--st-dur-1), border-color var(--st-dur-1),
+                    box-shadow var(--st-dur-2), transform var(--st-dur-1) var(--st-ease-out), opacity var(--st-dur-1),
+                    translate var(--st-dur-2) var(--st-ease-out), filter var(--st-dur-1),
+                    background-position 700ms var(--st-ease-out);
+        }
+
+        .btn-primary:hover:not(:disabled), .btn-danger:hover:not(:disabled),
+        .btn-outline-primary:hover:not(:disabled), .btn-outline-danger:hover:not(:disabled) {
+            translate: 0 -1px;
+        }
+
+        /* A glint runs across it */
+        .btn-primary:hover:not(:disabled) {
+            background-position: -65% 0, 0 0;
+            box-shadow: var(--pv-btn-hover-shadow);
+        }
+
+        .st-navbar .navbar-brand:hover .st-brand-mark {
+            rotate: 180deg;
+        }
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       Forms
+       ------------------------------------------------------------------------------------------------------------ */
+    .form-control, .form-select {
+        border-color: var(--pv-field-border);
+        background-color: var(--pv-field);
+        color: var(--bs-body-color);
+        box-shadow: inset 0 1px 2px rgba(45, 52, 24, .06);
+        transition: border-color var(--st-dur-1), box-shadow var(--st-dur-1);
+    }
+
+    .form-select {
+        --bs-form-select-bg-img: var(--pv-chevron);
+        background-size: 15px 15px;
+        font-weight: 500;
+    }
+
+    .form-control:hover:not(:disabled):not(:focus), .form-select:hover:not(:disabled):not(:focus) {
+        border-color: rgba(var(--st-green-rgb), .6);
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--st-green-text);
+        background-color: var(--pv-field);
+        box-shadow: inset 0 1px 2px rgba(45, 52, 24, .06), 0 0 0 3px rgba(var(--st-green-rgb), .22);
+    }
+
+    .form-control:disabled, .form-select:disabled {
+        background-color: var(--bs-tertiary-bg);
+        opacity: .75;
+    }
+
+    .form-control::placeholder {
+        color: var(--bs-tertiary-color);
+    }
+
+    .form-label {
+        font-weight: 600;
+    }
+
+    .form-text {
+        color: var(--bs-secondary-color);
+    }
+
+    /* The match page's settings stay quiet until they're wanted (style.css) */
+    .match-settings .form-select {
+        color: var(--bs-secondary-color);
+        background-color: transparent;
+        box-shadow: none;
+    }
+
+    .form-check-input {
+        border-color: var(--pv-field-border);
+        background-color: var(--pv-field);
+        box-shadow: inset 0 1px 2px rgba(45, 52, 24, .08);
+    }
+
+    .form-check-input:checked,
+    .form-check-input[type=checkbox]:indeterminate,
+    &[data-bs-theme=dark] .form-check-input:checked {
+        background-color: #1c5639;
+        border-color: #123b27;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+    }
+
+    &[data-bs-theme=dark] .form-check-input:checked {
+        background-color: #2a7855;
+        border-color: #3a9167;
+    }
+
+    .form-check-input:focus {
+        border-color: var(--st-green-text);
+        box-shadow: 0 0 0 3px rgba(var(--st-green-rgb), .25);
+    }
+
+    /* A switch: a cream knob on a track that turns green */
+    .form-switch .form-check-input {
+        --bs-form-switch-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='3' fill='%23a59c80'/%3E%3C/svg%3E");
+        width: 2.15em;
+        height: 1.15em;
+        margin-top: .18em;
+        background-color: var(--pv-inset);
+    }
+
+    .form-switch .form-check-input:checked {
+        --bs-form-switch-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='3' fill='%23fbf5e3'/%3E%3C/svg%3E");
+        background-color: #1c5639;
+        border-color: #123b27;
+    }
+
+    .form-switch .form-check-input:focus:not(:checked) {
+        --bs-form-switch-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='3' fill='%233f8d63'/%3E%3C/svg%3E");
+    }
+
+    .form-range::-webkit-slider-thumb {
+        background-color: #1c5639;
+        box-shadow: 0 0 0 2px var(--pv-card), 0 1px 3px rgba(0, 0, 0, .35);
+    }
+
+    .form-range::-moz-range-thumb {
+        background-color: #1c5639;
+        box-shadow: 0 0 0 2px var(--pv-card), 0 1px 3px rgba(0, 0, 0, .35);
+    }
+
+    .form-range::-webkit-slider-runnable-track {
+        background-color: var(--pv-inset);
+        box-shadow: inset 0 1px 2px rgba(45, 52, 24, .14);
+    }
+
+    .form-range::-moz-range-track {
+        background-color: var(--pv-inset);
+        box-shadow: inset 0 1px 2px rgba(45, 52, 24, .14);
+    }
+
+    .input-group > .btn {
+        translate: none !important;
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       Tables: quiet headings, figures that line up, and a calm hover
+       ------------------------------------------------------------------------------------------------------------ */
+    .table {
+        --bs-table-color: var(--bs-body-color);
+        --bs-table-border-color: var(--pv-hairline);
+        --bs-table-hover-bg: rgba(var(--st-green-rgb), .055);
+        --bs-table-hover-color: var(--bs-body-color);
+        --bs-table-active-bg: rgba(var(--st-green-rgb), .11);
+        --bs-table-active-color: var(--bs-body-color);
+        --bs-table-striped-bg: rgba(var(--st-green-rgb), .03);
+        font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .table > thead th {
+        font-size: .78rem;
+        font-weight: 600;
+        letter-spacing: .015em;
+        color: var(--bs-secondary-color);
+        border-bottom-color: var(--bs-border-color);
+    }
+
+    .table > thead th[aria-sort] {
+        color: var(--bs-heading-color);
+    }
+
+    .table > thead th[aria-sort]::after {
+        color: var(--pv-gold-500);
+    }
+
+    .table > thead th a {
+        transition: color var(--st-dur-1);
+    }
+
+    .table > tbody > tr:not(.table-active):hover > * {
+        --bs-table-bg-state: var(--bs-table-hover-bg);
+    }
+
+    .table > tbody > tr > * {
+        transition: box-shadow var(--st-dur-1);
+    }
+
+    .table > :not(caption) > tr:last-child > * {
+        border-bottom-color: transparent;
+    }
+
+    .table > thead > tr:last-child > *,
+    .table > tbody:not(:last-child) > tr:last-child > * {
+        border-bottom-color: var(--bs-border-color);
+    }
+
+    .table > tfoot > tr > * {
+        border-top: 1px solid var(--bs-border-color);
+    }
+
+    /* The user's own row */
+    .table > tbody > tr.table-active > * {
+        color: var(--bs-heading-color);
+    }
+
+    .table-light {
+        --bs-table-bg: var(--bs-tertiary-bg);
+        --bs-table-color: var(--bs-body-color);
+        --bs-table-border-color: var(--pv-hairline);
+    }
+
+    .table a {
+        font-weight: 500;
+    }
+
+    /* Promotion and relegation: the bar at the row's start keeps its own cell's hover */
+    .table tr.st-up > td:first-child {
+        box-shadow: inset 4px 0 0 var(--bs-success), inset 0 0 0 9999px var(--bs-table-bg-state, transparent);
+    }
+
+    .table tr.st-down > td:first-child {
+        box-shadow: inset 4px 0 0 var(--bs-danger), inset 0 0 0 9999px var(--bs-table-bg-state, transparent);
+    }
+
+    .table tr.st-up > td { --bs-table-bg: rgba(var(--bs-success-rgb), .075); }
+    .table tr.st-down > td { --bs-table-bg: rgba(var(--bs-danger-rgb), .065); }
+
+    .st-key {
+        border-radius: .2rem;
+    }
+
+    /* A league table is as wide as its figures in a card with room to spare, so its columns are given some */
+    #table > :not(caption) > * > * {
+        padding: .45rem .7rem;
+    }
+
+    #table > tbody > tr > td:nth-child(2) {
+        padding-right: 1.5rem;
+    }
+
+    #table .st-form .badge, #table td > .badge {
+        vertical-align: middle;
+    }
+
+    .st-expiring, .table td.st-expiring {
+        color: var(--st-amber-text);
+    }
+
+    /* Figures anywhere line up */
+    dl, .innings-score, .headline-score, .performer-figures, .bowler-figures, .recent-runs, .commentary-ball,
+    .st-match-state, .badge {
+        font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    dl.row > dt {
+        color: var(--bs-secondary-color);
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       Badges, pills, tabs, alerts, lists
+       ------------------------------------------------------------------------------------------------------------ */
+    .badge {
+        --bs-badge-font-weight: 700;
+        --bs-badge-border-radius: 2rem;
+        --bs-badge-padding-x: .62em;
+        --bs-badge-padding-y: .36em;
+        letter-spacing: .03em;
+    }
+
+    .text-bg-st {
+        background: linear-gradient(180deg, #27704b, #1c5639) !important;
+        color: #fbf5e3 !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+    }
+
+    /* In the evening the words in green and red are lit: the paint's own green and red sink into the dark */
+    &[data-bs-theme=dark] .text-success {
+        color: #86d3a3 !important;
+    }
+
+    &[data-bs-theme=dark] .text-danger {
+        color: #f29488 !important;
+    }
+
+    .badge.text-bg-success, .badge.text-bg-danger, .badge.text-bg-secondary, .badge.text-bg-dark {
+        color: #fffaf0 !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+    }
+
+    .badge.text-bg-warning {
+        color: #2b2208 !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 1px rgba(125, 93, 16, .25);
+    }
+
+    .badge.text-bg-info {
+        color: #173f49 !important;
+        box-shadow: inset 0 0 0 1px rgba(29, 78, 90, .18);
+    }
+
+    .badge.text-bg-light {
+        color: var(--bs-body-color) !important;
+        background-color: var(--bs-tertiary-bg) !important;
+    }
+
+    /* A club's form: five painted discs */
+    .st-form .badge {
+        width: 1.6rem;
+        min-width: 1.6rem;
+        height: 1.6rem;
+        padding: 0;
+        margin-right: .2rem;
+        border-radius: 50%;
+        font-size: .72rem;
+        line-height: 1.6rem;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), inset 0 -1px 0 rgba(0, 0, 0, .18), 0 1px 2px rgba(45, 52, 24, .2);
+    }
+
+    .nav-pills {
+        --bs-nav-pills-border-radius: 2rem;
+        --bs-nav-pills-link-active-bg: #1c5639;
+        --bs-nav-pills-link-active-color: #fbf5e3;
+        gap: .25rem;
+    }
+
+    .nav-pills .nav-link {
+        color: var(--bs-secondary-color);
+        font-weight: 500;
+        transition: color var(--st-dur-1), background-color var(--st-dur-1);
+    }
+
+    .nav-pills .nav-link:hover:not(.active) {
+        color: var(--bs-body-color);
+        background: rgba(var(--st-green-rgb), .08);
+    }
+
+    .nav-pills .nav-link.active {
+        color: var(--bs-nav-pills-link-active-color);
+        font-weight: 600;
+        background-image: linear-gradient(180deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, 0) 52%, rgba(0, 0, 0, .08));
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 2px rgba(12, 37, 24, .28);
+    }
+
+    /* Tabs: words over a hairline, the shown one on gold */
+    .nav-tabs {
+        --bs-nav-tabs-border-color: var(--bs-border-color);
+        --bs-nav-tabs-link-active-bg: transparent;
+        --bs-nav-tabs-link-active-color: var(--bs-heading-color);
+        --bs-nav-tabs-link-active-border-color: transparent;
+        --bs-nav-tabs-link-hover-border-color: transparent;
+        gap: .25rem;
+    }
+
+    .nav-tabs .nav-link {
+        position: relative;
+        padding: .45rem .8rem .6rem;
+        border: 0;
+        color: var(--bs-secondary-color);
+        font-weight: 500;
+        background: none;
+        transition: color var(--st-dur-1);
+    }
+
+    .nav-tabs .nav-link::after {
+        content: "";
+        position: absolute;
+        left: .8rem;
+        right: .8rem;
+        bottom: -1px;
+        height: 3px;
+        border-radius: 3px;
+        background: var(--st-tab-line);
+        opacity: 0;
+        scale: .4 1;
+        transition: opacity var(--st-dur-2), scale var(--st-dur-2) var(--st-ease-out, ease-out);
+    }
+
+    .nav-tabs .nav-link:hover {
+        color: var(--bs-heading-color);
+    }
+
+    .nav-tabs .nav-link.active {
+        color: var(--bs-heading-color);
+        font-weight: 600;
+        background: none;
+    }
+
+    .nav-tabs .nav-link.active::after {
+        opacity: 1;
+        scale: 1;
+    }
+
+    .nav-tabs .nav-link:focus-visible {
+        outline: 2px solid var(--pv-focus);
+        outline-offset: -2px;
+        border-radius: .3rem;
+        box-shadow: none;
+    }
+
+    .scorecard-tabs .nav-link.active {
+        color: var(--bs-heading-color);
+        background: none;
+    }
+
+    .card-header-tabs {
+        margin-bottom: calc(-1 * var(--bs-card-cap-padding-y));
+        border-bottom: 0;
+    }
+
+    /* Alerts: a tinted slip with its colour down the edge */
+    .alert {
+        --bs-alert-border-radius: .8rem;
+        border-left-width: 4px;
+        box-shadow: 0 1px 2px rgba(45, 52, 24, .05);
+    }
+
+    .alert-light {
+        --bs-alert-bg: var(--pv-card);
+        --bs-alert-border-color: var(--pv-card-border);
+        --bs-alert-color: var(--bs-body-color);
+        --bs-alert-link-color: var(--bs-link-color);
+        border-left-color: var(--pv-gold-500);
+    }
+
+    .alert-warning { border-left-color: var(--pv-gold-500); }
+    .alert-danger { border-left-color: var(--bs-danger); }
+    .alert-success { border-left-color: var(--bs-success); }
+    .alert-info { border-left-color: var(--bs-info); }
+
+    .alert-heading {
+        color: inherit;
+    }
+
+    .list-group {
+        --bs-list-group-bg: transparent;
+        --bs-list-group-color: var(--bs-body-color);
+        --bs-list-group-border-color: var(--pv-hairline);
+        --bs-list-group-action-color: var(--bs-body-color);
+        --bs-list-group-action-hover-color: var(--bs-body-color);
+        --bs-list-group-action-hover-bg: rgba(var(--st-green-rgb), .055);
+        --bs-list-group-action-active-bg: rgba(var(--st-green-rgb), .1);
+        --bs-list-group-active-bg: #1c5639;
+        --bs-list-group-active-border-color: #1c5639;
+        --bs-list-group-border-radius: .75rem;
+    }
+
+    .list-group-item-action {
+        transition: background-color var(--st-dur-1);
+    }
+
+    /* A bar that fills: the board's confidence, as a gauge let into the card */
+    .progress {
+        --bs-progress-height: .75rem;
+        --bs-progress-bg: var(--pv-inset);
+        --bs-progress-border-radius: 1rem;
+        --bs-progress-bar-bg: #1c5639;
+        box-shadow: inset 0 1px 2px rgba(45, 52, 24, .18), 0 1px 0 rgba(255, 255, 255, .5);
+    }
+
+    &[data-bs-theme=dark] .progress {
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .04);
+    }
+
+    .progress-bar {
+        border-radius: 1rem;
+        background-image: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 55%),
+                linear-gradient(90deg, #1c5639 0%, #2f7d55 70%, #c9a045 100%);
+        box-shadow: inset 0 0 0 1px rgba(7, 24, 15, .18);
+    }
+
+    /* What folds away opens from a chevron */
+    details:not(.innings-card) > summary {
+        list-style: none;
+    }
+
+    details:not(.innings-card) > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    details:not(.innings-card) > summary::before {
+        content: "";
+        display: inline-block;
+        width: .45em;
+        height: .45em;
+        margin: 0 .6em 0 .15em;
+        border-right: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+        vertical-align: .15em;
+        rotate: -45deg;
+        transition: rotate var(--st-dur-2) var(--st-ease-out, ease-out);
+    }
+
+    details[open]:not(.innings-card) > summary::before {
+        rotate: 45deg;
+    }
+
+    details.st-more > summary, details.small > summary {
+        font-weight: 500;
+        transition: color var(--st-dur-1);
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       Dialogs and what opens over the page
+       ------------------------------------------------------------------------------------------------------------ */
+    .st-dialog, .field-editor, .st-looks {
+        border: 1px solid var(--pv-card-border);
+        border-radius: 1.1rem !important;
+        background: var(--pv-card);
+        color: var(--bs-body-color);
+        box-shadow: 0 0 0 1px rgba(201, 160, 69, .25), 0 2px 6px rgba(7, 24, 15, .12), 0 32px 70px -22px rgba(7, 24, 15, .6);
+    }
+
+    .st-dialog::backdrop, .field-editor::backdrop {
+        background: rgba(7, 24, 15, .55);
+        backdrop-filter: blur(3px);
+    }
+
+    &[data-bs-theme=dark] .st-dialog::backdrop, &[data-bs-theme=dark] .field-editor::backdrop {
+        background: rgba(0, 0, 0, .68);
+    }
+
+    .st-looks {
+        padding: .6rem;
+    }
+
+    .st-looks-title {
+        font-size: .6875rem;
+        font-weight: 700;
+        letter-spacing: .11em;
+        color: var(--pv-label);
+    }
+
+    .st-look-choice {
+        border-radius: .7rem;
+        transition: background-color var(--st-dur-1);
+    }
+
+    .st-look-choice strong {
+        font-family: var(--pv-serif);
+        font-size: 1.05rem;
+        font-weight: 600;
+        font-variation-settings: "SOFT" 40, "WONK" 0;
+    }
+
+    .st-look-choice:focus-visible {
+        outline: 2px solid var(--pv-focus);
+        outline-offset: -2px;
+    }
+
+    .st-look-swatch {
+        border-radius: .55rem;
+        border-color: var(--pv-card-border);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 1px 2px rgba(7, 24, 15, .2);
+    }
+
+    .st-look-choice::after {
+        color: var(--pv-gold-600);
+    }
+
+    .record-toast {
+        border-radius: .8rem;
+        box-shadow: var(--pv-shadow-raised);
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       A board: painted green wood, lettered in gold. The scoreboard, a match's result, and what's next on the hub
+       ------------------------------------------------------------------------------------------------------------ */
+    :is(.scoreboard, .st-result, .pv-board, section.card[aria-labelledby=nextTitle],
+            .card:has(> .card-body > :is(#coin, #abandoned)), .card:has(> .card-body > .headline-score)) {
+        --st-gold: #e2bc5b;
+        --pv-label: #e7c66e;
+        --pv-focus: #f6e2a6;
+        --pv-hairline: rgba(246, 239, 220, .16);
+        --pv-field-border: rgba(246, 239, 220, .4);
+        --bs-card-bg: #123b27;
+        --bs-body-color: #f6efdc;
+        --bs-body-color-rgb: 246, 239, 220;
+        --bs-heading-color: #fdf8ea;
+        --bs-secondary-color: rgba(246, 239, 220, .74);
+        --bs-secondary-color-rgb: 246, 239, 220;
+        --bs-link-color-rgb: 240, 214, 137;
+        --bs-link-hover-color-rgb: 252, 236, 180;
+        --bs-border-color: rgba(246, 239, 220, .2);
+        --bs-border-color-translucent: rgba(246, 239, 220, .16);
+        --st-green-text: #f0d689;
+        position: relative;
+        border: 1px solid #07180f;
+        background: var(--pv-grain), var(--pv-planks), var(--pv-board-paint);
+        background-color: #123b27;
+        color: #f6efdc;
+        box-shadow: var(--pv-shadow-board);
+    }
+
+    /* The board's gold line, painted a little in from its edge */
+    :is(.scoreboard, .st-result, .pv-board, section.card[aria-labelledby=nextTitle],
+            .card:has(> .card-body > :is(#coin, #abandoned)), .card:has(> .card-body > .headline-score))::before {
+        content: "";
+        position: absolute;
+        inset: .45rem;
+        border: 1px solid rgba(226, 188, 91, .55);
+        border-radius: calc(var(--bs-card-border-radius) - .4rem);
+        pointer-events: none;
+    }
+
+    :is(.scoreboard, .st-result, .pv-board, section.card[aria-labelledby=nextTitle],
+            .card:has(> .card-body > :is(#coin, #abandoned)), .card:has(> .card-body > .headline-score)) {
+        a:not(.btn) {
+            color: rgba(var(--bs-link-color-rgb), var(--bs-link-opacity, 1));
+        }
+
+        a:not(.btn):hover {
+            color: rgba(var(--bs-link-hover-color-rgb), var(--bs-link-opacity, 1));
+        }
+
+        .btn-link {
+            --bs-btn-color: #f0d689;
+            --bs-btn-hover-color: #fcecb4;
+            --bs-btn-active-color: #fcecb4;
+        }
+
+        .btn-outline-primary, .btn-outline-secondary {
+            --bs-btn-color: #f6efdc;
+            --bs-btn-bg: rgba(246, 239, 220, .06);
+            --bs-btn-border-color: rgba(246, 239, 220, .5);
+            --bs-btn-hover-color: #fffaf0;
+            --bs-btn-hover-bg: rgba(246, 239, 220, .16);
+            --bs-btn-hover-border-color: rgba(246, 239, 220, .8);
+            --bs-btn-active-color: #fffaf0;
+            --bs-btn-active-bg: rgba(246, 239, 220, .22);
+            --bs-btn-active-border-color: rgba(246, 239, 220, .8);
+            --bs-btn-disabled-color: #f6efdc;
+            --bs-btn-disabled-border-color: rgba(246, 239, 220, .5);
+            box-shadow: none;
+        }
+
+        strong {
+            color: #fffaf0;
+        }
+
+        .text-danger {
+            color: #ffb4a6 !important;
+        }
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       The match page
+       ------------------------------------------------------------------------------------------------------------ */
+    .scoreboard {
+        border-bottom: 1px solid #07180f;
+    }
+
+    .scoreboard > .card-body {
+        padding: 1.6rem 1.75rem 1.5rem !important;
+    }
+
+    .scoreboard #battingTeam {
+        margin-bottom: 1rem !important;
+        font-size: 1.85rem;
+        font-weight: 560;
+        letter-spacing: -.02em;
+        color: #fdf8ea;
+        text-shadow: 0 1px 0 rgba(0, 0, 0, .35);
+    }
+
+    .scoreboard .label {
+        color: var(--pv-label);
+    }
+
+    /* The figures hang on the board as plates: black tin, painted numerals. Each is its own plate, so that one
+       changes as a scorer would change it (the ghost motion.js leaves is the old plate, going) */
+    .scoreboard .score {
+        display: inline-flex;
+        align-items: center;
+        gap: .09em;
+        padding: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+        color: var(--st-gold);
+        font-family: var(--pv-figures);
+        font-size: 4.6rem;
+        font-weight: 600;
+        line-height: 1;
+        text-shadow: none;
+    }
+
+    .scoreboard #runs, .scoreboard #wickets, .scoreboard #overs, .st-ghost {
+        display: inline-block;
+        padding: .04em .17em .07em;
+        border-radius: .09em;
+        background: linear-gradient(180deg, #151d18 0%, var(--pv-plate) 48%, #000 50%, var(--pv-plate) 52%, #0e1511 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), inset 0 0 0 1px rgba(255, 255, 255, .04),
+                0 1px 0 rgba(255, 255, 255, .08), 0 3px 6px rgba(0, 0, 0, .45);
+        color: var(--pv-plate-figure);
+        font-family: var(--pv-figures);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums lining-nums;
+        line-height: 1;
+        text-shadow: 0 1px 0 rgba(0, 0, 0, .6);
+    }
+
+    .scoreboard #runs, .scoreboard #wickets {
+        min-width: .82em;
+        text-align: center;
+    }
+
+    .scoreboard #overs {
+        padding: .08em .3em .12em;
+        font-size: 2.3rem;
+        letter-spacing: .01em;
+    }
+
+    /* The old plate: as the figure's box, with the figure's own padding */
+    .st-ghost {
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    .scoreboard .muted {
+        margin-top: .3rem;
+        opacity: 1;
+        color: rgba(246, 239, 220, .78);
+        font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .scoreboard #summary {
+        font-family: var(--pv-serif);
+        font-size: 1.1rem;
+        font-style: italic;
+        font-weight: 500;
+        color: #fdf8ea;
+    }
+
+    .scoreboard #reviewVerdict {
+        color: var(--pv-gold-300);
+    }
+
+    /* The over's balls: painted discs hung in a row */
+    .this-over .ball {
+        min-width: 2rem;
+        height: 2rem;
+        padding: 0 .45rem;
+        margin-right: .35rem;
+        border-radius: 1rem;
+        background: radial-gradient(circle at 32% 26%, #1c2a22, #0a120d 75%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 0 1px rgba(246, 239, 220, .12), 0 2px 3px rgba(0, 0, 0, .4);
+        color: #f6efdc;
+        font-weight: 700;
+        line-height: 2rem;
+        vertical-align: middle;
+    }
+
+    .this-over .ball.boundary {
+        background: radial-gradient(circle at 32% 26%, #fbe7a4, #e2bc5b 60%, #c39a3b);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 0 0 1px rgba(125, 93, 16, .45), 0 2px 3px rgba(0, 0, 0, .4);
+        color: #1c2610;
+    }
+
+    .this-over .ball.wicket {
+        background: radial-gradient(circle at 32% 26%, #d5544b, #b0302c 60%, #8f2225);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(60, 8, 8, .5), 0 2px 3px rgba(0, 0, 0, .4);
+        color: #fff6ee;
+    }
+
+    .this-over .ball.extra {
+        background: rgba(246, 239, 220, .07);
+        box-shadow: inset 0 0 0 1px rgba(246, 239, 220, .45);
+        font-weight: 500;
+    }
+
+    .scoreboard #thisOverRow {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .4rem .35rem;
+        margin-top: 1.15rem !important;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(246, 239, 220, .14);
+    }
+
+    .scoreboard #thisOverRow.hidden {
+        display: none;
+    }
+
+    /* A flourish's ring, around the board's own shadow */
+    .scoreboard.flourish-four { box-shadow: 0 0 0 3px #8fd0ff, var(--pv-shadow-board); }
+    .scoreboard.flourish-six { box-shadow: 0 0 0 3px #f0cf6e, var(--pv-shadow-board); }
+    .scoreboard.flourish-wicket { box-shadow: 0 0 0 3px #e0533f, var(--pv-shadow-board); }
+    .scoreboard.flourish-milestone { box-shadow: 0 0 0 3px #7fd6a1, var(--pv-shadow-board); }
+    .scoreboard.flourish-result { box-shadow: 0 0 0 4px #f0cf6e, var(--pv-shadow-board); }
+
+    .flourish-badge {
+        padding: .28rem 1.1rem;
+        border: 1px solid rgba(125, 93, 16, .55);
+        background: linear-gradient(180deg, #f6e2a6, #e2bc5b);
+        color: #1c2610;
+        font-family: var(--pv-figures);
+        font-size: 1.2rem;
+        font-weight: 600;
+        letter-spacing: .14em;
+        line-height: 1.2;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 12px rgba(0, 0, 0, .4);
+    }
+
+    .flourish-four .flourish-badge { border-color: #3d86b8; background: linear-gradient(180deg, #c4e6ff, #8fd0ff); }
+    .flourish-milestone .flourish-badge { border-color: #2c7a4c; background: linear-gradient(180deg, #b5ebc8, #7fd6a1); }
+    .flourish-result .flourish-badge { border-color: #e2bc5b; background: linear-gradient(180deg, #1c2a22, #0a120d); color: #f0cf6e; }
+    .flourish-wicket .flourish-badge { border-color: #7d1d1f; background: linear-gradient(180deg, #cc4a42, #a82b28); color: #fff6ee; }
+
+    /* Who's in: the striker is marked by gold at the row's start as well as the badge */
+    #creaseHeader {
+        padding-top: .7rem;
+        padding-bottom: .7rem;
+        font-size: .6875rem !important;
+        font-weight: 700;
+        letter-spacing: .11em;
+        text-transform: uppercase;
+        color: var(--pv-label) !important;
+    }
+
+    #striker, #nonStriker {
+        font-size: 1.05rem;
+    }
+
+    #strikerScore, #nonStrikerScore {
+        font-family: var(--pv-figures);
+        font-size: 1.45rem;
+        font-weight: 600 !important;
+        line-height: 1;
+        font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .list-group-item:has(> div > span > #striker) {
+        box-shadow: inset 3px 0 0 var(--pv-gold-500);
+    }
+
+    /* The action: the card that's played from stands a little proud of the rest */
+    .action-card {
+        box-shadow: var(--pv-shadow-raised);
+    }
+
+    .action-card::before {
+        content: "";
+        position: absolute;
+        top: -1px;
+        left: 1.25rem;
+        right: 1.25rem;
+        height: 3px;
+        border-radius: 0 0 3px 3px;
+        background: linear-gradient(90deg, transparent, var(--pv-gold-500) 12%, var(--pv-gold-300) 50%, var(--pv-gold-500) 88%, transparent);
+    }
+
+    .action-card .btn-primary:not(.btn-sm) {
+        --bs-btn-padding-y: .6rem;
+        --bs-btn-padding-x: 1.5rem;
+        --bs-btn-font-size: 1.0625rem;
+        --bs-btn-border-radius: .7rem;
+    }
+
+    .action-card .input-group .btn-primary {
+        --bs-btn-padding-y: .375rem;
+        --bs-btn-font-size: 1rem;
+        --bs-btn-border-radius: .55rem;
+    }
+
+    #nextBowler, #chosenBowler {
+        font-family: var(--pv-serif);
+        font-size: 1.25rem;
+        font-variation-settings: "SOFT" 40, "WONK" 0;
+        color: var(--bs-heading-color);
+    }
+
+    #interval h2 {
+        font-size: 1.7rem;
+    }
+
+    .match-settings {
+        font-weight: 500;
+    }
+
+    /* Choosing a bowler */
+    #bowlerList > summary {
+        font-weight: 600;
+    }
+
+    .bowler-options {
+        border-radius: .75rem;
+        scrollbar-width: thin;
+    }
+
+    .bowler-option {
+        transition: background-color var(--st-dur-1), box-shadow var(--st-dur-1);
+    }
+
+    .bowler-option:has(input:checked) {
+        background: rgba(var(--st-green-rgb), .1);
+        box-shadow: inset 3px 0 0 var(--pv-gold-500);
+    }
+
+    .bowler-figures {
+        font-weight: 600;
+    }
+
+    .tiredness-gauge {
+        height: .45rem;
+        border-radius: 1rem;
+        background: var(--pv-inset);
+        box-shadow: inset 0 1px 1px rgba(45, 52, 24, .18);
+    }
+
+    .tiredness-gauge > span {
+        border-radius: 1rem;
+        background: linear-gradient(90deg, #2f7d55, #c9a045);
+    }
+
+    /* Where the ball went */
+    .ground-card > .card-header {
+        padding-top: .6rem;
+        padding-bottom: .6rem;
+    }
+
+    #groundToggle {
+        font-weight: 600;
+        color: var(--bs-body-color) !important;
+    }
+
+    .ground {
+        filter: drop-shadow(0 6px 10px rgba(7, 24, 15, .28));
+    }
+
+    .ground-grass { fill: var(--st-grass-edge); }
+    .ground-rope { fill: url(#pvMown) var(--st-grass); stroke: #fffaf0; stroke-width: 1.1; }
+    .ground-pitch { fill: var(--st-pitch); }
+    .pv-mown-dark { fill: var(--st-grass); }
+    .pv-mown-light { fill: #fff; fill-opacity: .075; }
+    .ground .fielder { fill: #fffaf0; stroke: #0c2518; }
+    .ground .fielder-active { fill: #f0cf6e; }
+
+    .pitch-map {
+        filter: drop-shadow(0 4px 8px rgba(7, 24, 15, .22));
+    }
+
+    #groundCaption {
+        font-weight: 600;
+    }
+
+    /* The scorecard's tabs, and its tables */
+    #scorecard > .card-header {
+        padding-top: .5rem !important;
+        border-bottom-color: var(--bs-border-color);
+    }
+
+    .scorecard th, .scorecard td {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+
+    .scorecard > :not(caption) > * > * {
+        padding-top: .42rem;
+        padding-bottom: .42rem;
+    }
+
+    .scorecard > tbody > tr > td:first-child {
+        font-weight: 600;
+    }
+
+    /* Commentary */
+    #commentaryHeading {
+        font-family: var(--pv-serif);
+        font-size: 1.15rem;
+        font-weight: 600 !important;
+        font-variation-settings: "SOFT" 40, "WONK" 0;
+        color: var(--bs-heading-color);
+    }
+
+    .commentary {
+        scrollbar-width: thin;
+    }
+
+    .commentary li {
+        padding: .55rem 1.25rem;
+        border-top-color: var(--pv-hairline);
+    }
+
+    .commentary-ball {
+        min-width: 2.6rem;
+        color: var(--pv-label);
+        font-weight: 700;
+    }
+
+    .commentary-callout {
+        padding-left: .6rem;
+        border-left-color: var(--pv-gold-500);
+    }
+
+    .commentary-callout[data-kind=WICKET] {
+        border-left-color: var(--bs-danger);
+        color: var(--bs-danger-text-emphasis);
+    }
+
+    /* The insight's parts, and the last overs' balls as the scoreboard's discs, small */
+    #insight h2.h6 {
+        border-top-color: var(--pv-hairline) !important;
+    }
+
+    .recent-balls > span {
+        min-width: 1.65rem;
+        margin-right: .1rem;
+        border-color: var(--pv-field-border);
+        background: var(--pv-field);
+        font-weight: 500;
+        line-height: 1.5;
+    }
+
+    .recent-balls > .boundary {
+        border-color: var(--pv-gold-600);
+        background: linear-gradient(180deg, #f6e2a6, #e2bc5b);
+        color: #1c2610;
+    }
+
+    .recent-balls > .wicket {
+        border-color: #8f2225;
+        background: linear-gradient(180deg, #c6433c, #a82b28);
+        color: #fff6ee;
+    }
+
+    .chart-legend {
+        font-weight: 500;
+    }
+
+    /* A moment in 3D: its captions are the ground's own lettering */
+    .moment-overlay, .moment-card {
+        background: #07180f;
+    }
+
+    .moment-caption {
+        padding: .28rem .7rem;
+        border-radius: .45rem;
+        background: rgba(7, 24, 15, .8);
+        color: #f6efdc;
+        box-shadow: inset 0 0 0 1px rgba(226, 188, 91, .3);
+        backdrop-filter: blur(4px);
+        font-weight: 500;
+    }
+
+    .moment-score {
+        border-left: 3px solid var(--pv-gold-400);
+        border-radius: 0 .45rem .45rem 0;
+        font-weight: 600;
+    }
+
+    .moment-card {
+        background: radial-gradient(60% 70% at 50% 40%, #185036, #07180f 85%);
+        color: #f6efdc;
+    }
+
+    .moment-card-title {
+        font-family: var(--pv-serif);
+        font-weight: 600;
+        font-variation-settings: "SOFT" 50, "WONK" 0;
+        letter-spacing: -.01em;
+        color: #f0cf6e;
+        text-shadow: 0 2px 18px rgba(226, 188, 91, .35);
+    }
+
+    .moment-buttons .btn {
+        --bs-btn-color: #f6efdc;
+        --bs-btn-hover-color: #fffaf0;
+        --bs-btn-hover-bg: rgba(20, 56, 38, .92);
+        --bs-btn-hover-border-color: rgba(226, 188, 91, .7);
+        background: rgba(7, 24, 15, .8);
+        border-color: rgba(226, 188, 91, .4);
+        backdrop-filter: blur(4px);
+        box-shadow: none;
+        text-shadow: none;
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       The hub
+       ------------------------------------------------------------------------------------------------------------ */
+    /* The club's name, as the head of the page */
+    .st-hub-head {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        column-gap: 1.1rem;
+        align-items: center;
+        padding: .25rem 0 .35rem;
+    }
+
+    .st-hub-head > .pv-crest {
+        grid-row: 1 / span 2;
+    }
+
+    .st-hub-head > h1 {
+        align-self: end;
+        font-size: clamp(2.3rem, 1.4rem + 2.4vw, 3.1rem) !important;
+        font-weight: 540;
+        font-variation-settings: "SOFT" 50, "WONK" 0;
+        letter-spacing: -.028em;
+        line-height: 1.05;
+    }
+
+    .st-hub-head > p {
+        align-self: start;
+        margin-top: .4rem;
+        font-size: .78rem;
+        font-weight: 600;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        color: var(--pv-label) !important;
+    }
+
+    /* A crest: the club's first letter, in gold on a green shield. Only the first letter of the name it holds is
+       given a size */
+    .pv-crest {
+        position: relative;
+        display: block;
+        width: 58px;
+        height: 68px;
+        clip-path: path("M0 0h58v36c0 15-11 25-29 32C11 61 0 51 0 36z");
+        background: linear-gradient(160deg, #f6e2a6, #c9a045 45%, #a57e27);
+        font-size: 0;
+        line-height: 0;
+        text-align: center;
+        user-select: none;
+    }
+
+    .pv-crest::before {
+        content: "";
+        position: absolute;
+        inset: 2.5px;
+        z-index: -1;
+        clip-path: path("M0 0h53v34c0 13.5-10 22.6-26.5 29C10 56.600 0 47.500 0 34z");
+        background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 8.8px, rgba(0, 0, 0, .05) 8.8px 17.6px),
+                linear-gradient(180deg, #1d5a3c, #103221);
+    }
+
+    .pv-crest::first-letter {
+        font-family: var(--pv-serif);
+        font-size: 34px;
+        font-weight: 600;
+        font-variation-settings: "SOFT" 60, "WONK" 0;
+        line-height: 56px;
+        color: #f0cf6e;
+        text-shadow: 0 1px 0 rgba(0, 0, 0, .45);
+    }
+
+    /* What's next: the hub's board */
+    section.card[aria-labelledby=nextTitle] > .card-body {
+        padding: 1.75rem 2rem 1.85rem !important;
+    }
+
+    #nextTitle {
+        font-family: var(--pv-sans);
+        font-size: .6875rem !important;
+        font-weight: 700;
+        font-variation-settings: normal;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: var(--pv-label);
+    }
+
+    section.card[aria-labelledby=nextTitle] p {
+        max-width: 44rem;
+    }
+
+    section.card[aria-labelledby=nextTitle] p:has(> strong:first-of-type):first-of-type {
+        font-size: 1.05rem;
+    }
+
+    section.card[aria-labelledby=nextTitle] strong {
+        font-family: var(--pv-serif);
+        font-size: 1.28em;
+        font-weight: 560;
+        font-variation-settings: "SOFT" 50, "WONK" 0;
+        letter-spacing: -.012em;
+    }
+
+    section.card[aria-labelledby=nextTitle] .btn-primary,
+    section.card[aria-labelledby=nextTitle] .btn-outline-primary,
+    section.card[aria-labelledby=nextTitle] .btn-outline-secondary {
+        --bs-btn-padding-y: .6rem;
+        --bs-btn-padding-x: 1.6rem;
+        --bs-btn-font-size: 1.0625rem;
+        --bs-btn-border-radius: .7rem;
+        margin-top: .5rem;
+    }
+
+    /* At a glance: facts in a ledger, each on its own ruled line */
+    dl.st-glance {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        margin: 0;
+    }
+
+    dl.st-glance > dt, dl.st-glance > dd {
+        width: auto;
+        max-width: none;
+        margin: 0;
+        padding: .6rem 0;
+        border-top: 1px solid var(--pv-hairline);
+    }
+
+    dl.st-glance > dt {
+        padding-right: 1.25rem;
+        font-size: .6875rem;
+        font-weight: 700;
+        letter-spacing: .1em;
+        line-height: 1.5rem;
+        text-transform: uppercase;
+        color: var(--pv-label);
+    }
+
+    dl.st-glance > dd {
+        flex: none;
+        font-weight: 600;
+        text-align: right;
+    }
+
+    dl.st-glance > dt:first-of-type, dl.st-glance > dt:first-of-type + dd {
+        padding-top: .15rem;
+        border-top: 0;
+    }
+
+    dl.st-glance a {
+        text-decoration-color: transparent;
+    }
+
+    dl.st-glance a:hover {
+        text-decoration: underline;
+        text-decoration-color: currentColor;
+    }
+
+    .card:has(> .card-body > dl.st-glance) h3.h6 {
+        margin-top: .4rem !important;
+        padding-top: 1rem;
+        border-top: 1px solid var(--pv-hairline);
+    }
+
+    /* The latest results, and the news */
+    .latest-result .badge {
+        min-width: 3.1rem;
+    }
+
+    .st-mine {
+        padding-left: .7rem;
+        border-left: 3px solid var(--pv-gold-500);
+        color: var(--bs-heading-color);
+    }
+
+    #pressPreview {
+        background-image: linear-gradient(180deg, rgba(226, 188, 91, .09), transparent 4.5rem);
+    }
+
+    #pressPreview > .card-body > p:first-child {
+        font-size: .6875rem !important;
+        font-weight: 700;
+        letter-spacing: .11em;
+        text-transform: uppercase;
+        color: var(--pv-label) !important;
+    }
+
+    #pressPreview h2 {
+        font-size: 1.5rem;
+        font-style: italic;
+        font-weight: 500;
+    }
+
+    #hubTable {
+        font-size: .9375rem;
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       The end of a match, and the pages between innings
+       ------------------------------------------------------------------------------------------------------------ */
+    .st-result > .card-body {
+        padding: 2.25rem 2.25rem 2rem !important;
+    }
+
+    #resultHeadline {
+        font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.4rem);
+        font-weight: 540;
+        font-variation-settings: "SOFT" 50, "WONK" 0;
+        letter-spacing: -.025em;
+        line-height: 1.12;
+        text-wrap: balance;
+        color: #fdf8ea;
+    }
+
+    .st-result[data-st-won] #resultHeadline {
+        color: #f6e2a6;
+        text-shadow: 0 2px 24px rgba(226, 188, 91, .3);
+    }
+
+    /* The result's mark is drawn: a cup for a win, the stumps for anything else */
+    .st-result-mark {
+        position: relative;
+        width: 4.5rem;
+        height: 4.5rem;
+        margin: 0 auto .9rem !important;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 35%, rgba(246, 239, 220, .16), rgba(246, 239, 220, .04) 70%);
+        box-shadow: inset 0 0 0 1px rgba(226, 188, 91, .5);
+        font-size: 0;
+        line-height: 0;
+    }
+
+    .st-result-mark::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: #f6efdc;
+        -webkit-mask: var(--pv-mark) center / 2.6rem no-repeat;
+        mask: var(--pv-mark) center / 2.6rem no-repeat;
+        --pv-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.5 7v13M12 7v13M16.500 7v13M6.500 5.200h5M12.500 5.200h5M5 20h14'/%3E%3C/svg%3E");
+    }
+
+    .st-result[data-st-won] .st-result-mark {
+        background: radial-gradient(circle at 50% 35%, rgba(246, 226, 166, .34), rgba(226, 188, 91, .06) 70%);
+        box-shadow: inset 0 0 0 1px rgba(246, 226, 166, .8), 0 0 34px rgba(226, 188, 91, .35);
+    }
+
+    .st-result[data-st-won] .st-result-mark::before {
+        background: linear-gradient(180deg, #fbe9b0, #e2bc5b 60%, #c39a3b);
+        --pv-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.5 4h9v4.500a4.500 4.500 0 0 1-9 0zM7.500 5.500H4.800v1a3.200 3.200 0 0 0 3 3.200M16.500 5.500h2.700v1a3.200 3.200 0 0 1-3 3.200M12 13v3.500M8.500 20h7M9.500 20c0-2 1-3.500 2.500-3.500s2.500 1.500 2.500 3.500'/%3E%3C/svg%3E");
+    }
+
+    .st-result .team-score {
+        padding-top: .8rem;
+        padding-bottom: .8rem;
+        font-size: 1.1rem;
+    }
+
+    .st-result .team-score.winner {
+        color: #fffaf0;
+    }
+
+    .st-result .badge.text-bg-st {
+        background: linear-gradient(180deg, #f6e2a6, #e2bc5b) !important;
+        color: #1c2610 !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
+    }
+
+    .innings-score, .headline-score {
+        font-family: var(--pv-figures);
+        font-weight: 600;
+        letter-spacing: .01em;
+        line-height: 1;
+    }
+
+    .innings-score {
+        font-size: 2.05rem;
+    }
+
+    .headline-score {
+        font-size: 4.4rem;
+        color: var(--bs-heading-color);
+    }
+
+    .st-result .innings-score {
+        padding: .1em .32em .14em;
+        border-radius: .14em;
+        background: linear-gradient(180deg, #151d18 0%, var(--pv-plate) 48%, #000 50%, var(--pv-plate) 52%, #0e1511 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), 0 1px 0 rgba(255, 255, 255, .08), 0 2px 5px rgba(0, 0, 0, .4);
+        color: var(--pv-plate-figure);
+        white-space: nowrap;
+    }
+
+    #playerOfMatch {
+        position: relative;
+        padding: .9rem 1.25rem .9rem 3.4rem;
+        border: 1px solid var(--pv-card-border);
+        border-radius: 1rem;
+        background: var(--pv-card);
+        background-image: linear-gradient(90deg, rgba(226, 188, 91, .16), transparent 55%);
+        box-shadow: var(--pv-shadow-card);
+        font-size: 1.1rem;
+    }
+
+    #playerOfMatch::before {
+        content: "";
+        position: absolute;
+        left: 1.15rem;
+        top: 50%;
+        width: 1.5rem;
+        height: 1.5rem;
+        translate: 0 -50%;
+        background: var(--pv-gold-500);
+        -webkit-mask: var(--pv-star) center / contain no-repeat;
+        mask: var(--pv-star) center / contain no-repeat;
+        --pv-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 2.500 2.900 6.200 6.600.800-4.900 4.600 1.300 6.700L12 17.500l-5.900 3.300 1.300-6.700-4.900-4.600 6.600-.800z'/%3E%3C/svg%3E");
+    }
+
+    .highlight[aria-current="true"] {
+        background: rgba(var(--st-green-rgb), .09);
+        box-shadow: inset 3px 0 0 var(--pv-gold-500);
+    }
+
+    /* What kind of moment each highlight is, as a label in gold leaf: the list is drawn again by a script that keeps
+       no mark of the kind, so they can't be told apart by colour */
+    .highlight .badge {
+        min-width: 4.7rem;
+        background: transparent !important;
+        color: var(--pv-label) !important;
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pv-label) 45%, transparent);
+        text-shadow: none;
+    }
+
+    .highlight {
+        transition: background-color var(--st-dur-1);
+    }
+
+    .innings-card > summary {
+        transition: background-color var(--st-dur-1);
+    }
+
+    .innings-card > summary:hover {
+        background: rgba(var(--st-green-rgb), .04) !important;
+    }
+
+    .innings-card > summary::after {
+        content: "";
+        width: .5rem;
+        height: .5rem;
+        margin-left: 1rem;
+        margin-right: .2rem;
+        border-right: 1.5px solid var(--bs-secondary-color);
+        border-bottom: 1.5px solid var(--bs-secondary-color);
+        rotate: 45deg;
+        translate: 0 -.15rem;
+        transition: rotate var(--st-dur-2) var(--st-ease-out, ease-out), translate var(--st-dur-2);
+    }
+
+    .innings-card[open] > summary::after {
+        transform: none;
+        rotate: 225deg;
+        translate: 0 .15rem;
+    }
+
+    /* The end of an innings is a board: its score on a plate, and the target lettered under it */
+    .card:has(> .card-body > .headline-score) > .card-body, .card:has(> .card-body > :is(#coin, #abandoned)) > .card-body {
+        padding: 2.1rem 2.25rem 2rem !important;
+    }
+
+    .card > .card-body > .headline-score {
+        display: inline-block;
+        margin: .45rem 0 .6rem;
+        padding: .06em .22em .1em;
+        border-radius: .1em;
+        background: linear-gradient(180deg, #151d18 0%, var(--pv-plate) 48%, #000 50%, var(--pv-plate) 52%, #0e1511 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), 0 1px 0 rgba(255, 255, 255, .08), 0 3px 6px rgba(0, 0, 0, .45);
+        color: var(--pv-plate-figure);
+        text-shadow: 0 1px 0 rgba(0, 0, 0, .6);
+    }
+
+    .card:has(> .card-body > .headline-score) .lead {
+        font-family: var(--pv-serif);
+        font-size: 1.35rem;
+        font-style: italic;
+        font-weight: 500;
+        color: #fdf8ea;
+        text-wrap: balance;
+    }
+
+    .target dd.h3 {
+        font-family: var(--pv-figures);
+        font-size: 2.2rem;
+        font-weight: 600;
+        letter-spacing: .01em;
+    }
+
+    .target > .col + .col {
+        border-left: 1px solid var(--pv-hairline);
+    }
+
+    /* The toss, on a board too */
+    .card:has(> .card-body > :is(#coin, #abandoned)) h1 {
+        font-family: var(--pv-sans);
+        font-size: .75rem !important;
+        font-weight: 700;
+        font-variation-settings: normal;
+        letter-spacing: .14em;
+        color: var(--pv-label) !important;
+    }
+
+    .card:has(> .card-body > :is(#coin, #abandoned)) .h4 {
+        font-size: 1.7rem;
+        font-weight: 560;
+    }
+
+    /* The call and the choice are pairs of buttons, which want a little air between them */
+    .card:has(> .card-body > #coin) .btn-lg {
+        margin-inline: .2rem;
+    }
+
+    .vs {
+        font-family: var(--pv-serif);
+        font-size: 1rem;
+        font-style: italic;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .toss-message {
+        font-family: var(--pv-serif);
+        font-style: italic;
+        font-weight: 500;
+    }
+
+    /* The toss: a sovereign */
+    .toss-coin {
+        width: 5.5rem;
+        height: 5.5rem;
+        border: 0;
+        background: radial-gradient(circle at 34% 28%, #fdf0bd, #e2bc5b 52%, #b98f30 100%);
+        box-shadow: inset 0 0 0 3px rgba(125, 93, 16, .55), inset 0 0 0 6px rgba(253, 240, 189, .55),
+                inset 0 0 0 7px rgba(125, 93, 16, .4), 0 2px 0 #8b6a1c, 0 8px 18px -4px rgba(45, 52, 24, .5);
+        color: #4a3606;
+        font-family: var(--pv-serif);
+        font-size: 1.05rem;
+        font-weight: 600;
+        font-variation-settings: "SOFT" 50, "WONK" 0;
+        text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       The main menu: a row for each thing to do, its mark on a roundel
+       ------------------------------------------------------------------------------------------------------------ */
+    main > h1.text-center {
+        margin-top: .5rem;
+        font-size: 2.5rem;
+        font-weight: 540;
+        letter-spacing: -.028em;
+    }
+
+    /* A rule with a diamond, under the menu's title */
+    main > h1.text-center::after {
+        content: "";
+        display: block;
+        width: 11rem;
+        height: 10px;
+        margin: .7rem auto 0;
+        background: var(--pv-diamond) center / 10px 10px no-repeat,
+                linear-gradient(90deg, transparent, var(--pv-gold-500)) left center / calc(50% - 12px) 1px no-repeat,
+                linear-gradient(270deg, transparent, var(--pv-gold-500)) right center / calc(50% - 12px) 1px no-repeat;
+    }
+
+    .st-menu {
+        box-shadow: var(--pv-shadow-raised);
+    }
+
+    .st-menu-row {
+        gap: 1.25rem;
+        padding: 1.5rem 1.75rem;
+        transition: background-color var(--st-dur-2);
+    }
+
+    .st-menu-row:first-child {
+        border-radius: var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius) 0 0;
+    }
+
+    .st-menu-row:last-child {
+        border-radius: 0 0 var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius);
+    }
+
+    .st-menu-row:not(.st-menu-list):hover {
+        background: rgba(var(--st-green-rgb), .035);
+    }
+
+    .st-menu-row + .st-menu-row {
+        border-top-color: var(--pv-hairline);
+    }
+
+    .st-menu-row h2 {
+        font-size: 1.35rem;
+    }
+
+    .st-menu-icon {
+        position: relative;
+        flex: 0 0 3.25rem;
+        height: 3.25rem;
+        border-radius: 50%;
+        background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 .55rem, rgba(0, 0, 0, .05) .55rem 1.1rem),
+                linear-gradient(180deg, #1d5a3c, #103221);
+        box-shadow: inset 0 0 0 2px #c9a045, inset 0 0 0 3px rgba(7, 24, 15, .5), 0 2px 5px rgba(7, 24, 15, .3);
+        font-size: 0;
+        line-height: 0;
+    }
+
+    .st-menu-icon::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, #f6e2a6, #e2bc5b);
+        -webkit-mask: var(--pv-mark) center / 1.7rem no-repeat;
+        mask: var(--pv-mark) center / 1.7rem no-repeat;
+        /* A scorebook, for the list of matches */
+        --pv-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.600' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.500 3.500h11v17h-11zM9.500 8h5M9.500 12h5M9.500 16h3'/%3E%3C/svg%3E");
+    }
+
+    /* A cup for a career */
+    section[aria-labelledby=careerTitle] .st-menu-icon::before,
+    section[aria-labelledby=resumeTitle]:has(#otherCareer) .st-menu-icon::before {
+        --pv-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.600' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.500 4h9v4.500a4.500 4.500 0 0 1-9 0zM7.500 5.500H4.800v1a3.200 3.200 0 0 0 3 3.200M16.500 5.500h2.700v1a3.200 3.200 0 0 1-3 3.200M12 13v3.500M8.500 20h7M9.500 20c0-2 1-3.500 2.500-3.500s2.500 1.500 2.500 3.500'/%3E%3C/svg%3E");
+    }
+
+    /* Play, to pick a match up again */
+    section[aria-labelledby=resumeTitle] .st-menu-icon::before {
+        --pv-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.500 6.200v11.600a.600.600 0 0 0 .900.500l9-5.800a.600.600 0 0 0 0-1l-9-5.800a.600.600 0 0 0-.900.500z'/%3E%3C/svg%3E");
+    }
+
+    /* A bat and ball for a new match */
+    section[aria-labelledby=newMatchTitle] .st-menu-icon::before {
+        --pv-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.600' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='rotate(40 12 12)'%3E%3Cpath d='M9.700 8.500h4.600v10a2.300 2.300 0 0 1-4.600 0zM12 8.500V2.800'/%3E%3C/g%3E%3Ccircle cx='17.800' cy='17.200' r='2.100' fill='%23000' stroke='none'/%3E%3C/svg%3E");
+    }
+
+    .st-match {
+        border-radius: .6rem;
+        transition: background-color var(--st-dur-1);
+    }
+
+    .st-match:hover {
+        background: rgba(var(--st-green-rgb), .07);
+    }
+
+    .st-match-teams {
+        font-weight: 600;
+    }
+
+    .st-match-group {
+        margin-top: 1.1rem;
+        font-family: var(--pv-sans);
+        font-variation-settings: normal;
+        font-size: .6875rem;
+        font-weight: 700;
+        letter-spacing: .11em;
+        text-transform: uppercase;
+        color: var(--pv-label);
+    }
+
+    /* ------------------------------------------------------------------------------------------------------------
+       The career's other pages
+       ------------------------------------------------------------------------------------------------------------ */
+    .st-tile {
+        border-color: var(--pv-card-border);
+        border-radius: .75rem;
+        background: var(--pv-field);
+        transition: box-shadow var(--st-dur-2), translate var(--st-dur-2) var(--st-ease-out, ease-out);
+    }
+
+    .st-tile.st-earned {
+        border-color: rgba(201, 160, 69, .7);
+        background: linear-gradient(135deg, rgba(246, 226, 166, .45), rgba(246, 226, 166, .12) 60%), var(--pv-field);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 1px 2px rgba(125, 93, 16, .15);
+    }
+
+    &[data-bs-theme=dark] .st-tile.st-earned {
+        background: linear-gradient(135deg, rgba(226, 188, 91, .2), rgba(226, 188, 91, .04) 60%), var(--pv-field);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 0 18px -6px rgba(226, 188, 91, .4);
+    }
+
+    .st-chart .line { stroke-width: 2.25; }
+    .st-chart .area { fill: rgba(var(--st-green-rgb), .13); }
+    .st-chart .low, .st-chart .latest { stroke: var(--pv-card); }
+
+    .chart-dot {
+        stroke: var(--pv-card);
+    }
+
+    .st-sponsor-badge {
+        border-radius: .4rem;
+    }
+
+    .card.border-primary {
+        border-color: var(--pv-gold-500) !important;
+        box-shadow: 0 0 0 1px rgba(201, 160, 69, .35), var(--pv-shadow-card);
+    }
+
+    .squad tbody tr.xi-last > td {
+        border-bottom: 2px solid var(--pv-gold-500);
+    }
+
+    .xi-list {
+        font-variant-numeric: tabular-nums lining-nums;
+    }
+}
