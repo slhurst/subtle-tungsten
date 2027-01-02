@@ -87,7 +87,11 @@ class GatherTest {
         assertEquals(unhurried.stopsMs(), gather.stopsMs());
         assertEquals(gather.stopsMs(), gather.atMs());
         assertTrue(gather.thrown());
+        // By then it's late for the run, so it goes as soon as it's in the hand and gets there after the batters
         assertEquals(gather.atMs() + PICK_UP_MS, gather.thrownMs());
+        int afterHomeMs = gather.takenMs() - running(1).doneMs();
+        assertTrue(afterHomeMs > HOME_FIRST_MS && afterHomeMs <= HOME_FIRST_MS + LATEST_THROW_MS,
+                afterHomeMs + "ms after they were home");
     }
 
     /** Fetched from where it stops it would still be in a hand too long before two runs were made. */

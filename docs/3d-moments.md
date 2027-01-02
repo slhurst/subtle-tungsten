@@ -130,13 +130,12 @@ looks to be wondering what to do with the ball; `HOME_FIRST_MS` is as little as 
 the ball is taken; and a throw more than `LATEST_THROW_MS` late arrives after the picture has moved on. Whoever
 changes one should watch `hitOnGlove` (a single, cut off and thrown in) and `winningRuns` (two, fetched and held).
 
-A run out adds the
-batters' running and the throw: the ball goes where its `Shot` says, the fielder gathers it and throws to the end the
-batter out was running to (which follows from the runs completed and `nonStrikerOut`), and how fast the batters ran
-is solved from how long that took, so that the one out is a stride or three short as the wicket is broken. Batters
-who would have had to dawdle hesitated first, and for ones who would have had to sprint the ball was hit softer and
-gathered later. Whether the throw hits or is taken at the stumps comes from the ball's numbers, unless the scorecard
-gives the run out to the keeper or the bowler.
+A run out adds the batters' running and the throw: the ball goes where its `Shot` says, the fielder gathers it and
+throws to the end the batter out was running to (which follows from the runs completed and `nonStrikerOut`), and how
+fast the batters ran is solved from how long that took, so that the one out is a stride or three short as the wicket is
+broken. Batters who would have had to dawdle hesitated first, and for ones who would have had to sprint the ball was
+hit softer and gathered later. Whether the throw hits or is taken at the stumps comes from the ball's numbers, unless
+the scorecard gives the run out to the keeper or the bowler.
 
 A ball that is the occasion for more (`Moment.Celebration`: a batting or bowling milestone or record, or a win for
 either side) is scripted as what it is, and then held for a couple of seconds more: the cue says whose it is, the fielding

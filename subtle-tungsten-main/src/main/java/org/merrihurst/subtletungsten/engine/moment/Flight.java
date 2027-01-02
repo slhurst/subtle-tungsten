@@ -145,7 +145,8 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                 int spareMs = running == null ? 0 : heldMs(stops, gatherMs, running) - HELD_AT_MOST_MS;
                 if (spareMs > 0) {
                     // Nor would they have run as many with the ball in a hand that soon: it wasn't hit so hard, and
-                    // the fielder was slower to it
+                    // the fielder was slower to it. One in the air comes down when it comes down, so only its
+                    // fielder is slower
                     gatherMs += spareMs;
                     ballMs = aerial ? ballMs : Math.min(ballMs * 2, ballMs + spareMs);
                 }
